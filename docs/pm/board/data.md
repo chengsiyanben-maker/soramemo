@@ -1,7 +1,7 @@
 # データ担当の帳面
 
 ## いま持っている仕事
-- **定期の手入れ 11/30 の2回目（月曜の定期の回・PM の指示なし）**：ブランチ maint/2026-11-30-2（main 19365725 から）→ **PR #304（下書き）**。報告 docs/pm/maint/2026-11-30-2-report.md。**移行なし・テスト t154**
+- **定期の手入れ 11/30 の2回目（月曜の定期の回・PM の指示なし）**：ブランチ maint/2026-11-30-2（main 19365725 から）→ **PR #304（11/30 17時半ごろ main に入った。移行なし）**。報告 docs/pm/maint/2026-11-30-2-report.md。**移行なし・テスト t154**
   - 点検の結果はまだない（pm-query の実行は11/30 の2回だけ）。前の回のあと main に入った移行は211（feedback）だけで、全部読みの心配なし。帳面に残っていた「時間の上限のない仕事の一覧」を今の main でやった
   - cron の仕事58個：SQL を流す48個はどれも頭で statement_timeout・lock_timeout 付き（最長5分）。残り10個は net.http_get だけ
   - **関数に付けた set statement_timeout（proconfig・本文の set local も）は効かない**（本物の Postgres 16 で確かめた）。14個に付いている。Edge Function が service_role で呼ぶ5個（flights_fill_actual・flights_track_todo・odpt_feed_at・ops_alert_claim・ops_alert_done）は効いていない。裏の処理が service_role で呼ぶ関数の上限は役割の設定しだい
