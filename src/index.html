@@ -4671,6 +4671,28 @@ dialog.obreg .lk{color:#1F2937;text-decoration:underline;text-underline-offset:3
 :root[data-night="on"] dialog.obreg p,:root[data-night="on"] dialog.obreg .lb,:root[data-night="on"] dialog.obreg .lk,:root[data-night="on"] dialog.obreg .ghost{color:#D1D5DB}
 :root[data-night="on"] dialog.obreg .in{background:#262B33;color:#F3F4F6}
 :root[data-night="on"] dialog.obreg .cta{background:#DCE3EA;color:#0F141B}
+
+/* 画像で保存・共有（11/30 checkin/share-card-b・画面案 B6）：画面いっぱい・戻るのピル・灰色の台に画像・保存と共有のピル・入るもの */
+#dShare.sh6{--sh-bg:#F4F5F7;--sh-card:#FFFFFF;--sh-ink:#374151;--sh-strong:#1F2937;--sh-mute:#6B7280;--sh-panel:#ECEEF2;--sh-main:#1F2937;--sh-main-ink:#FFFFFF;
+  --sh-shadow:0 1px 2px rgba(17,24,39,.04),0 10px 30px -8px rgba(17,24,39,.10),inset 0 0 0 1px rgba(17,24,39,.07);
+  width:100%;max-width:min(430px,100vw);height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;background:var(--sh-bg);color:var(--sh-ink);font-family:var(--gothic)}
+#dShare.sh6 .dlg{padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));min-height:100%;display:flex;flex-direction:column;gap:16px}
+#dShare.sh6 .shtop{display:flex;align-items:center;gap:14px;min-height:56px}
+#dShare.sh6 .shtop h3{margin:0;font-size:17px;font-weight:800;color:var(--sh-strong);letter-spacing:.02em}
+#dShare.sh6 .shback{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 18px 0 12px;border:0;border-radius:999px;background:var(--sh-card);box-shadow:var(--sh-shadow);font:700 14px var(--gothic);color:var(--sh-strong);cursor:pointer}
+#dShare.sh6 .shback svg,#dShare.sh6 .shpill svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#dShare.sh6 .shpanel{background:var(--sh-panel);border-radius:22px;padding:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(17,24,39,.05)}
+#dShare.sh6 .share-img{width:100%;margin:0;border:0;border-radius:0;display:block;-webkit-touch-callout:default}
+#dShare.sh6 .shacts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#dShare.sh6 .shacts.one{grid-template-columns:1fr}
+#dShare.sh6 .shpill{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border:0;border-radius:999px;background:var(--sh-card);box-shadow:var(--sh-shadow);font:800 15px var(--gothic);color:var(--sh-strong);text-decoration:none;cursor:pointer}
+#dShare.sh6 .shpill.main{background:var(--sh-main);color:var(--sh-main-ink);box-shadow:none}
+#dShare.sh6 .shpill[hidden]{display:none}
+#dShare.sh6 .hint{margin:-4px 0 0;text-align:center;font-size:12px;color:var(--sh-mute)}
+#dShare.sh6 .shinfo{background:var(--sh-card);border-radius:18px;box-shadow:var(--sh-shadow);padding:14px 16px;font-size:13px;line-height:1.7;color:var(--sh-mute)}
+#dShare.sh6 .shinfo b{color:var(--sh-strong);font-weight:800}
+:root[data-night=on] #dShare.sh6{--sh-bg:#0F141B;--sh-card:#1B1F26;--sh-ink:#E5E7EB;--sh-strong:#F3F4F6;--sh-mute:#AEB9C6;--sh-panel:#ECEEF2;--sh-main:transparent;--sh-main-ink:#F3F4F6;--sh-shadow:0 12px 26px -16px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.08)}
+:root[data-night=on] #dShare.sh6 .shpill.main{box-shadow:inset 0 0 0 2px #F3F4F6}
 </style>
 </head>
 <body>
@@ -5049,11 +5071,12 @@ dialog.obreg .lk{color:#1F2937;text-decoration:underline;text-underline-offset:3
   <div class="ob-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
   <div class="ob-nav"><button class="btn2" id="obSkip">とばす</button><button class="btn1" id="obNext" autofocus>次へ</button></div>
 </div></dialog>
-<dialog id="dShare" aria-label="共有画像"><div class="dlg">
-  <h3>共有画像</h3>
-  <img class="share-img" id="shareImg" alt="共有用の画像">
+<dialog id="dShare" class="sh6" aria-labelledby="shareTitle"><div class="dlg">
+  <div class="shtop"><button class="shback" id="shareClose" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>戻る</button><h3 id="shareTitle">画像で保存・共有</h3></div>
+  <div class="shpanel"><img class="share-img" id="shareImg" alt="共有用の画像"></div>
+  <div class="shacts"><a class="shpill" id="shareSave" href="#" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>画像を保存</a><button class="shpill main" id="shareGo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/></svg>共有…</button></div>
   <p class="hint" id="shareHint">画像を長押しすると保存できます。</p>
-  <div class="row2"><button class="btn2" id="shareClose">閉じる</button><button class="btn1" id="shareGo">共有する</button></div>
+  <div class="shinfo" id="shareInfo" hidden></div>
 </div></dialog>
 <dialog id="dFlight" aria-label="乗った便"><div class="dlg">
   <h3 id="fRoute"></h3>
@@ -19675,22 +19698,80 @@ function drawInsignia(ctx, cx, cy, R, tier){
   const st = starOf(tier); if(st){ ctx.beginPath(); st.forEach(([x,y], i) => i ? ctx.lineTo(x*k, y*k) : ctx.moveTo(x*k, y*k)); ctx.closePath(); ctx.fill(); }
   ctx.restore();
 }
+// 印の共有画像（11/30 checkin/share-card-b・画面案 design/stamp-card の B6。本人 OK 11/30「共有画像を次の仕事に」）
+//   4:5（1080×1350）。灰色の地に白い角丸カード：上の札（はじめての印／チェックイン）と日付・今のハンコ・空港名と都道府県・
+//   訪問 n回目＋集めた空港 n/86（はじめて）か前回から○日ぶり・地方の小目標の帯・下に小さく「そらメモ」。
+//   入れないもの：いる場所の地図や緯度経度・時刻・座席・便名・表示名（称号も入れない）。数字は「その印を押した時点」で数える
+function scShareStats(a, t, term){
+  const same = c => c.a === a.id && (!term || c.term === term.id), upto = S.checkins.filter(c => c.t <= t);
+  const tv = Math.max(1, upto.filter(same).length);
+  const prev = S.checkins.filter(c => same(c) && c.t < t).sort((x, y) => y.t - x.t)[0];
+  const isFirst = !prev;
+  const ids = new Set(upto.map(c => c.a));
+  const [k, got, all] = term ? ["ターミナル", new Set(upto.filter(c => c.term).map(c => c.term)).size, TERMS.length]
+    : a.kind ? [`集めた${XKIND[a.kind].short}`, [...ids].filter(id => BY[id] && BY[id].kind === a.kind).length, XA.filter(x => x.kind === a.kind).length]
+    : ["集めた空港", [...ids].filter(id => !IS_EXTRA(id)).length, A.length];
+  const days = prev ? Math.round((scDay0(t) - scDay0(prev.t)) / 864e5) : null;
+  let goal = null;
+  if(!a.kind){ const rg = regionOf(a), prefs = (REGION.find(([r]) => r === rg) || [, []])[1], list = A.filter(x => prefs.includes(x.pref));
+    const g = list.filter(x => ids.has(x.id)).length; if(list.length) goal = { rg, got:g, n:list.length }; }
+  return { tv, isFirst, k, got, all, days, goal, tier: term ? 0 : tierOf(upto.filter(c => c.a === a.id).length) };
+}
+function scRR(ctx, x, y, w, h, r){ ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x, y, w, h, r); else { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); } }
+// 1行の文字を幅に収める（大きい字から少しずつ小さく）
+function scFit(ctx, s, w, px, wt){ let f = px; do { ctx.font = `${wt} ${f}px ${GOTHIC}`; if(ctx.measureText(s).width <= w) break; f -= 2; } while(f > px * .55); return f; }
 async function stampCard(a, t, term){
   try{ await document.fonts.ready; }catch(e){}
-  const [cv, ctx] = cardBase();
-  const tier = term ? 0 : tierOf(S.checkins.filter(c => c.a === a.id).length);
-  let ny = 1000;
-  if(tier){ const R = tier >= 3 ? 190 : 240, cy = tier >= 3 ? 440 : 470;
-    drawStamp(ctx, 540, cy, R, a, t, term); drawInsignia(ctx, 540, cy, R, tier);
-    const end = cy + R*(70 + (barsOf(tier)-1)*9 + 5 + (tier === 5 ? 22 : 0))/54;
-    ctx.textAlign = "center"; ctx.fillStyle = PAL.gold; ctx.font = `700 34px ${GOTHIC}`; ctx.fillText(RANKS[tier], 540, end + 52);
-    ny = end + 140; }
-  else drawStamp(ctx, 540, 560, 330, a, t, term);
-  ctx.textAlign = "center"; ctx.fillStyle = PAL.ink; ctx.font = `800 ${placeName(a,term).length > 12 ? 52 : 64}px ${GOTHIC}`;
-  ctx.fillText(placeName(a, term), 540, ny);
-  ctx.fillStyle = PAL.sumi; ctx.font = `500 32px ${GOTHIC}`;
-  ctx.fillText(`${a.pref}　${fmtD(t)}${a.rare ? "　離島の空港" : ""}`, 540, ny + 56);
-  tallyLine(ctx, 1210);
+  const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350;
+  const ctx = cv.getContext("2d"), st = scShareStats(a, t, term);
+  const C = { bg:"#ECEEF2", card:"#FFFFFF", strong:"#1F2937", ink:"#374151", mute:"#6B7280", sub:"#646B78", pill:"#F1F2F4", first:"#1F2937" };
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 1080, 1350);
+  // 印の大きさと、階級の羽根と帯のぶんだけ下を送る
+  const R = st.tier ? 118 : 168, cy = st.tier ? 400 : 452;
+  const end = st.tier ? cy + R * (70 + (barsOf(st.tier) - 1) * 9 + 5 + (st.tier === 5 ? 22 : 0)) / 54 : cy + R;
+  const dy = Math.max(0, end + 84 - 704);   // 羽根と帯が名前にかかるときだけ下へ送る
+  const X = 76, W = 928, Y = 134, H = 1012 + dy - (st.goal ? 0 : 118);
+  ctx.save(); ctx.shadowColor = "rgba(17,24,39,.10)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 18;
+  ctx.fillStyle = C.card; scRR(ctx, X, Y, W, H, 64); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = "rgba(17,24,39,.07)"; ctx.lineWidth = 2; scRR(ctx, X, Y, W, H, 64); ctx.stroke();
+  // 上の札と日付（日本時間）
+  const tag = st.isFirst ? "はじめての印" : "チェックイン";
+  ctx.font = `800 40px ${GOTHIC}`; ctx.textBaseline = "middle"; const tw = ctx.measureText(tag).width + 72;
+  ctx.fillStyle = st.isFirst ? C.first : C.pill; scRR(ctx, 124, 180, tw, 78, 39); ctx.fill();
+  ctx.fillStyle = st.isFirst ? "#FFFFFF" : C.sub; ctx.textAlign = "left"; ctx.fillText(tag, 160, 220);
+  ctx.fillStyle = C.mute; ctx.font = `700 38px ${GOTHIC}`; ctx.textAlign = "right"; ctx.fillText(scDate(t), 956, 220);
+  ctx.textBaseline = "alphabetic";
+  // 今のハンコ（図鑑・写真に押すと同じ印）
+  drawStamp(ctx, 540, cy, R, a, t, term); if(st.tier) drawInsignia(ctx, 540, cy, R, st.tier);
+  // 空港名と都道府県
+  const nm = placeName(a, term); ctx.textAlign = "center"; ctx.fillStyle = C.strong;
+  scFit(ctx, nm, 840, 62, 800); ctx.fillText(nm, 540, 704 + dy);
+  ctx.fillStyle = C.mute; ctx.font = `700 36px ${GOTHIC}`; ctx.fillText(`${a.pref}${a.rare ? "・離島の空港" : ""}`, 540, 760 + dy);
+  // 数字（大きく太く・単位は小さく薄く）
+  const cell = (x, k, n, u, small) => {
+    ctx.textAlign = "center"; ctx.fillStyle = C.mute; ctx.font = `700 36px ${GOTHIC}`; ctx.fillText(k, x, 842 + dy);
+    ctx.font = `800 ${small ? 56 : 112}px ${GOTHIC}`; const nw = ctx.measureText(n).width; ctx.font = `700 36px ${GOTHIC}`; const uw = u ? ctx.measureText(u).width + 10 : 0;
+    const x0 = x - (nw + uw) / 2; ctx.textAlign = "left";
+    ctx.fillStyle = C.strong; ctx.font = `800 ${small ? 56 : 112}px ${GOTHIC}`; ctx.fillText(n, x0, 956 + dy);
+    if(u){ ctx.fillStyle = C.mute; ctx.font = `700 36px ${GOTHIC}`; ctx.fillText(u, x0 + nw + 10, 956 + dy); }
+  };
+  cell(332, "訪問", String(st.tv), "回目");
+  if(st.isFirst) cell(748, st.k, String(st.got), `/${st.all}`);
+  else if(st.days != null) st.days > 0 ? cell(748, "前回から", String(st.days), "日ぶり") : cell(748, "前回から", "同じ日", "", true);
+  // 地方の小目標の帯（民間の空港だけ）
+  if(st.goal){ const g = st.goal, left = g.n - g.got;
+    ctx.fillStyle = "#F3F4F6"; scRR(ctx, 124, 1004 + dy, 832, 98, 49); ctx.fill();
+    const s1 = `${g.rg} ${g.got}/${g.n}`, s2 = left ? `・あと${left}空港` : "・そろいました";
+    ctx.font = `800 36px ${GOTHIC}`; const w1 = ctx.measureText(s1).width; ctx.font = `600 36px ${GOTHIC}`; const w2 = ctx.measureText(s2).width;
+    const x0 = 540 - (w1 + w2) / 2; ctx.textAlign = "left";
+    ctx.fillStyle = C.strong; ctx.font = `800 36px ${GOTHIC}`; ctx.fillText(s1, x0, 1066 + dy);
+    ctx.fillStyle = C.sub; ctx.font = `600 36px ${GOTHIC}`; ctx.fillText(s2, x0 + w1, 1066 + dy); }
+  // 下に小さく「そらメモ」と「非公式アプリ」（ほかの共有画像とそろえる。11/24 見回り sweep-all-a の10番）
+  const by = Y + H + 92, s1 = "そらメモ", s2 = "非公式アプリ";
+  ctx.font = `800 38px ${GOTHIC}`; const w1 = ctx.measureText(s1).width; ctx.font = `600 28px ${GOTHIC}`; const w2 = ctx.measureText(s2).width;
+  const bx = 540 - (w1 + 18 + w2) / 2; ctx.textAlign = "left";
+  ctx.fillStyle = "#6B7280"; ctx.font = `800 38px ${GOTHIC}`; ctx.fillText(s1, bx, by);
+  ctx.fillStyle = "#7A808B"; ctx.font = `600 28px ${GOTHIC}`; ctx.fillText(s2, bx + w1 + 18, by);
   return cv;
 }
 async function mapCard(){
@@ -19758,25 +19839,34 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-phot
   photoPick({ a:+b.dataset.photoA, term:b.dataset.photoT || null, at:+b.dataset.photoAt, flight:f }); });
 $("fPhoto").onclick = () => { if(!editing) return; $("dFlight").close(); photoPick({ a:editing.to, term:null, at:editing.arr, flight:editing }); };
 let shareBlob = null;
-async function openShare(cv, fname, mime = "image/png"){
+async function openShare(cv, fname, mime = "image/png", opt = {}){
   track("share", /photo/.test(fname) ? "photo" : /map/.test(fname) ? "map" : /-\d{4}\.png$/.test(fname) ? "year" : "stamp");
   $("shareImg").src = cv.toDataURL(mime, .9);
   shareBlob = await new Promise(r => cv.toBlob(r, mime, .9));
   const file = shareBlob ? new File([shareBlob], fname, {type:mime}) : null;
   const can = !!(file && navigator.canShare && navigator.canShare({files:[file]}));
   $("shareGo").hidden = !can; $("shareGo").dataset.fname = fname;
-  $("shareHint").textContent = can ? "「共有する」でSNSや写真に送れます。画像を長押しして保存もできます。" : "画像を長押しすると保存できます。";
+  // 画像を保存（B6）：端末に書き出す。共有できない端末では保存が大きいボタンになる
+  const sv = $("shareSave"); try{ if(sv.dataset.url) URL.revokeObjectURL(sv.dataset.url); }catch(e){}
+  sv.dataset.url = shareBlob ? URL.createObjectURL(shareBlob) : ""; sv.href = sv.dataset.url || $("shareImg").src; sv.download = fname;
+  sv.classList.toggle("main", !can); $("shareGo").parentElement.classList.toggle("one", !can);
+  $("shareHint").textContent = "画像を長押しして保存もできます。";
+  // 印の画像だけ、入るもの・入れないものを書く（画面案 B6）
+  const info = $("shareInfo");
+  info.hidden = !opt.stamp;
+  if(opt.stamp) info.innerHTML = "<b>画像に入るもの</b>：印・空港名・日付・訪問の回数・集めた空港の数・小目標・「そらメモ 非公式アプリ」の字<br><b>入れないもの</b>：いる場所の地図や緯度経度・時刻・座席・便名・表示名";
   if($("dStamp").open) $("dStamp").close();
   if($("dAirport").open) $("dAirport").close();
   $("dShare").showModal();
 }
 $("shareGo").onclick = async () => { try{ await navigator.share({ files:[new File([shareBlob], $("shareGo").dataset.fname, {type:shareBlob.type || "image/png"})], text:"#そらメモ" }); }catch(e){} };
 $("shareClose").onclick = () => $("dShare").close();
+$("shareSave").onclick = () => track("share", "save");
 document.addEventListener("click", async e => { if(e.target.closest("#shareMap")) openShare(await mapCard(), "soramemo-map.png"); });   // 地図の見方のときだけある
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-share-a]"); if(!b) return;
   const a = BY[+b.dataset.shareA], term = b.dataset.shareT ? TBY[b.dataset.shareT] : null;
-  openShare(await stampCard(a, +b.dataset.shareAt, term), `soramemo-${code(a)}${term?"-"+term.tag:""}.png`);
+  openShare(await stampCard(a, +b.dataset.shareAt, term), `soramemo-${code(a)}${term?"-"+term.tag:""}.png`, "image/png", { stamp:true });
 });
 
 fillSelects(); showVlog();
