@@ -17,7 +17,7 @@ async def main():
             if na: print(i, v, '->', na[0].replace('\n',' '))
             if 'HND' in v and i==8: print('tier dlg:', (await pg.inner_text('#dStampBody')).replace(chr(10),' '))
             if i==len(seq)-1: await pg.screenshot(path=os.path.join(WORK,'a_stamp.png'))
-            await pg.click('#dStamp .row2 .btn2')
+            await pg.click('#dStamp [data-close]')
         await pg.evaluate("goTab('ach')"); await pg.wait_for_timeout(200)
         print('prog:', await pg.inner_text('#achProg')); await pg.screenshot(path=os.path.join(WORK,'a_tab.png'))
         await pg.click('nav.tabs button[data-v=book]'); await pg.evaluate("setBookSeg('main'); renderVisible()"); await pg.wait_for_timeout(200)

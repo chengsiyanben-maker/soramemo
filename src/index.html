@@ -4395,6 +4395,105 @@ html:has(dialog[open]),html:has(dialog[open]) body{overscroll-behavior:none}
 .dlg.cxsc>.cxbar::before{opacity:1}
 /* 特別塗装機の「この3時間」：ボタンの行（登録記号が分かる機体）が、外の .splist li button（display:block）に負けて時刻と名前が縦に落ちていた（改善担当の 3） */
 ul.spin li>button{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:52px;padding:4px 0;width:100%;box-sizing:border-box;text-align:left}
+/* 印をもらったときのカード（11/30 checkin/stamp-card-b・画面案 design/stamp-card の案B）：地図を薄く残し、下から浮かぶ白い角丸カード。
+   印の場所は今のハンコ（press と墨の輪）。半券はカードの左右の切り欠きで残す。滑走路の線・節目の縁取りは入れない。
+   showStamp だけが dialog に .scd を付ける（ターミナルの印の画面 openTermStamp は今の形のまま） */
+#dStamp.scd{--sc-card:#FFFFFF;--sc-ink:#374151;--sc-strong:#1F2937;--sc-sub:#646B78;--sc-mute:#6B7280;--sc-pill:rgba(17,24,39,.05);--sc-panel:#F4F5F7;--sc-hero:#0F1B2D;--sc-bar:#E3E7ED;--sc-ok:#15803D;--sc-first-bg:#1F2937;--sc-first-ink:#FFFFFF;
+  --sc-shadow:0 1px 2px rgba(17,24,39,.04),0 10px 30px -8px rgba(17,24,39,.10),inset 0 0 0 1px rgba(17,24,39,.07);
+  margin:auto auto calc(12px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:420px;max-height:calc(100dvh - 24px);padding:0;background:transparent;border-radius:0;overflow:visible;
+  filter:drop-shadow(0 18px 30px rgba(15,22,38,.28)) drop-shadow(0 2px 4px rgba(15,22,38,.10));color:var(--sc-ink);font-family:var(--gothic)}
+#dStamp.scd::backdrop{background:rgba(15,22,38,.38)}
+#dStamp.scd [hidden]{display:none!important}
+#dStamp.scd.still,#dStamp.scd.still *{animation:none!important}
+:is([data-palette="board"],[data-night="on"]) #dStamp.scd{--sc-card:#1B1F26;--sc-ink:#E5E7EB;--sc-strong:#F3F4F6;--sc-sub:#AEB9C6;--sc-mute:#AEB9C6;--sc-pill:rgba(220,227,234,.08);--sc-panel:#232830;--sc-hero:#4ADE80;--sc-bar:#323843;--sc-ok:#4ADE80;--sc-first-bg:transparent;--sc-first-ink:#4ADE80;
+  --sc-shadow:0 12px 26px -16px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.06);filter:drop-shadow(0 18px 30px rgba(0,0,0,.6))}
+:is([data-palette="board"],[data-night="on"]) #dStamp.scd::backdrop{background:rgba(0,0,0,.45)}
+#dStamp.scd .sc{position:relative;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;background:var(--sc-card);border-radius:28px;padding:10px 20px 18px;--ny:300px;
+  -webkit-mask:radial-gradient(circle 11px at 0 var(--ny),transparent 10.5px,#000 11px) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% var(--ny),transparent 10.5px,#000 11px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 11px at 0 var(--ny),transparent 10.5px,#000 11px) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% var(--ny),transparent 10.5px,#000 11px) right/51% 100% no-repeat}
+#dStamp.scd .scgrab{width:40px;height:5px;border-radius:3px;background:var(--sc-bar);margin:0 auto 6px}
+#dStamp.scd .sctop{display:flex;align-items:center;gap:10px;min-height:44px;touch-action:none}
+#dStamp.scd .scst{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
+#dStamp.scd .scst.first{background:var(--sc-first-bg);color:var(--sc-first-ink)}
+:is([data-palette="board"],[data-night="on"]) #dStamp.scd .scst.first{box-shadow:inset 0 0 0 1.5px #4ADE80}
+#dStamp.scd .scst.calm{background:var(--sc-pill);color:var(--sc-sub)}
+#dStamp.scd .scst.wait{background:transparent;color:var(--sc-sub);box-shadow:inset 0 0 0 1.5px var(--sc-bar)}
+#dStamp.scd .scst svg{width:16px;height:16px}
+#dStamp.scd .sctop time{font-size:13px;color:var(--sc-mute);font-weight:600;font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
+#dStamp.scd .scx{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-10px;border-radius:999px;color:var(--sc-sub);background:none;border:0;cursor:pointer}
+#dStamp.scd .scx:active{background:var(--sc-pill)}
+#dStamp.scd svg.scic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#dStamp.scd .scmark{position:relative;display:flex;align-items:center;justify-content:center;height:176px;margin:4px 0 2px}
+#dStamp.scd .scmark .stampwrap{width:164px;height:164px;margin:0}
+#dStamp.scd .scmark .stampbig{width:100%;height:100%}
+#dStamp.scd .scx:focus:not(:focus-visible){outline:none}
+[data-night="on"]:not([data-palette="board"]) #dStamp.scd{--shu:#E5E7EB}
+#dStamp.scd .scmark .stampwrap.wide{width:300px;height:auto;max-height:176px}
+#dStamp.scd .scmark .inkring{inset:7px}
+#dStamp.scd .scmark.pale .stampbig{opacity:.36;filter:grayscale(1)}
+#dStamp.scd .scmark.pale .inkring{display:none}
+#dStamp.scd h3{margin:0;text-align:center;word-break:keep-all;overflow-wrap:anywhere;font-size:21px;font-weight:800;color:var(--sc-strong);line-height:1.35;letter-spacing:.02em}
+#dStamp.scd .scpref{margin:2px 0 0;text-align:center;font-size:13px;color:var(--sc-mute);font-weight:600}
+#dStamp.scd .scpref .mark{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--sc-pill);color:var(--sc-sub);font-size:12px;font-weight:700}
+#dStamp.scd .scnote{margin:10px auto 0;max-width:300px;text-align:center;font-size:13px;color:var(--sc-sub);line-height:1.6}
+#dStamp.scd .scnote b{color:var(--sc-strong)}
+#dStamp.scd .scmx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+#dStamp.scd .scmx>div{text-align:center}
+#dStamp.scd .scmx .k{display:block;font-size:13px;font-weight:700;color:var(--sc-sub)}
+#dStamp.scd .scmx .v{display:flex;align-items:baseline;justify-content:center;height:40px;line-height:40px}
+#dStamp.scd .scnum{font-weight:800;font-variant-numeric:tabular-nums;color:var(--sc-strong);letter-spacing:-.01em;font-size:34px}
+#dStamp.scd .scnum.sm{font-size:26px}
+#dStamp.scd .scu{font-size:13px;color:var(--sc-mute);font-weight:600;margin-left:3px}
+#dStamp.scd .scroll{display:inline-block;overflow:hidden;height:40px;line-height:40px;vertical-align:bottom}
+#dStamp.scd .scroll .col{display:flex;flex-direction:column;transform:translateY(-40px)}
+#dStamp.scd .scroll .col span{height:40px}
+#dStamp.scd .scplus{position:relative;top:-14px;margin-left:4px;font-size:13px;font-weight:800;color:var(--sc-ok);opacity:0}
+#dStamp.scd .scgoal{margin-top:16px;padding:12px 16px 14px;border-radius:18px;background:var(--sc-panel)}
+#dStamp.scd .scgoal .gl{display:flex;align-items:baseline;gap:6px}
+#dStamp.scd .scgoal .gl b{font-size:14px;font-weight:800;color:var(--sc-strong)}
+#dStamp.scd .scgoal .gv{margin-left:auto;white-space:nowrap}
+#dStamp.scd .scgoal .gv .scnum{font-size:20px}
+#dStamp.scd .scgoal .bar{position:relative;height:8px;margin-top:8px;border-radius:4px;background:var(--sc-bar);overflow:hidden}
+#dStamp.scd .scgoal .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--sc-hero)}
+#dStamp.scd .scgoal p{margin:8px 0 0;font-size:13px;color:var(--sc-sub);font-weight:600}
+#dStamp.scd .scmore{margin-top:12px;display:grid;gap:8px}
+#dStamp.scd .scmore>div,#dStamp.scd .scmore>p{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:8px 14px;border-radius:16px;background:var(--sc-panel);font-size:13px;color:var(--sc-sub);line-height:1.6}
+#dStamp.scd .scmore b{display:block;font-size:14px;color:var(--sc-strong)}
+#dStamp.scd .scmore>div>svg{flex:none;width:20px;height:20px}
+#dStamp.scd .scmore .meet svg{width:44px;height:44px}
+#dStamp.scd .scmore .meet .gametag{font-size:12px}
+#dStamp.scd .schint{margin:12px 0 0;text-align:center;font-size:12px;color:var(--sc-mute);font-weight:600}
+#dStamp.scd .scacts{margin-top:16px;display:grid;gap:10px}
+#dStamp.scd .scacts .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+#dStamp.scd .scpill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;margin:0;padding:0 14px;border:0;border-radius:999px;background:var(--sc-card);box-shadow:var(--sc-shadow);font:700 14px var(--gothic);color:var(--sc-strong);cursor:pointer;transition:transform .12s cubic-bezier(.2,.8,.2,1)}
+#dStamp.scd .scpill:active{transform:scale(.97)}
+#dStamp.scd .scpill.main{min-height:52px;font-size:16px;font-weight:800;background:var(--sc-strong);color:#fff;box-shadow:none}
+:is([data-palette="board"],[data-night="on"]) #dStamp.scd .scpill.main{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}
+#dStamp.scd .scpill:disabled{opacity:.55;cursor:default}
+#dStamp.scd .scpill svg{width:18px;height:18px}
+@keyframes scRise{from{transform:translateY(calc(100% + 24px))}}
+@keyframes scRoll{from{transform:translateY(0)}}
+@keyframes scPlus{0%{opacity:0;transform:translateY(4px)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px)}}
+@keyframes scUp{from{opacity:0;transform:translateY(8px)}}
+@keyframes scBar{from{width:var(--from)}}
+@keyframes scPale{from{opacity:0;transform:scale(.96)}}
+@keyframes scSink{to{transform:translateY(calc(100% + 24px))}}
+@media (prefers-reduced-motion:no-preference){
+  #dStamp.scd.go{animation:scRise .3s cubic-bezier(.2,.8,.2,1) both}
+  #dStamp.scd .press-on .stampbig{animation:press .5s .2s cubic-bezier(.2,1.5,.4,1) both}
+  #dStamp.scd .press-on .inkring{animation:ring .7s .48s ease-out both}
+  #dStamp.scd .scmark.pale .press-on .stampbig{animation:scPale .25s .2s cubic-bezier(.2,.8,.2,1) both}
+  #dStamp.scd.go .scroll .col{animation:scRoll .35s .7s cubic-bezier(.2,.8,.2,1) both}
+  #dStamp.scd.go .scplus{animation:scPlus 1.2s .7s cubic-bezier(.2,.8,.2,1) both}
+  #dStamp.scd.go .scgoal .bar i{animation:scBar .4s .75s cubic-bezier(.2,.8,.2,1) both}
+  #dStamp.scd.go .scmore{animation:scUp .25s .85s cubic-bezier(.2,.8,.2,1) both}
+  #dStamp.scd.go .scacts{animation:scUp .25s .9s cubic-bezier(.2,.8,.2,1) both}
+  #dStamp.scd.closing{animation:scSink .15s cubic-bezier(.4,0,1,1) both}
+}
+@media (max-height:700px){
+  #dStamp.scd .scmark{height:132px}#dStamp.scd .scmark .stampwrap{width:124px;height:124px}#dStamp.scd .scmark .stampwrap.wide{width:228px;height:auto;max-height:134px}
+  #dStamp.scd .scmx{margin-top:16px}#dStamp.scd .scgoal{margin-top:12px;padding:10px 14px 12px}#dStamp.scd .scacts{margin-top:12px;gap:8px}#dStamp.scd .sc{padding-bottom:14px}
+}
 /* 不具合・意見を送る（11/27・design/gemini-1126 F1〜F4） */
 .fberr{display:block;margin:2px 0 0 auto;min-height:44px;padding:0 6px;border:0;background:none;font:700 13px var(--gothic);color:#5F6878;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .fberr[hidden]{display:none}
@@ -8265,13 +8364,14 @@ function ckOptimistic(p, n, now){
 function ckFlightBtn(flight, st, id){
   if(!flight) return;
   const b = document.querySelector(`#dStamp [data-flight="${fid(flight)}"]`); if(!b) return;
-  if(st === "ok"){ b.dataset.flight = String(id); b.disabled = false; b.textContent = "乗った便を記録する"; return; }
-  b.disabled = true; b.textContent = st === "queue" ? "電波が戻って送れたら、便を記録できます" : "便を記録しています…";
+  const L = b.querySelector("span") || b;   // 印のカードのボタンは絵＋字（字の所だけ替える）
+  if(st === "ok"){ b.dataset.flight = String(id); b.disabled = false; L.textContent = "乗った便を記録する"; return; }
+  b.disabled = true; L.textContent = st === "queue" ? "電波が戻って送れたら、便を記録できます" : "便を記録しています…";
 }
 async function ckSend(p, o){
   if(qLoad().length) await flushQueue(true);           // 保留分を先に送る（順番が逆にならないように）
   const r = navigator.onLine === false ? null : await sendCheckin(p, false);
-  if(!r){ track("checkin_queued"); const off = navigator.onLine === false; enqueue(p, off ? "offline" : "busy"); o.rec.queued = true; ckFlightBtn(o.flight, "queue"); homeState(); toast("端末に保存しました。つながり次第送ります"); return; }
+  if(!r){ track("checkin_queued"); const off = navigator.onLine === false; enqueue(p, off ? "offline" : "busy"); o.rec.queued = true; ckFlightBtn(o.flight, "queue"); scQueued(); homeState(); toast("端末に保存しました。つながり次第送ります"); return; }
   if(!r.ok){
     track("checkin_fail", r.reason); if(r.reason === "server") reportClientError("checkin", r.message);
     S.checkins = S.checkins.filter(x => x !== o.rec); if(o.flight) S.flights = S.flights.filter(x => x !== o.flight);   // 先に出したハンコを取り消す（サーバーには何も残っていない）
@@ -8472,37 +8572,127 @@ function vibRender(){ const row = $("vibRow"); if(!row) return; row.hidden = !vi
 function stampBuzz(){ if(!vibCan() || !vibOn()) return; try{ navigator.vibrate(20); }catch(e){} }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-vib]"); if(!b) return;
   const on = !vibOn(); try{ localStorage.setItem(VIB_KEY, on ? "1" : "0"); }catch(_){} vibRender(); track("stamp_vibrate", on ? "on" : "off"); });
+// 印をもらったときのカード（11/30 checkin/stamp-card-b・画面案 design/stamp-card の案B。本人の決定 11/26「B」・11/30 PM の答え）
+//   今のハンコ（insigniaSVG・press・墨の輪）を下から浮かぶ角丸カードに載せる。上の札：はじめての印／チェックイン／送信待ち。
+//   数字：はじめては「訪問 1回目・集めた空港 n/86（+1）」、2回目からは「訪問 n回目（B3 の形）・前回から○日ぶり」。地方の小目標の帯。
+//   滑走路の線（案A）と 5・10・20回目の縁取りは入れない（階級の羽根と帯は今のまま）。電波がないときは淡い印で「送信待ち」（B5）
+const SC_IC = {
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  plane:'<path d="M12 3c.8 0 1.3.7 1.3 1.5V9.5l7.2 4.3v1.9l-7.2-2.2v4.6l2 1.5V21L12 20.1 8.7 21v-1.4l2-1.5v-4.6l-7.2 2.2v-1.9l7.2-4.3V4.5C10.7 3.7 11.2 3 12 3z"/>',
+  share:'<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/>',
+  cam:'<path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/><circle cx="12" cy="13" r="3.5"/>',
+  up:'<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/>',
+  star:'<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'
+};
+const scIc = k => `<svg class="scic" viewBox="0 0 24 24" aria-hidden="true">${SC_IC[k]}</svg>`;
+const scDate = t => { const d = new Date(t + 9 * 3600e3); return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${String(d.getUTCDate()).padStart(2, "0")}`; };   // 日本時間（bpHM と同じ）
+const scDay0 = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+// 数字が1つ繰り上がる（a → b）。読み上げには b だけ
+const scRoll = (a, b) => `<span class="scroll scnum" aria-hidden="true"><span class="col"><span>${a}</span><span>${b}</span></span></span><span class="vh">${b}</span>`;
+const scCell = (k, v) => `<div><span class="k">${k}</span><div class="v">${v}</div></div>`;
+// 地方の小目標（民間の空港だけ）：{rg, from, got, n, text}
+function scGoal(a, first){
+  if(a.kind) return null;
+  const rg = regionOf(a), prefs = (REGION.find(([r]) => r === rg) || [, []])[1], list = A.filter(x => prefs.includes(x.pref)), vis = visited();
+  const got = list.filter(x => vis.has(x.id)).length, n = list.length, left = list.filter(x => !vis.has(x.id));
+  if(!n) return null;
+  const text = !left.length ? `${rg}の空港がそろいました` : left.length === 1 ? `あと1空港：${godShort(left[0])}` : `あと${left.length}空港で${rg}がそろいます`;
+  return { rg, from: first ? Math.max(0, got - 1) : got, got, n, text };
+}
+let SC = null;   // いま出している印のカードの中身（電波がなく保留になったとき、淡い印に描き直す）
 function showStamp(a, t, first, flight, term, firstTerm){
   try{ renderInstall(); }catch(e){}   // 最初の印のあとから「ホーム画面に追加」の帯を出す（11/26）
-  const b = $("dStampBody");
   const visitsNow = S.checkins.filter(c => c.a === a.id).length, tierNow = tierOf(visitsNow), tierUp = tierNow > tierOf(visitsNow - 1);
   const marks = timeMarks(t);   // 季節の印（「○の訪問」「四季がそろった」）は 11/24 に外した（却下済み「季節のスタンプ」とそろえる）
   const note = term ? (firstTerm ? `${term.name}の印です。` : `${term.name}の印はもう持っています。訪問日として記録しました。`) + (first ? "この空港ははじめてです。" : "")
-    : (first ? "" : "この空港の印はもう持っています。訪問日として記録しました。");
+    : "";   // 2回目からは上の札「チェックイン」と「訪問 n回目」で分かるので、文は出さない（画面案 B3）
   const isFirst = term ? firstTerm : first;
   const shownTier = term ? 0 : tierNow;
-  b.innerHTML = `${ticketHTML(a, t)}<div class="stampwrap${shownTier ? " wide t" + shownTier : ""}"><div class="stampbig">${insigniaSVG(a, t, {big:true, term}, shownTier)}</div><div class="inkring" style="${a.rare?"border-color:var(--gold)":""}"></div></div>
-  <div class="reveal">
-  ${isFirst ? `<span class="firstbadge${a.rare?" gold":""}">はじめての印</span>` : ""}
-  <h3>${placeName(a, term)}</h3>
-  ${first && gameAvail() && !a.kind ? `<div class="meet">${godSVG(a)}<div><span class="gametag">エアライン経営</span><b>${godName(a)}と出会った</b><span class="hint">エアライン経営の「守り神」で会えます（仮の姿）</span></div></div>` : ""}
-  ${marks.length ? `<p class="marks">${marks.map(m => `<span class="mark">${m}</span>`).join("")}</p>` : ""}
-  ${tierUp ? `<p class="rankup"><b>${godShort(a)}の印が昇格：${visitTier(visitsNow)}</b>（${visitsNow}回目）${tierNow < TOP ? `<br>次の${RANKS[tierNow+1]}まであと${RANK_AT[tierNow+1] - visitsNow}回` : "<br>最高の階級です"}</p>` : ""}
-  <p>${note}${a.rare ? "離島の空港です。" : ""}</p>
-  ${a.kind === "secret" ? `<p class="xnote"><b>${XKIND.secret.label}</b><br>なぜあなたはそこに行けるの！？？？　一般の人は行けない場所です。全クリには数えない、押せた人だけの印です。写真や位置の公開は、その場の決まりに従ってください。</p>`
-    : a.kind === "mil" ? `<p class="xnote"><b>${XKIND.mil.label}</b><br>基地の中には入れません。フェンスの外の公道・公園・展望できる場所から楽しんでください。航空祭などの一般公開日も、基地の案内に従ってください。ドローンは飛ばさないでください（法律で飛行が禁止されている区域があります）。</p>`
-    : a.kind === "glider" ? `<p class="xnote"><b>${XKIND.glider.label}</b><br>グライダーが飛んでいるときは、滑走路や河川敷に入らず、関係者の案内に従ってください。</p>`
-    : a.kind === "heli" ? `<p class="xnote"><b>${XKIND.heli.label}</b><br>公共用のヘリポートです。離着陸の場所には入らず、柵の外から楽しんでください。${ZKX_TITLE}に入ります（集めた空港の数とは別）。</p>`
-    : a.kind === "field" ? `<p class="xnote"><b>${XKIND.field.label}</b><br>定期便のない空港や、小型機の飛行場です。滑走路や格納庫などには、許可なく入らないでください。見学できる場所や日が決まっているところもあります。</p>` : ""}
-  ${flight ? `<p><b>${BY[flight.from].name} → ${a.name}</b>　${fmtKm(flight.km)}km を記録しました。</p><button class="btn2" style="width:100%;margin-top:8px" data-flight="${fid(flight)}">乗った便を記録する</button>` : a.kind ? "" : `<p>次の空港でチェックインすると、ここからのフライトが記録されます。</p>${SERVER && /^[A-Z]{3}$/.test(a.iata || "") ? `<button class="btn2" style="width:100%;margin-top:8px" type="button" data-fsug-open="${a.id}">今日の便を記録</button>` : ""}`}
-  ${(() => { if(!pendingSnap) return ""; const now = unlockedIds(); const fresh = ACH.filter(x => now.has(x.id) && !pendingSnap.has(x.id)); pendingSnap = null;
-      return fresh.length ? `<div class="newach"><b>実績を達成</b>${fresh.map(x => x.name).join("、")}</div>` : ""; })()}
-  <div class="row2"><button class="btn2" data-close>閉じる</button><button class="btn1" data-share-a="${a.id}" data-share-t="${term?term.id:""}" data-share-at="${t}">画像で共有</button></div>
-  <button class="btn2" style="width:100%;margin-top:8px" data-photo-a="${a.id}" data-photo-t="${term?term.id:""}" data-photo-at="${t}" data-photo-f="${flight ? fid(flight) : ""}">写真に押す</button></div>`;
-  $("dStamp").showModal();
-  const w = b.querySelector(".stampwrap"); requestAnimationFrame(() => w.classList.add("press-on"));
+  const tv = term ? S.checkins.filter(c => c.term === term.id).length : visitsNow;   // 訪問の回数（ターミナルはそのターミナルの回数）
+  const prev = S.checkins.filter(c => c.a === a.id && (!term || c.term === term.id) && c.t < t).sort((x, y) => y.t - x.t)[0];
+  let ach = "";
+  if(pendingSnap){ const now = unlockedIds(); const fresh = ACH.filter(x => now.has(x.id) && !pendingSnap.has(x.id)); pendingSnap = null; ach = fresh.map(x => x.name).join("、"); }
+  SC = { a, t, first, flight, term, firstTerm, visitsNow, tierNow, tierUp, marks, note, isFirst, shownTier, tv, prev, ach, queued: SERVER && !demo && navigator.onLine === false };   // 電波がなくて送れない印（サーバー版だけ。デモは端末の中で決まる）
+  scRender(false);
+}
+function scRender(still){
+  const o = SC, { a, t, flight, term } = o, d = $("dStamp"), b = $("dStampBody");
+  clearTimeout(scRender.T);
+  d.className = "scd"; d.setAttribute("aria-labelledby", "scName");
+  // 数字のかたまり
+  let mx;
+  if(o.queued){
+    mx = scCell("押した時刻", `<span class="scnum">${bpHM(t)}</span>`) + scCell("いまの状態", `<span class="scnum sm">端末に保存</span>`);
+  } else {
+    const visit = scCell("訪問", (o.tv > 1 ? scRoll(o.tv - 1, o.tv) : `<span class="scnum">${Math.max(1, o.tv)}</span>`) + `<span class="scu">回目</span>`);
+    if(o.isFirst){
+      const [k, got, all] = term ? ["ターミナル", visitedTerms().size, TERMS.length]
+        : a.kind ? [`集めた${XKIND[a.kind].short}`, [...visitedExtra().keys()].filter(id => BY[id].kind === a.kind).length, XA.filter(x => x.kind === a.kind).length]
+        : ["集めた空港", visited().size, A.length];
+      mx = visit + scCell(k, (got > 0 ? scRoll(got - 1, got) : `<span class="scnum">${got}</span>`) + `<span class="scu">/${all}</span><span class="scplus" aria-hidden="true">＋1</span>`);
+    } else {
+      const days = o.prev ? Math.round((scDay0(t) - scDay0(o.prev.t)) / 864e5) : null;
+      mx = visit + (days == null ? "" : scCell("前回から", days > 0 ? `<span class="scnum">${days}</span><span class="scu">日ぶり</span>` : `<span class="scnum sm">同じ日</span>`));
+    }
+  }
+  const g = o.queued ? null : scGoal(a, o.first);
+  const goal = g ? `<div class="scgoal"><div class="gl"><b>${g.rg}</b><span class="gv"><span class="scnum">${g.got}</span><span class="scu">/${g.n}</span></span></div><div class="bar"><i style="width:${(g.got / g.n * 100).toFixed(1)}%;--from:${(g.from / g.n * 100).toFixed(1)}%"></i></div><p>${g.text}</p></div>` : "";
+  // 下の行：階級・守り神・注意・実績（あるときだけ）
+  const more = o.queued ? [] : [
+    o.tierUp ? `<div class="rankup">${scIc("up")}<span><b>階級が上がりました：${visitTier(o.visitsNow)}</b>${o.tierNow < TOP ? `次の${RANKS[o.tierNow + 1]}まで あと${RANK_AT[o.tierNow + 1] - o.visitsNow}回` : "最高の階級です"}</span></div>` : "",
+    o.first && gameAvail() && !a.kind ? `<div class="meet">${godSVG(a)}<span><span class="gametag">エアライン経営</span><b>${godName(a)}と出会った</b>エアライン経営の「守り神」で会えます（仮の姿）</span></div>` : "",
+    a.kind === "secret" ? `<p class="xnote"><span><b>${XKIND.secret.label}</b>なぜあなたはそこに行けるの！？？？　一般の人は行けない場所です。全クリには数えない、押せた人だけの印です。写真や位置の公開は、その場の決まりに従ってください。</span></p>`
+    : a.kind === "mil" ? `<p class="xnote"><span><b>${XKIND.mil.label}</b>基地の中には入れません。フェンスの外の公道・公園・展望できる場所から楽しんでください。航空祭などの一般公開日も、基地の案内に従ってください。ドローンは飛ばさないでください（法律で飛行が禁止されている区域があります）。</span></p>`
+    : a.kind === "glider" ? `<p class="xnote"><span><b>${XKIND.glider.label}</b>グライダーが飛んでいるときは、滑走路や河川敷に入らず、関係者の案内に従ってください。</span></p>`
+    : a.kind === "heli" ? `<p class="xnote"><span><b>${XKIND.heli.label}</b>公共用のヘリポートです。離着陸の場所には入らず、柵の外から楽しんでください。${ZKX_TITLE}に入ります（集めた空港の数とは別）。</span></p>`
+    : a.kind === "field" ? `<p class="xnote"><span><b>${XKIND.field.label}</b>定期便のない空港や、小型機の飛行場です。滑走路や格納庫などには、許可なく入らないでください。見学できる場所や日が決まっているところもあります。</span></p>` : "",
+    o.ach ? `<div class="newach">${scIc("star")}<span><b>実績を達成</b>${o.ach}</span></div>` : ""
+  ].filter(Boolean);
+  const nm = x => x.kind ? x.name : godShort(x);
+  const hint = o.queued ? (flight || (!a.kind && SERVER) ? "今日の便は、電波が戻ってから記録できます" : "")
+    : flight ? `${nm(BY[flight.from])} → ${nm(a)} ${fmtKm(flight.km)}km の移動を記録しました` : a.kind ? "" : "次の空港でチェックインすると、ここからのフライトが記録されます";
+  const fsug = !flight && !a.kind && SERVER && /^[A-Z]{3}$/.test(a.iata || "");
+  const main = o.queued ? `<button class="scpill main" type="button" data-close>閉じる</button>`
+    : flight ? `<button class="scpill main" type="button" data-flight="${fid(flight)}">${scIc("plane")}<span>乗った便を記録する</span></button>`
+    : fsug ? `<button class="scpill main" type="button" data-fsug-open="${a.id}">${scIc("plane")}<span>今日の便を記録する</span></button>`
+    : `<button class="scpill main" type="button" data-close>閉じる</button>`;
+  const row = o.queued ? "" : `<div class="row2"><button class="scpill" type="button" data-share-a="${a.id}" data-share-t="${term ? term.id : ""}" data-share-at="${t}">${scIc("share")}画像で共有</button><button class="scpill" type="button" data-photo-a="${a.id}" data-photo-t="${term ? term.id : ""}" data-photo-at="${t}" data-photo-f="${flight ? fid(flight) : ""}">${scIc("cam")}写真に押す</button></div>`;
+  const st = o.queued ? `<span class="scst wait">${scIc("clock")}送信待ち</span>` : o.isFirst ? `<span class="scst first">はじめての印</span>` : `<span class="scst calm">チェックイン</span>`;
+  const qnote = o.queued ? `<b>電波が戻ったら確定します。</b><br>確定するまで、集めた空港の数には入れません` : "";
+  b.className = "sc";
+  b.innerHTML = `<div class="scgrab" aria-hidden="true"></div>
+  <div class="sctop">${st}<time datetime="${new Date(t).toISOString()}">${scDate(t)}</time><button class="scx" type="button" data-close aria-label="閉じる">${scIc("x")}</button></div>
+  <div class="scmark${o.queued ? " pale" : ""}"><div class="stampwrap${o.shownTier ? " wide t" + o.shownTier : ""}"><div class="stampbig">${insigniaSVG(a, t, {big:true, term}, o.shownTier)}</div><div class="inkring" style="${a.rare ? "border-color:var(--gold)" : ""}"></div></div></div>
+  <h3 id="scName">${placeName(a, term)}</h3>
+  <p class="scpref">${a.pref}${a.rare ? "・離島の空港" : ""}${o.marks.map(m => `<span class="mark">${m}</span>`).join("")}</p>
+  ${qnote || o.note ? `<p class="scnote">${qnote || o.note}</p>` : ""}
+  <div class="scmx">${mx}</div>${goal}
+  ${more.length ? `<div class="scmore">${more.join("")}</div>` : ""}
+  ${hint ? `<p class="schint">${hint}</p>` : ""}
+  <div class="scacts">${main}${row}</div>`;
+  if(still) d.classList.add("still");
+  if(!d.open) d.showModal();
+  scNotch();
+  if(!still){ void d.offsetWidth; d.classList.add("go"); }
+  const w = b.querySelector(".stampwrap"); if(still) w.classList.add("press-on"); else requestAnimationFrame(() => w.classList.add("press-on"));
   // 11/26 13時50分 PM（本人「消音モードじゃないなら振動」）：ハンコを出したときは振動しない。サーバーで確定したときだけ stampBuzz（下）
 }
+// 半券の切り欠き：印の場所と数字の間（数字のかたまりの少し上）
+function scNotch(){ const b = $("dStampBody"), mx = b && b.querySelector(".scmx"); if(mx) b.style.setProperty("--ny", (mx.offsetTop - 11) + "px"); }
+addEventListener("resize", () => { if($("dStamp").open && $("dStamp").classList.contains("scd")) scNotch(); });
+// 送れずに端末に保存した（電波が弱い・混んでいる）：開いているカードを淡い印の「送信待ち」に描き直す（動かさない）
+function scQueued(){ const d = $("dStamp"); if(!SC || SC.queued || !d.open || !d.classList.contains("scd")) return; SC.queued = true; scRender(true); }
+// カードの外を押す・上の札の所を下へなでる（60px 以上）で閉じる。✕ と「閉じる」は data-close（いつでも押せる）
+(() => {
+  const d = $("dStamp"); let y0 = null;
+  d.addEventListener("click", e => { if(e.target === d && d.classList.contains("scd")) d.close(); });
+  d.addEventListener("pointerdown", e => { const sc = $("dStampBody");   // つまみと上の札の高さ（カードの上から 64px）から
+    y0 = d.classList.contains("scd") && !e.target.closest("button") && sc.contains(e.target) && sc.scrollTop === 0 && e.clientY - sc.getBoundingClientRect().top < 64 ? e.clientY : null; });
+  d.addEventListener("pointerup", e => { if(y0 != null && e.clientY - y0 > 60) d.close(); y0 = null; });
+  d.addEventListener("pointercancel", () => { y0 = null; });
+  d.addEventListener("close", () => { d.classList.remove("go", "still"); });
+})();
 
 /* ---------- map ---------- */
 function proj(a){ const x=(a.lon-122.5)*16.4*0.82+20, y=(46.2-a.lat)*17.6+14; return [x,y]; }
@@ -11388,6 +11578,7 @@ document.addEventListener("click", e => {
 function openTermStamp(aId, tId){
   const a = BY[aId], t = TBY[tId];
   const first = visitedTerms().get(t.id), times = S.checkins.filter(x => x.term === t.id).length;
+  $("dStamp").className = ""; $("dStamp").removeAttribute("aria-labelledby"); $("dStampBody").className = "dlg"; $("dStampBody").style.removeProperty("--ny");
   $("dStampBody").innerHTML = `<div class="stampbig">${insigniaSVG(a, first, {big:true, term:t}, 0)}</div><h3>${placeName(a, t)}</h3><p>${a.pref}${a.rare?"・離島の空港":""}</p>
   <p>${first ? `はじめての訪問 ${fmtD(first)}　訪問 ${times}回` : "まだ行っていません"}</p><div class="row2"><button class="btn2" data-close>閉じる</button><button class="btn1" data-share-a="${a.id}" data-share-t="${t.id}" data-share-at="${first}">画像で共有</button></div>`;
   $("dStamp").showModal();

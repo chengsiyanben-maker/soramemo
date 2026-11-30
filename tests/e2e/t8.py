@@ -20,7 +20,7 @@ async def run(scheme):
         for v in ['t:HND-T2', cts, oka]:
             await pg.select_option('#demoAirport', v); await pg.press('#checkin','Enter'); await pg.wait_for_timeout(900)
             if v==oka: await pg.screenshot(path=os.path.join(WORK,f'u_stamp_{scheme}.png'))
-            if v!=oka: await pg.click('#dStamp .row2 .btn2')
+            if v!=oka: await pg.click('#dStamp [data-close]')
         await pg.click('#dStamp [data-share-a]'); await pg.wait_for_timeout(1200)
         await pg.screenshot(path=os.path.join(WORK,f'u_share_{scheme}.png'))
         src = await pg.get_attribute('#shareImg','src')

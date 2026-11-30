@@ -1,4 +1,7 @@
 -- そらメモ 週に1回の点検（読むだけ。データは何も変えない）
+--   【11/30 から】本人が貼らなくても、PM が Actions の「PM の読むだけの問い合わせ」で
+--   tools/pm-queries/weekly_tables.sql（表・索引）と weekly_jobs.sql（cron・置き場・遅い文・全機の航跡の1日。移行213 が要る）を流せる。
+--   この SQL は pm_reader が使えないときの控えとして残す。
 --   Supabase の SQL Editor に貼って流す。結果は1つの表で出るので、右上の「CSV」で保存して
 --   docs/pm/maint/<日付>-result.csv に置く（またはデータ担当の回に貼る）。
 --   重くしない作り：統計の表（pg_stat_*・pg_class）と、短い cron の記録だけを読む。表の中身は数えない（行数は見込み）。
