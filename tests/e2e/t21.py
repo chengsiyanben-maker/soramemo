@@ -14,7 +14,7 @@ async def main():
         for i,v in enumerate(['t:HND-T1', ids['CTS'], 't:HND-T2', ids['OKA'], ids['ISG']]):
             await pg.select_option('#demoAirport', v); await pg.press('#checkin','Enter'); await pg.wait_for_timeout(650)
             if i==0: await pg.screenshot(path=os.path.join(WORK,'co_meet.png')); print('meet:', await pg.locator('#dStamp .meet').inner_text())
-            await pg.click('#dStamp .row2 .btn2')
+            await pg.click('#dStamp [data-close]')
         await pg.evaluate('goTab("co")'); await pg.wait_for_timeout(200)
         await pg.evaluate('goTab("co")')
         print('rate:', await pg.inner_text('#coRate')); print('collect btn:', await pg.inner_text('#coCollect'), await pg.is_disabled('#coCollect'))
