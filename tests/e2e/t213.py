@@ -32,7 +32,7 @@ async def lint(pg, label):
     r = await pg.evaluate(LINT)
     check(f'{label}：はみ出しなし・12px 未満なし・押す所 44 以上', not r['bad'] and not r['small'] and not r['over'] and r['sw'] <= r['iw'], r)
 async def main():
-    day = (datetime.datetime.utcnow() + datetime.timedelta(hours=9) + datetime.timedelta(days=14)).strftime('%Y-%m-%d')
+    day = (datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=9) + datetime.timedelta(days=14)).strftime('%Y-%m-%d')
     async with async_playwright() as p:
         b = await p.chromium.launch()
         # 1. はじめて開く：O1〜O5 → ホーム
