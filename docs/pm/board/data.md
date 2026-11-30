@@ -1,6 +1,11 @@
 # データ担当の帳面
 
 ## いま持っている仕事
+- **【11/30 PM から】機体の1週間の関数：済み**：ブランチ data/reg-week（main 0774f5bd から）→ **PR #302（下書き）**。報告 docs/pm/report-reg-week.md。**移行214・テスト t153**（表は変えない・関数を足すだけ）
+  - public.reg_week(p_reg, p_days=7)：reg_legs の区間を airline_codes で便名に直し、ODPT の会社なら flight_history（今日は flight_schedule）の同じ便名・前後1日・同じ区間・4時間以内のいちばん近い便に結ぶ。kind odpt／nomatch／no_odpt・est・summary（legs・air_min・late15・est）・no_odpt は foreign_usual で usual_arr・usual_late
+  - 権限 anon・authenticated・pm_reader（public には出さない）。確かめの SQL tools/pm-queries/reg_week_fn.sql（params=reg=…）
+  - 確かめ：t153 22項目 UTC・日本時間 NG 0（全部読みは引数つきの共通の計画で見た。PGlite の pg_stat_xact は前の取引の分が後から混ざるので、数の差で見ると揺れる）。t151・t140・t48・t124 UTC NG 0
+  - 本人（PM）に決めてほしいこと：① 自動の反映でよいか ② 反映のあと reg_week_fn.sql を JAL・ANA・スカイマークの機体で流し、推定の割合を見る（多ければ4時間の幅を見直す）③ 地図を航跡で描くなら別の口
 - **定期の手入れ 11/30（月曜の定期の回・PM の指示なし）**：ブランチ maint/2026-11-30（main 0774f5bd から）→ **PR #301（下書き）**。報告 docs/pm/maint/2026-11-30-report.md。**移行213・テスト t152**
   - 判断：週の点検の結果は11/6から10回続けて届いていない。pm_reader が11/30に使えるようになったので、点検を PM が自分で流せる形にした
   - tools/pm-queries/weekly_tables.sql（表・索引の統計。移行なしで今すぐ流せる）・weekly_jobs.sql（cron・置き場・遅い文・全機の航跡の1日。移行213 のあと）・cold_day_size.sql（1日分の大きさ。今すぐ流せる）
@@ -481,12 +486,14 @@
 - 11/27：data/feedback（PR #285）が移行211・テスト t150（main の最新は210。#267 の207 は main にない）。次に新しく作るものは 212 以降・テストは t151 以降
 - 11/27：data/pm-reader（PR #291）が移行212・テスト t151（main の最新は207〜210・211 は #285）。次に新しく作るものは 213 以降・テストは t152 以降
 - 11/30：maint/2026-11-30（PR #301）が移行213・テスト t152（main の最新は212。211 は #285 で未反映）。次に新しく作るものは 214 以降・テストは t153 以降
+- 11/30：data/reg-week（PR #302）が移行214・テスト t153（213・t152 は #301）。次に新しく作るものは 215 以降・テストは t154 以降
 - main に別の移行が先に入ったら、反映の前にもう一度 `node tools/migrations.mjs rebase`
 - 本番は小さいプランで一時ファイルの余裕がない。本人に流してもらう SQL は、大きな中間の表・自己結合・大きな並べ替えを避け、索引で引く形にする
 - PGlite は流す所の時間帯を使う（手元は日本時間・GitHub は UTC）。テストの種の日付と時刻は日本時間で作り、手元でも TZ=UTC で流して確かめる
 - SQL のテストは全部で約35分かかる（手元で流すときは裏で流してログを見る。t92 だけで約4分。同じログに2回流すと混ざるので、ログの名前を分ける）
 
 ## 次にやること
+- 機体の1週間（PR #302・移行214・t153）：CI とレビューに答える。反映のあと PM の reg_week_fn.sql の結果で推定（nomatch）の割合を見て、結ぶ幅や便名の直し方（呼び出し符号と便名が違う会社）を直す。チェックイン担当の画面がつながったら呼ばれる回数を見る
 - 定期の手入れ 11/30（PR #301・移行213・t152）：PM が weekly_tables・cold_day_size（今すぐ）と weekly_jobs（移行213 のあと）を流して結果を貼ったら、死んだ行・使われていない索引（2週分で確かめてから）・時間のかかる cron・大きさの見込み（無料枠・プラン）を出す。push_subs の行数は weekly_tables の rows_est で見て、数千を超えたら GIN 索引。cold_day が 20MB を超えるなら置き場のファイルを空港ごとに分ける案。**次の定期の回からは、本人に貼ってもらう SQL ではなく tools/pm-queries/ の SQL を PM に流してもらう**（pm_reader の表を足すときは移行と t151 の ALLOW を一緒に直す）
 - PM の読むだけの仕組み（PR #291・移行212・t151）：本人の決めごと（公開のまま暗号か非公開か）を待つ。反映のあと、本人の設定が済んだら付けたあとの確かめの SQL（報告の5）の結果で、Supabase 側の表（storage など）が読めていないか見る。pm_reader の一覧に表を足すときは移行と t151 の ALLOW を一緒に直す
 - 不具合・意見の報告（PR #285・移行211・t150）：CI とレビューに答える。反映の前に main に別の移行が先なら `node tools/migrations.mjs rebase`。反映のあと、本人に feedback-submit へ1件送ってもらい admin_feedback_list で見えるか確かめる。チェックイン担当の画面ができたら、使われ方（usage_events）に送った回数を足すか相談
@@ -553,6 +560,7 @@
 8. それ以外は PM の指示を待つ（勝手に新しい機能は始めない）。毎週月曜の昼の回は、下の「定期の仕事」（次の候補：点検の結果が来たら、死んだ行や使われていない索引の整理・遅い処理。cold-day-size.sql の結果で全機の航跡の1日が 20MB を超えるなら、ファイルを空港ごとに分ける案を作る。rwy-learn と daily-archive は 11/10 に見た（PR #58）。eta-calib・taxi-out・flight-watch は 11/11 に見た（PR #70）。結果がないまま次の回が来たら、ほかの毎晩・裏の処理（timetable-sync・schedule-sync・odpt-status・co3 の SQL の文）を同じ目で見て、時間の上限のない仕事の一覧を作る）
 
 ## ほかの担当への依頼
+- チェックインへ（11/30・data/reg-week #302。詳しくは report-reg-week.md の5）：機体の1週間の3つの入口から `sb.rpc('reg_week', { p_reg, p_days: 7 })`。kind odpt は定刻（下に実際）と遅れのピル、nomatch は「ごろ」と推定の印、no_odpt は定刻と遅れなしで usual_late があれば「いつもより ○分（推定）」。まとめは summary（air_min を「○時間○分」に）。出典は ODPT の時点の文と adsb.lol（ODbL）
 - チェックインへ（11/27・data/feedback #285。詳しくは report-feedback.md の「影響」）：「不具合・意見を送る」の画面（マイページとエラーの画面。F1・F2）から、ログインしていれば `sb.from('feedback').insert({kind, body, app_version, screen, device, last_error, airport, session})`（返す行は読まない。読むなら列を名指し）、していなければ `functions/v1/feedback-submit` へ POST（同じ形）。kind は bug／request／airport_data、last_error は client_errors の kind（文は入れない）、session は log_events と同じ起動ごとの値。断られたときの札：too_many（10分おいて）・closed（受け付けを止めている）。位置は送らない。自分の送った分と状態は `sb.rpc('my_feedback')`
 - チェックインへ（11/26・#266）：src/index.html の TERMS に MSJ-T 40.6966,141.3878／IWK-T 34.1588,132.2351（範囲を広げるだけ。図鑑の「ターミナル ○/○」とターミナルの印の一覧からは外す：stamp_m 0 か tag「ビル」）。judge.ts 51行目を `(term.stamp_m ?? RULE.termStampM) > 0 &&` にすると 0m ちょうどでも印が出ない（任意）
 - チェックインへ（11/27・#267 が main に入った。急ぎ）：EXTRA_RAW などの半径を同じ値に（1001 2700・1006 2800・1021 1700・1022 1700・1015 2200・1029 2600・76 1100・89 1600・3017 900・3020 1100）
@@ -907,4 +915,4 @@
   ③ tools/pm-queries/ に例を2つ：promo_day.sql（会社と日付を変数で）・reg_week.sql（登録記号と期間）
   ④ 本人がする設定の手順（docs/pm/report-pm-reader.md に）：SQL Editor で `alter role pm_reader with login password '…'` を本人が流す・接続の文字列（Session pooler）を GitHub の Settings → Secrets → Actions の PM_READER_URL に入れる。パスワードはチャットや PR に書かない
   ⑤ テスト：pm_reader で利用者の表が読めない・書けない・上の表は読める（SQL のテスト）
-- 【11/30 PM から】本人が機体の1週間（#290 案A）を OK。checkin/reg-history のために、ある機体の7日分の区間を返す関数（reg_history と ODPT の便の突き合わせ・定刻と実際・遅れ・推定の印・ODPT にない会社は推定だけ）を data/reg-week で作る。表を変えるなら移行と RLS をセット。tools/pm-queries/reg_week.sql の形が参考。PR を出したら帳面に書いて止まる
+- 【11/30 PM から】【済み：PR #302・report-reg-week.md】本人が機体の1週間（#290 案A）を OK。checkin/reg-history のために、ある機体の7日分の区間を返す関数（reg_history と ODPT の便の突き合わせ・定刻と実際・遅れ・推定の印・ODPT にない会社は推定だけ）を data/reg-week で作る。表を変えるなら移行と RLS をセット。tools/pm-queries/reg_week.sql の形が参考。PR を出したら帳面に書いて止まる
