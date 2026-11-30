@@ -1,6 +1,12 @@
 # データ担当の帳面
 
 ## いま持っている仕事
+- **定期の手入れ 11/30（月曜の定期の回・PM の指示なし）**：ブランチ maint/2026-11-30（main 0774f5bd から）→ **PR #301（下書き）**。報告 docs/pm/maint/2026-11-30-report.md。**移行213・テスト t152**
+  - 判断：週の点検の結果は11/6から10回続けて届いていない。pm_reader が11/30に使えるようになったので、点検を PM が自分で流せる形にした
+  - tools/pm-queries/weekly_tables.sql（表・索引の統計。移行なしで今すぐ流せる）・weekly_jobs.sql（cron・置き場・遅い文・全機の航跡の1日。移行213 のあと）・cold_day_size.sql（1日分の大きさ。今すぐ流せる）
+  - 移行213 public.pm_maint_week(p_days)：作った人の権限・search_path 固定・実行は pm_reader だけ。cron の命令の文・ファイル名・利用者の行は返さない。失敗の文は public.pm_mask で ID・メール・7けた以上の数字を伏せる。遅い文は select/with/insert/update/delete だけ
+  - 確かめ：t152 27項目 UTC・日本時間 NG 0。t151・t48・t105・t117・t132・t139・t142・t149 UTC NG 0。t152 の7で「pm_reader だけが呼べる definer 関数は pm_maint_week だけ」を見張る
+  - 本人（PM）に決めてほしいこと：① 移行213 を入れてよいか ② 3本を流して結果を貼る ③ weekly_tables で auth・ops の表の行数の見込み（登録者数の見込み）が見えてよいか
 - **【11/27 15時55分 PM から・本人の指示・急ぎ】PM が本番を読むだけで見る仕組み：済み**：ブランチ data/pm-reader（main 14646cad から）→ **PR #291（下書き）**。報告 docs/pm/report-pm-reader.md。**移行212・テスト t151**（11/27 夕方の定期の回で、帳面に積まれていたこの急ぎの仕事を先にした）
   - 役割 pm_reader：nologin・強い力なし・noinherit。既定 default_transaction_read_only=on・statement_timeout 60s・idle_in_transaction 120s・idle_session 600s。public の使用だけ（ops・auth は不可）。読めるのは30表（flight_history・flight_tracks・track_points・reg_legs・flight_schedule・flight_changes・timetable・foreign_legs・foreign_usual・airport_daily・airports・terminals・airline_codes・airport_facts・airport_yomi・world_airport_status・ops_log・rwy_samples・rwy_learned_days・ground_moves・arr_watch・wx_obs・wx_taf・wx_taf_hours・livery_extra・livery_sightings・livery_plans・rot_pairs・rot_eval・rotation_obs）。RLS の表に pm_reader_read（select・to pm_reader）
   - .github/workflows/pm-query.yml（workflow_dispatch・入力 query と params・10分）＋ tools/pm_query.mjs（select/with の1文だけ・; の2文目・バックスラッシュ・書く言葉を断る → begin read only → set local 60s → copy (select * from (…) limit 200001) to stdout csv → rollback。20万行で切る。ログは行数と秒だけ）。例 tools/pm-queries/promo_day.sql・reg_week.sql（変数 :'airline' など）
@@ -474,12 +480,14 @@
 - 11/26：data/idem（PR #240）が移行200・テスト t138。data/idem-b（#241・別の回の案）も200・t138 なので入れるのは片方だけ。maint/2026-11-26（PR #246）が移行201・t139。data/flight-no（PR #247）が202・t140。maint/2026-11-26-2（PR #254）は移行なし・t141。data/ops-guard（PR #256）が203・t142（11/26 main に入った）。maint/2026-11-26-3（PR #260）は移行なし・t141 に足しただけ（main に入った）。経営の keiei/timeout が204・t143（main に入った）。maint/2026-11-26-4（PR #265）が205・t144。11/26 本人の OK：#266 が206・t145、#267 が207・t146、#269 は移行なし、#270 が208・t147、#272 が209・t148（どれも main 594dd3e から。入る順が変わったら rebase）。maint/2026-11-26-5（PR #274）が210・t149。次は211・t150 から
 - 11/27：data/feedback（PR #285）が移行211・テスト t150（main の最新は210。#267 の207 は main にない）。次に新しく作るものは 212 以降・テストは t151 以降
 - 11/27：data/pm-reader（PR #291）が移行212・テスト t151（main の最新は207〜210・211 は #285）。次に新しく作るものは 213 以降・テストは t152 以降
+- 11/30：maint/2026-11-30（PR #301）が移行213・テスト t152（main の最新は212。211 は #285 で未反映）。次に新しく作るものは 214 以降・テストは t153 以降
 - main に別の移行が先に入ったら、反映の前にもう一度 `node tools/migrations.mjs rebase`
 - 本番は小さいプランで一時ファイルの余裕がない。本人に流してもらう SQL は、大きな中間の表・自己結合・大きな並べ替えを避け、索引で引く形にする
 - PGlite は流す所の時間帯を使う（手元は日本時間・GitHub は UTC）。テストの種の日付と時刻は日本時間で作り、手元でも TZ=UTC で流して確かめる
 - SQL のテストは全部で約35分かかる（手元で流すときは裏で流してログを見る。t92 だけで約4分。同じログに2回流すと混ざるので、ログの名前を分ける）
 
 ## 次にやること
+- 定期の手入れ 11/30（PR #301・移行213・t152）：PM が weekly_tables・cold_day_size（今すぐ）と weekly_jobs（移行213 のあと）を流して結果を貼ったら、死んだ行・使われていない索引（2週分で確かめてから）・時間のかかる cron・大きさの見込み（無料枠・プラン）を出す。push_subs の行数は weekly_tables の rows_est で見て、数千を超えたら GIN 索引。cold_day が 20MB を超えるなら置き場のファイルを空港ごとに分ける案。**次の定期の回からは、本人に貼ってもらう SQL ではなく tools/pm-queries/ の SQL を PM に流してもらう**（pm_reader の表を足すときは移行と t151 の ALLOW を一緒に直す）
 - PM の読むだけの仕組み（PR #291・移行212・t151）：本人の決めごと（公開のまま暗号か非公開か）を待つ。反映のあと、本人の設定が済んだら付けたあとの確かめの SQL（報告の5）の結果で、Supabase 側の表（storage など）が読めていないか見る。pm_reader の一覧に表を足すときは移行と t151 の ALLOW を一緒に直す
 - 不具合・意見の報告（PR #285・移行211・t150）：CI とレビューに答える。反映の前に main に別の移行が先なら `node tools/migrations.mjs rebase`。反映のあと、本人に feedback-submit へ1件送ってもらい admin_feedback_list で見えるか確かめる。チェックイン担当の画面ができたら、使われ方（usage_events）に送った回数を足すか相談
 - 11/26 の反映 45800322241（#279＋#280）は成功：移行205〜209（#265・#266・#270・#272）と210（#274）が本番に入った（#267 の207 は main にない＝別に入るときは番号の rebase）。#279 は t145 が judge.ts を読み Node 20 で落ちて止まった → PM が #280 で Node 22 に。データ担当のテストは .ts を読むなら Node 22 の前提
