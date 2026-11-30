@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- 【11/30 手動の回（PM「share-card-b を進めて・#302 が入っていれば reg-history も」）】share-card-b は前の回で PR #305（18a3a2ee）に出し済みなので、重ねて作らなかった。#302（data/reg-week）と #298 はまだ main に入っていない（open）ので、reg-history は始めていない。#305 の見張りは続けている
 - **11/30 定時の回（PM 16時40分の積み「共有画像を印のカード案B に・B6・checkin/share-card-b」）**：checkin/share-card-b・下書き **PR #305**（18a3a2ee・報告 docs/pm/report-share-card-b.md・写真 docs/pm/shots-share-card-b/ 390・375 の昼と夜と画像そのもの）。#298 がまだ main に入っていないので checkin/stamp-card-b（8af818da）から作り、**PR の向き先は checkin/stamp-card-b**（#298 が入ったら main に向け直す）。見張りを付けた。**出す前に PM が本人に写真を見せる**
   - 画像 1080×1350：灰色の地に白い角丸カード・札（はじめての印／チェックイン）と日付・今のハンコ（drawStamp・階級の羽根と帯）・空港名と都道府県・訪問 n回目＋集めた空港 n/86（ターミナル n/14・番外）か前回から○日ぶり・地方の小目標の帯・下に「そらメモ 非公式アプリ」。数は「その印を押した時点」（scShareStats）。位置・時刻・座席・便名・表示名・称号・下の3つの数は入れない
   - 共有の画面 #dShare を B6「画像で保存・共有」に（.sh6・画面いっぱい・戻るのピル #shareClose・画像を保存 #shareSave（新しく・blob・共有できない端末では大きいボタン）・共有… #shareGo・入るもの／入れないもの #shareInfo は印のときだけ）。地図・昨日・空の道すじ・半券・写真の共有も同じ画面
