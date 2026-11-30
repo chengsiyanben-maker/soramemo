@@ -21,7 +21,7 @@ async def main():
         await pg.press('#checkin','Enter'); await pg.wait_for_timeout(300)
         await c.set_geolocation({'latitude':35.548889,'longitude':139.784444,'accuracy':25}); await pg.wait_for_timeout(1200)
         print('checkin:', await pg.inner_text('#msg'), '| stamp dialog', await pg.is_visible('#dStamp'))
-        if await pg.is_visible('#dStamp .row2 .btn2'): await pg.click('#dStamp .row2 .btn2')
+        if await pg.is_visible('#dStamp [data-close]'): await pg.click('#dStamp [data-close]')
         print('tally airports:', await pg.inner_text('#tAirports'))
         await pg.click('nav.tabs button[data-v=log]')
         await pg.evaluate("goTab('log')"); await pg.click('#flAdd'); await pg.wait_for_timeout(450); await pg.select_option('#mFrom', label='新千歳空港'); await pg.select_option('#mTo', label='那覇空港'); await pg.fill('#mDate','2025-08-01')

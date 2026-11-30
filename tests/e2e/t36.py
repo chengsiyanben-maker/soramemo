@@ -18,7 +18,7 @@ async def main():
             for v in ['t:HND-T1', cts]:
                 await pg.select_option('#demoAirport', v); await pg.press('#checkin','Enter'); await pg.wait_for_timeout(600)
                 if v=='t:HND-T1': print('  meet:', (await pg.inner_text('#dStamp .meet')).replace('\n',' '))
-                await pg.click('#dStamp .row2 .btn2')
+                await pg.click('#dStamp [data-close]')
             await pg.click('[data-mode=game]'); await pg.wait_for_timeout(200)
             print('  game tabs:', await vis(), '| on view:', await pg.evaluate("document.querySelector('section.view.on').id"))
             if scheme=='light': await pg.screenshot(path=os.path.join(WORK,'m_game.png'))
@@ -34,7 +34,7 @@ async def main():
             await pg.evaluate('openMyPage("adv")'); await pg.click('#toggleDemo'); await pg.evaluate('S = blank(); save(); render()')   # 見本の記録を消して、空の状態から試す
             await pg.select_option('#demoAirport', 't:HND-T1'); await pg.press('#checkin','Enter'); await pg.wait_for_timeout(600)
             print('  meet when off:', await pg.locator('#dStamp .meet').count())
-            if scheme=='light': await pg.click('#dStamp .row2 .btn2'); await pg.screenshot(path=os.path.join(WORK,'m_rally_off.png'))
+            if scheme=='light': await pg.click('#dStamp [data-close]'); await pg.screenshot(path=os.path.join(WORK,'m_rally_off.png'))
             print('  errors', errs); await c.close()
         await b.close()
 asyncio.run(main())

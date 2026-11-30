@@ -12,11 +12,11 @@ async def main():
         await goto_http(pg, os.path.join(WEB,'index.html')); await pg.wait_for_load_state('load'); await pg.wait_for_function('document.readyState === "complete" && typeof render === "function"'); await pg.wait_for_timeout(800)
         await pg.evaluate('openMyPage("adv")'); await pg.click('#toggleDemo')
         ids = {k: await pg.evaluate(f"'a:'+A.find(a=>a.iata=='{k}').id") for k in ['CTS','OKA','ITM']}
-        await pg.select_option('#demoAirport','t:HND-T1'); await pg.press('#checkin','Enter'); await pg.wait_for_timeout(700); await pg.click('#dStamp .row2 .btn2')
+        await pg.select_option('#demoAirport','t:HND-T1'); await pg.press('#checkin','Enter'); await pg.wait_for_timeout(700); await pg.click('#dStamp [data-close]')
         for k, al, no in [('CTS','JL','501'),('OKA','NH','995'),('ITM',None,None)]:
             await pg.select_option('#demoAirport', ids[k]); await pg.press('#checkin','Enter'); await pg.wait_for_timeout(800)
             if al: await pg.click('#dStamp [data-flight]'); await pg.select_option('#fAirline',al); await pg.fill('#fNo',no); await pg.click('#fSave'); await pg.wait_for_timeout(150)
-            else: await pg.click('#dStamp .row2 .btn2')
+            else: await pg.click('#dStamp [data-close]')
         async def snap(mode):
             t = await pg.inner_text('.tally'); print(mode, 'tally:', t.replace('\n',' '), '| bar:', (await pg.inner_text('#focusBar')).replace('\n',' '))
             await pg.click('nav.tabs button[data-v=book]'); print('  book:', await pg.inner_text('#bookProg'), '| dim:', await pg.locator('#zkBody .zk-ap.dim').count())
