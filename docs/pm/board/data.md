@@ -899,3 +899,4 @@
   ③ tools/pm-queries/ に例を2つ：promo_day.sql（会社と日付を変数で）・reg_week.sql（登録記号と期間）
   ④ 本人がする設定の手順（docs/pm/report-pm-reader.md に）：SQL Editor で `alter role pm_reader with login password '…'` を本人が流す・接続の文字列（Session pooler）を GitHub の Settings → Secrets → Actions の PM_READER_URL に入れる。パスワードはチャットや PR に書かない
   ⑤ テスト：pm_reader で利用者の表が読めない・書けない・上の表は読める（SQL のテスト）
+- 【11/30 PM から】本人が機体の1週間（#290 案A）を OK。checkin/reg-history のために、ある機体の7日分の区間を返す関数（reg_history と ODPT の便の突き合わせ・定刻と実際・遅れ・推定の印・ODPT にない会社は推定だけ）を data/reg-week で作る。表を変えるなら移行と RLS をセット。tools/pm-queries/reg_week.sql の形が参考。PR を出したら帳面に書いて止まる
