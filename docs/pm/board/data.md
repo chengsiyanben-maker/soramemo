@@ -1,6 +1,14 @@
 # データ担当の帳面
 
 ## いま持っている仕事
+- **定期の手入れ 11/30 の2回目（月曜の定期の回・PM の指示なし）**：ブランチ maint/2026-11-30-2（main 19365725 から）→ **PR #304（下書き）**。報告 docs/pm/maint/2026-11-30-2-report.md。**移行なし・テスト t154**
+  - 点検の結果はまだない（pm-query の実行は11/30 の2回だけ）。前の回のあと main に入った移行は211（feedback）だけで、全部読みの心配なし。帳面に残っていた「時間の上限のない仕事の一覧」を今の main でやった
+  - cron の仕事58個：SQL を流す48個はどれも頭で statement_timeout・lock_timeout 付き（最長5分）。残り10個は net.http_get だけ
+  - **関数に付けた set statement_timeout（proconfig・本文の set local も）は効かない**（本物の Postgres 16 で確かめた）。14個に付いている。Edge Function が service_role で呼ぶ5個（flights_fill_actual・flights_track_todo・odpt_feed_at・ops_alert_claim・ops_alert_done）は効いていない。裏の処理が service_role で呼ぶ関数の上限は役割の設定しだい
+  - t154：SQL の cron に上限があるか・10分以下か・関数に statement_timeout を新しく付けたら落とす・14個の一覧。UTC・日本時間 NG 0
+  - tools/pm-queries/role_timeouts.sql：役割とデータベース全体の上限の設定だけを返す（手元の Postgres 16 で pm_reader の読むだけの取引で流せた）
+  - 本人（PM）に決めてほしいこと：① role_timeouts.sql を流す ② service_role に上限がなければ案A（alter role service_role set statement_timeout、値は weekly_jobs の最長から）か案B（そのまま）
+  - **決めたこと：時間の上限は関数の proconfig ではなく、cron の文の頭か役割の設定で付ける**
 - **【11/30 PM から】機体の1週間の関数：済み**：ブランチ data/reg-week（main 0774f5bd から）→ **PR #302（下書き）**。報告 docs/pm/report-reg-week.md。**移行214・テスト t153**（表は変えない・関数を足すだけ）
   - public.reg_week(p_reg, p_days=7)：reg_legs の区間を airline_codes で便名に直し、ODPT の会社なら flight_history（今日は flight_schedule）の同じ便名・前後1日・同じ区間・4時間以内のいちばん近い便に結ぶ。kind odpt／nomatch／no_odpt・est・summary（legs・air_min・late15・est）・no_odpt は foreign_usual で usual_arr・usual_late
   - 権限 anon・authenticated・pm_reader（public には出さない）。確かめの SQL tools/pm-queries/reg_week_fn.sql（params=reg=…）
@@ -487,12 +495,14 @@
 - 11/27：data/pm-reader（PR #291）が移行212・テスト t151（main の最新は207〜210・211 は #285）。次に新しく作るものは 213 以降・テストは t152 以降
 - 11/30：maint/2026-11-30（PR #301）が移行213・テスト t152（main の最新は212。211 は #285 で未反映）。次に新しく作るものは 214 以降・テストは t153 以降
 - 11/30：data/reg-week（PR #302）が移行214・テスト t153（213・t152 は #301）。次に新しく作るものは 215 以降・テストは t154 以降
+- 11/30：maint/2026-11-30-2（PR #304）は移行なし・テスト t154（main は 211・212 まで入った）。次に新しく作るものは 215 以降・テストは t155 以降
 - main に別の移行が先に入ったら、反映の前にもう一度 `node tools/migrations.mjs rebase`
 - 本番は小さいプランで一時ファイルの余裕がない。本人に流してもらう SQL は、大きな中間の表・自己結合・大きな並べ替えを避け、索引で引く形にする
 - PGlite は流す所の時間帯を使う（手元は日本時間・GitHub は UTC）。テストの種の日付と時刻は日本時間で作り、手元でも TZ=UTC で流して確かめる
 - SQL のテストは全部で約35分かかる（手元で流すときは裏で流してログを見る。t92 だけで約4分。同じログに2回流すと混ざるので、ログの名前を分ける）
 
 ## 次にやること
+- 定期の手入れ 11/30 の2回目（PR #304・t154）：PM が role_timeouts.sql を流したら、service_role・(全員) に上限がなければ案A の移行（215 以降・値は weekly_jobs の最長の数倍・最大10分）。関数に上限を足したくなったら t154 の一覧を直すのではなく、cron の文か役割で付ける
 - 機体の1週間（PR #302・移行214・t153）：CI とレビューに答える。反映のあと PM の reg_week_fn.sql の結果で推定（nomatch）の割合を見て、結ぶ幅や便名の直し方（呼び出し符号と便名が違う会社）を直す。チェックイン担当の画面がつながったら呼ばれる回数を見る
 - 定期の手入れ 11/30（PR #301・移行213・t152）：PM が weekly_tables・cold_day_size（今すぐ）と weekly_jobs（移行213 のあと）を流して結果を貼ったら、死んだ行・使われていない索引（2週分で確かめてから）・時間のかかる cron・大きさの見込み（無料枠・プラン）を出す。push_subs の行数は weekly_tables の rows_est で見て、数千を超えたら GIN 索引。cold_day が 20MB を超えるなら置き場のファイルを空港ごとに分ける案。**次の定期の回からは、本人に貼ってもらう SQL ではなく tools/pm-queries/ の SQL を PM に流してもらう**（pm_reader の表を足すときは移行と t151 の ALLOW を一緒に直す）
 - PM の読むだけの仕組み（PR #291・移行212・t151）：本人の決めごと（公開のまま暗号か非公開か）を待つ。反映のあと、本人の設定が済んだら付けたあとの確かめの SQL（報告の5）の結果で、Supabase 側の表（storage など）が読めていないか見る。pm_reader の一覧に表を足すときは移行と t151 の ALLOW を一緒に直す
