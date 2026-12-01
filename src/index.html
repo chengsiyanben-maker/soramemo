@@ -4805,6 +4805,73 @@ div.rwdh{cursor:default}
 .spctop .plseg.top button[aria-pressed="true"]{background:var(--s-card,#fff);color:var(--s-ink,#111);box-shadow:0 1px 2px rgba(15,27,45,.08),0 4px 12px -6px rgba(15,27,45,.25)}
 .spctop h3.srt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:420px){.rwday.td .rwdn .lb{display:none}}
+/* 機種の3D（12/1 本人 OK・画面案 design/plane-3d-viewer #311 案A＋比べる）：色は全画面シートの --s-*（案内板の配色・夜で変わる） */
+.p3dlg{--p3-sh:0 1px 2px rgba(17,24,39,.04),0 10px 30px -8px rgba(17,24,39,.10),inset 0 0 0 1px rgba(17,24,39,.07);--p3-tile:#F3F4F6;--p3-strong:#1F2937;--p3-sub:#646B78;--p3-dark:#1F2937;--p3-stage:linear-gradient(#EEF1F5,#F7F8FA 70%,#EEF1F5);background:#EEF1F5;--s-bg:#EEF1F5}
+[data-palette="board"] .p3dlg,:root[data-night="on"] .p3dlg{--p3-sh:0 12px 26px -16px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.06);--p3-tile:#232830;--p3-strong:#F3F4F6;--p3-sub:#AEB9C6;--p3-dark:transparent;--p3-stage:linear-gradient(#0E1014,#161A21 70%,#0E1014);background:#0E1014;--s-bg:#0E1014}
+.p3dlg .spctop h3{color:var(--p3-strong)}
+.p3dlg .spctop .mp-back{min-height:44px;box-shadow:var(--p3-sh)}
+.p3entry,.p3row{display:flex;align-items:center;gap:10px;width:100%;border:0;cursor:pointer;font-family:var(--gothic);text-align:left;color:var(--ink,#1F2937)}
+.p3entry{margin:4px 0 14px;padding:14px 12px 14px 18px;border-radius:20px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(17,24,39,.04),0 10px 30px -8px rgba(17,24,39,.10),inset 0 0 0 1px rgba(17,24,39,.07);min-height:88px}
+.p3entry .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.p3entry .tx b{font-size:16px;font-weight:800}.p3entry .tx small{font-size:12.5px;color:#646B78;line-height:1.5}
+.p3entry img{width:96px;height:auto;flex:none}.p3entry .ch,.p3row .ch{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;opacity:.6}
+[data-palette="board"] .p3entry,:root[data-night="on"] .p3entry{background:#16191F;color:#E5E7EB;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}[data-palette="board"] .p3entry .tx small,:root[data-night="on"] .p3entry .tx small{color:#AEB9C6}
+.p3row{display:inline-flex;width:auto;vertical-align:middle;gap:5px;min-height:44px;margin:-10px 0 -10px 6px;padding:0 4px;background:transparent;color:var(--s-ink,#1F2937);position:relative;z-index:0}
+.p3row::before{content:"";position:absolute;left:0;right:0;top:7px;bottom:7px;border-radius:999px;background:rgba(120,128,140,.14);z-index:-1}
+.p3row .cube{margin-left:8px}.p3row small{margin-right:10px}
+.p3row .cube{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.p3row b{font-size:12.5px!important;font-weight:800;white-space:nowrap;display:inline!important;color:inherit}.p3row small{font-size:11px!important;color:var(--s-mute,#6B7280)!important;font-weight:700;white-space:nowrap;display:inline!important;margin-top:0!important}
+.p3row .ch{display:none}
+.p3lead{margin:0 2px 12px;font-size:13px;line-height:1.7;color:var(--p3-sub)}
+.p3tabs,.p3airs{display:flex;flex-wrap:wrap;gap:8px}
+.p3pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--s-card);color:var(--p3-strong);box-shadow:var(--p3-sh);font:700 14px var(--gothic);cursor:pointer;position:relative}
+.p3pill[aria-pressed="true"],.p3pill.sel.on{background:var(--p3-dark);color:#fff;box-shadow:none}
+[data-palette="board"] .p3pill[aria-pressed="true"],:root[data-night="on"] .p3pill[aria-pressed="true"],[data-palette="board"] .p3pill.sel.on,:root[data-night="on"] .p3pill.sel.on{box-shadow:inset 0 0 0 1.5px #fff}
+.p3pill.c i{width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);flex:none}
+[data-palette="board"] .p3pill.c i,:root[data-night="on"] .p3pill.c i{background:transparent;box-shadow:inset 0 0 0 2px #8B95A3}
+.p3pill.sel svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2}.p3pill.sel select{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:16px}
+.p3sec{display:flex;justify-content:space-between;align-items:baseline;margin:22px 4px 10px}.p3sec h4{margin:0;font-size:17px;font-weight:800;color:var(--p3-strong)}.p3sec span{font-size:12px;color:var(--p3-sub);font-weight:700}
+.p3grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.p3card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:12px 14px 14px;border:0;border-radius:20px;background:var(--s-card);color:var(--p3-strong);box-shadow:var(--p3-sh);font-family:var(--gothic);text-align:left;cursor:pointer;min-width:0}
+.p3card.sk{min-height:190px;background:var(--p3-tile);box-shadow:none}
+.p3card img{width:100%;height:auto;aspect-ratio:600/340;object-fit:contain;margin:4px 0 6px}
+.p3card>b{font-size:17px;font-weight:800;line-height:1.3}.p3card>small{font-size:12.5px;color:var(--p3-sub);font-weight:700}
+.p3card .len{margin-top:8px;font-size:12.5px;color:var(--p3-sub);font-weight:700}.p3card .len b{font-size:20px;font-weight:800;color:var(--p3-strong);font-variant-numeric:tabular-nums}.p3card .len i{font-style:normal;font-size:12px;margin-left:2px}
+.p3card .rode{position:absolute;top:10px;right:10px;font-style:normal;font-size:12px;font-weight:800;color:#15803D;background:#EAF6EE;border-radius:999px;padding:3px 10px}
+[data-palette="board"] .p3card .rode,:root[data-night="on"] .p3card .rode{color:#DCE3EA;background:rgba(220,227,234,.10)}
+.p3note{margin:12px 2px 0;font-size:12px;line-height:1.7;color:var(--p3-sub)}
+.p3stage{position:relative;margin:0 -16px;background:var(--p3-stage)}
+.p3stage canvas{display:block;width:100%;height:min(46vh,360px);touch-action:none;cursor:grab}
+.p3load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--p3-sub);font-size:13px;text-align:center}.p3load[hidden]{display:none}
+.p3load b{font-size:14px;color:var(--p3-strong)}.p3load .sk{width:56%;height:36%;border-radius:50%;background:var(--p3-tile);opacity:.8}.p3load.err .sk{display:none}.p3load.sm .sk{width:50%;height:50%}
+.p3hint{position:absolute;left:16px;right:16px;bottom:8px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.p3hint .hand{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;border-radius:999px;background:rgba(120,128,140,.14);font-size:12.5px;font-weight:700;color:var(--p3-sub)}
+.p3hint svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.p3reset{pointer-events:auto;width:48px;height:48px;border:0;border-radius:50%;background:var(--s-card);color:var(--p3-strong);box-shadow:var(--p3-sh);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.p3reset svg{width:22px;height:22px;stroke-width:2}.p3reset.go svg{animation:p3spin .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes p3spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.p3reset.go svg{animation:none}}
+.p3card2{margin-top:12px;padding:20px 18px;border-radius:24px;background:var(--s-card);box-shadow:var(--p3-sh)}
+.p3card2 h2{margin:0;font-size:22px;font-weight:800;color:var(--p3-strong);line-height:1.3}.p3card2 .sub{margin:4px 0 0;font-size:13px;color:var(--p3-sub);font-weight:700}
+.p3dims{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.p3dims div{padding:10px 12px;border-radius:16px;background:var(--p3-tile);min-width:0}.p3dims span{display:block;font-size:12px;font-weight:700;color:var(--p3-sub)}
+.p3dims b{font-size:26px;font-weight:800;color:var(--p3-strong);font-variant-numeric:tabular-nums;letter-spacing:-.01em}.p3dims i,.p3ratio i{font-style:normal;font-size:12px;font-weight:700;color:var(--p3-sub);margin-left:2px}
+@media (max-width:380px){.p3dims b{font-size:22px}}
+.p3airh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 10px}.p3airh b{font-size:14px;font-weight:800;color:var(--p3-strong);flex:none}.p3airh small{font-size:12px;color:var(--p3-sub);font-weight:700;text-align:right}
+.p3more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin-top:14px;border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1.5px rgba(120,128,140,.35);color:var(--p3-strong);font:800 15px var(--gothic);cursor:pointer}
+.p3more svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
+.p3ride{display:flex;align-items:center;gap:14px;margin-top:12px;padding:16px 18px;border-radius:24px;background:var(--s-card);box-shadow:var(--p3-sh)}
+.p3ride .n{flex:none;display:flex;flex-wrap:wrap;align-items:baseline;width:104px}.p3ride .n b{font-size:34px;font-weight:800;color:var(--p3-strong);line-height:1}.p3ride .n i{font-style:normal;font-size:12px;color:var(--p3-sub);font-weight:700;margin-left:2px}
+.p3ride .n small{flex-basis:100%;font-size:12px;font-weight:700;color:var(--p3-sub);margin-top:4px}.p3ride p{margin:0;font-size:13px;line-height:1.7;color:var(--p3-sub)}
+.p3rows{margin:12px 0 0}.p3rows div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 2px}.p3rows div+div{box-shadow:inset 0 1px 0 rgba(120,128,140,.16)}
+.p3rows dt{font-size:13px;font-weight:700;color:var(--p3-sub);flex:none}.p3rows dd{margin:0;text-align:right;color:var(--p3-strong)}.p3rows dd b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.p3rows dd i{font-style:normal;font-size:12px;color:var(--p3-sub);font-weight:700;margin-left:2px}
+.p3rows dd small{font-size:13px;font-weight:700}.p3rows dd span{font-size:14px;font-weight:800}
+.p3cmp h2{font-size:18px}
+.p3leg{display:flex;gap:14px;margin:8px 0 0;font-size:12.5px;font-weight:700;color:var(--p3-sub)}.p3leg span{display:inline-flex;align-items:center;gap:6px}
+.p3leg i{width:14px;height:14px;border-radius:4px;background:#8B95A3}.p3leg i.ot{background:#6B7280;opacity:.6}
+.p3top{position:relative;margin:12px 0 14px;border-radius:16px;background:var(--p3-tile)}.p3top canvas{display:block;width:100%;height:220px}
+.p3lab{display:block;margin:0 0 10px;font-size:14px;font-weight:800;color:var(--p3-strong)}
+.p3ratio{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.p3ratio div{padding:12px 14px;border-radius:18px;box-shadow:inset 0 0 0 1.5px rgba(120,128,140,.2)}
+.p3ratio span{display:block;font-size:12.5px;font-weight:700;color:var(--p3-sub)}.p3ratio b{font-size:30px;font-weight:800;color:var(--p3-strong);font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -5236,6 +5303,7 @@ div.rwdh{cursor:default}
 <dialog id="dData" class="spfull" aria-label="データの使い方"><div class="dlg" id="dDataBody"></div></dialog>
 <dialog id="dThatDay" class="spfull" aria-label="あの日の空"><div class="dlg" id="dThatDayBody"></div></dialog>
 <dialog id="dPlane" class="spfull" aria-label="機体の1日"><div class="dlg" id="dPlaneBody"></div></dialog>
+<dialog id="dP3" class="spfull p3dlg" aria-label="機種の3D"><div class="dlg" id="dP3Body"></div></dialog>
 <dialog id="dRotConf" class="spsheet rtlw" aria-label="確からしさ"><div class="dlg" id="dRotConfBody"></div></dialog>
 <dialog id="dTrend" class="spfull" aria-label="空港の傾向"><div class="dlg" id="dTrendBody"></div></dialog>
 <dialog id="dGa" class="sgd" aria-label="ゴーアラウンド"><div class="dlg" id="dGaBody"></div></dialog>
@@ -15825,6 +15893,7 @@ function renderLivBook(){
   const live = [...SPECIAL.values()].filter(p => p && p.reg && LIVERY_NAMES[p.reg] && !got.some(g => g.reg === p.reg))[0];
   const T = [["all", "すべて"], ["flown", "乗った"], ["seen", "見た"], ["not", "まだ"]];
   box.innerHTML = ZK_BACK + `<div class="book-head"><h2>機体図鑑（特別塗装機）</h2><span class="p">${got.length} / ${all.length}</span></div>
+    ${p3EntryHTML()}
     <div class="lvhero"><div class="h"><span>集めた特別塗装機</span><span>乗った ${all.filter(x => x.flown.length).length}・見た ${all.filter(x => x.seen.length).length}</span></div>
       <div class="n">${got.length}<small>/ ${all.length} 機</small></div>
       <div class="lvstrip" aria-hidden="true">${all.slice().sort((a, b) => (b.flown.length + b.seen.length > 0) - (a.flown.length + a.seen.length > 0)).map(x => `<i class="${x.flown.length || x.seen.length ? "on" : ""}"></i>`).join("")}</div>
@@ -15874,7 +15943,7 @@ function planeHTML(reg, hist, pred){
   return `<div class="spctop"><button class="mp-back" data-close type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>戻る</button>${rwOk(reg) && hist !== null ? `<h3 class="srt">${PL_SEG === "week" ? "機体の1週間" : "機体の1日"}</h3>${plSegHTML("top")}` : `<h3>機体の1日</h3>`}<span class="sp" aria-hidden="true"></span></div>
     <form class="plsearch" data-plform><input id="plReg" value="${esc(reg)}" placeholder="JA01XJ" aria-label="登録記号" autocomplete="off" maxlength="10"><button class="btn1" type="submit">探す</button></form>
     ${!reg ? `<p class="hint">機体の登録記号（例：JA01XJ）を入れると、今日飛んだ便と、この先の便（予想）を出します。</p>` : hist === null ? `<p class="hint">読み込んでいます…</p>` :
-    `<div class="rtlw"><div class="spcard"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><span><b style="font-size:22px">${esc(reg)}</b><small style="display:block;font-size:13px">${[type, nm && "★" + nm].filter(Boolean).map(esc).join("・") || "　"}</small></span>${live ? `<em class="pill" style="font-style:normal;background:var(--r-now-wash);color:var(--r-now);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800">飛行中</em>` : ""}</div></div>
+    `<div class="rtlw"><div class="spcard"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><span><b style="font-size:22px">${esc(reg)}</b>${p3RowHTML(type, reg, legs)}<small style="display:block;font-size:13px">${[type, nm && "★" + nm].filter(Boolean).map(esc).join("・") || "　"}</small></span>${live ? `<em class="pill" style="font-style:normal;background:var(--r-now-wash);color:var(--r-now);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800">飛行中</em>` : ""}</div></div>
       ${rwOk(reg) ? `${plSegHTML("tab")}
       <div class="plwk" id="plWk" ${PL_SEG === "week" ? "" : "hidden"}>${rwHTML(reg, live)}</div>` : ""}
       <div class="plday" ${rwOk(reg) && PL_SEG === "week" ? "hidden" : ""}>${rwOk(reg) ? `<div id="plWkStrip">${rwStripHTML(reg)}</div>` : ""}
@@ -21127,6 +21196,288 @@ function mxBell(el){ if(!el) return; el.classList.remove("mxbell"); void el.offs
 // 12 「もう一度」の矢印（1回だけ回る）
 function mxRetrySvg(){ return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>`; }
 function mxSpin(b){ if(!b) return; b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); setTimeout(() => b.classList.remove("go"), 700); }
+// ---- 機種の3D（12/1 本人 OK・画面案 design/plane-3d-viewer #311 の案A 展示台＋案B の「同じ縮尺で比べる」を「くわしい寸法」の中に）----
+//   材料は本人がくれた機体の3D（assets/planes-3d #310）：web/3d/planes/hi/<機種>.glb（図鑑で大きく見る用・meshopt で圧縮）と寸法の表 planes.json。
+//   読むのは開いた機種だけ（比べる相手の形は軽い lo）。一覧の絵（web/3d/planes/th）はデザイン担当が hi を色なしで描いた止まった絵。
+//   入口：機体図鑑（特別塗装機）の頭の1枚と、機体の1日の上のカードの1行（23機種のときだけ）。特別塗装機だけの図鑑とは別の「見るもの」。
+//   会社の色は「日本での運航例」に名前が出る会社＋色なし（尾翼と胴の線だけ。ロゴは描かない）。夜はピルの色の点を灰の輪に（機体の色は残す）。
+//   「この機種に乗った ○回」はフライトの記録の機材（毎日の記録の機種）から数える。three.js は羽田の3D と同じ版を、開いたときだけ読む
+const P3_DIR = "3d/planes/";
+const P3_KB = { A20N:385, A21N:420, A333:463, A339:463, A359:463, A35K:489, A388:613, AT46:272, AT76:292, B38M:411, B738:388, B744:538, B748:598, B763:450, B772:438, B77W:477, B788:406, B789:427, B78X:444, BCS3:377, DH8D:302, E170:363, E190:388 };   // hi の大きさ（KB）
+// 会社の色（羽田の3D の A3_FIN と同じ色。ZIPAIR は画面案の仮の色）。re＝「日本での運航例」の字に出たらその会社のピルを出す
+const P3_AIR = [
+  { k:"JAL", name:"JAL", hex:"#C8102E", re:/JAL|J-AIR|JAC|HAC|日本トランスオーシャン/, cs:/^(JAL|JTA|JAC|RAC|HAC|JLJ)$/ },
+  { k:"ANA", name:"ANA", hex:"#13317D", re:/ANA/, cs:/^(ANA|AKX)$/ },
+  { k:"ZIPAIR", name:"ZIPAIR", hex:"#3F5E57", re:/ZIPAIR/, cs:/^TZP$/ },
+  { k:"AIRDO", name:"AIRDO", hex:"#4C9BD6", re:/AIRDO/, cs:/^ADO$/ },
+  { k:"SKY", name:"スカイマーク", hex:"#2F5DA8", re:/スカイマーク/, cs:/^SKY$/ },
+  { k:"SOLA", name:"ソラシドエア", hex:"#76B843", re:/ソラシドエア/, cs:/^SNJ$/ },
+  { k:"PEACH", name:"Peach", hex:"#C2187A", re:/Peach/, cs:/^APJ$/ }];
+const P3_CMP = ["B738", "A388", "DH8D"];   // 比べる相手のはじめの3つ（画面案 b3）。開いた機種と同じなら 787-9 に
+let P3 = null;              // 開いているあいだ：{ page:"list"|"stage"|"spec", code, air, from, tab, cmp }
+let P3_SPEC = null, P3_SPEC_P = null;
+const P3_RAW = {};          // 読んで解いた glb（"hi:B789" など。閉じても残す）
+let P3V = null, P3C = null; // 展示台と比べる絵の描き手
+const p3Codes = () => (typeof A3GLB !== "undefined" ? A3GLB.CODES : Object.keys(P3_KB));
+// 機種の記号が23機種のどれかか（近い機種には当てはめない。777-300 を 777-300ER として出さないため）
+const p3Code = t => { t = String(t || "").toUpperCase().trim(); return p3Codes().includes(t) ? t : null; };
+const p3Short = s => String(s || "").replace(/^(Boeing|Airbus|De Havilland)\s+/, "");
+const p3Maker = s => String(s || "").replace(/（.*?）/g, "");
+const p3MB = code => P3_KB[code] ? `約${(P3_KB[code] / 1000).toFixed(1)}MB` : "";
+function p3LoadSpec(){
+  if(P3_SPEC) return Promise.resolve(P3_SPEC);
+  return P3_SPEC_P || (P3_SPEC_P = fetch(P3_DIR + "planes.json").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(j => (P3_SPEC = j)).catch(e => { P3_SPEC_P = null; throw e; }));
+}
+const p3S = code => (P3_SPEC && P3_SPEC["機種"] && P3_SPEC["機種"][code]) || null;
+// その機種のピル（運航例に出た会社だけ）。色なしは先頭
+function p3Airs(code){ const s = p3S(code), ex = s ? String(s["日本での運航例"] || "") : ""; return P3_AIR.filter(a => a.re.test(ex)); }
+// 機体の1日の機体の会社（その日の便の呼出符号の頭3字・特別塗装機は図鑑の会社名）
+function p3AirOf(reg, legs){
+  const cs = ((legs || []).find(l => l.callsign) || {}).callsign; const c3 = String(cs || "").slice(0, 3).toUpperCase();
+  const a = P3_AIR.find(x => x.cs.test(c3)) || P3_AIR.find(x => x.name === LIVERY_AIR[reg] || x.k === LIVERY_AIR[reg]);
+  return a ? a.k : "";
+}
+// この機種に乗った回数（フライトの記録の機材から）と最後の便
+function p3Ridden(code){
+  let n = 0, last = null;
+  for(const f of S.flights || []){ const k = factKey(f), x = k && FACTS.get(k); if(!x || p3Code(x.type || x.aircraft) !== code) continue;
+    n++; if(!last || f.dep > last.f.dep) last = { f, x }; }
+  return { n, last };
+}
+// ---- 入口 ----
+function p3EntryHTML(){
+  return `<button type="button" class="p3entry" data-p3open=""><span class="tx"><b>機種を3Dで見る</b><small>${p3Codes().length}機種・回して、寸法と会社の色を見る</small></span><img src="${P3_DIR}th/B789.webp" alt="" loading="lazy" width="120" height="68"><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+}
+function p3RowHTML(type, reg, legs){
+  // 画面案 e2 は上のカードの中の1行だが、1行ぶん高くなると 375×667 で予想の1便目が画面の下に出る（t207・t138）ので、登録記号のすぐ右の小さなピルにした（押せる所は 44px・行の高さは増やさない）
+  const code = p3Code(type); if(!code) return "";
+  const nm = P3_SPEC && p3S(code) ? p3Short(p3S(code)["機種"]) : typeName(code), lb = `${nm} を3Dで見る（${p3MB(code)}）`;
+  return `<button type="button" class="p3row" data-p3open="${esc(code)}" data-p3air="${esc(p3AirOf(reg, legs))}" aria-label="${esc(lb)}" title="${esc(lb)}"><svg class="cube" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><b>3Dで見る</b><small>${p3MB(code).replace("約", "")}</small></button>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-p3open]"); if(!b) return;
+  p3Open(b.dataset.p3open || "", { air:b.dataset.p3air || "", from:b.dataset.p3open ? "day" : "list" });
+});
+// ---- 開く・閉じる ----
+async function p3Open(code, o = {}){
+  code = p3Code(code);
+  P3 = { page:code ? "stage" : "list", code, air:o.air || "", from:o.from || (code ? "day" : "list"), tab:(P3 && P3.tab) || "all", cmp:null };
+  track("book", code ? "plane3d" : "plane3d_list");
+  const d = $("dP3"); p3Draw(); if(!d.open) d.showModal();
+  try{ await p3LoadSpec(); }catch(e){ if(P3) P3.specErr = true; }
+  if(!FACTS.size && (S.flights || []).some(f => f.no)) loadFacts().then(() => { if(P3 && $("dP3").open && FACTS.size) p3Draw(true); });
+  if(P3 && d.open) p3Draw();
+}
+function p3Back(){
+  if(!P3) return $("dP3").close();
+  if(P3.page === "spec"){ P3.page = "stage"; return p3Draw(); }
+  if(P3.page === "stage" && P3.from === "list"){ P3.page = "list"; P3.code = null; return p3Draw(); }
+  $("dP3").close();
+}
+function p3Free(){ for(const v of [P3V, P3C]) if(v){ try{ v.ro && v.ro.disconnect(); v.r.dispose(); v.r.forceContextLoss(); }catch(e){} } P3V = P3C = null; }
+// keep：数だけ変わったとき（乗った回数）は3D を作り直さない
+function p3Draw(keep){
+  const body = $("dP3Body"); if(!body || !P3) return;
+  if(keep && P3.page !== "list"){ const r = body.querySelector(".p3ride"); if(r) r.outerHTML = p3RideHTML(P3.code); return; }
+  p3Free();
+  const scroll = $("dP3").scrollTop;
+  body.innerHTML = P3.page === "list" ? p3ListHTML() : p3StageHTML();
+  if(P3.page !== "list") p3Mount();
+  if(!keep) $("dP3").scrollTop = P3.page === "list" ? scroll : 0;
+}
+const P3_BACK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+function p3Top(label, title){ return `<div class="spctop"><button class="mp-back" type="button" data-p3back>${P3_BACK}${esc(label)}</button><h3>${esc(title)}</h3><span class="sp" aria-hidden="true"></span></div>`; }
+// ---- 機種の一覧（画面案 k1） ----
+function p3ListHTML(){
+  const top = p3Top("図鑑", "機種の3D");
+  if(!P3_SPEC) return top + (P3.specErr ? `<p class="hint">機種の表を読み込めませんでした。電波のよい所で開き直してください。</p>` : `<div class="p3grid">${Array.from({ length:4 }, () => `<span class="p3card sk" aria-hidden="true"></span>`).join("")}</div>`);
+  const all = Object.entries(P3_SPEC["機種"]).filter(([c]) => p3Codes().includes(c)), rid = Object.fromEntries(all.map(([c]) => [c, p3Ridden(c).n]));
+  const pick = P3.tab === "rode" ? all.filter(([c]) => rid[c]) : all;
+  const card = ([c, s]) => `<button type="button" class="p3card" data-p3pick="${esc(c)}">${rid[c] ? `<em class="rode">乗った</em>` : ""}<img src="${P3_DIR}th/${esc(c)}.webp" alt="" loading="lazy" width="150" height="85"><b>${esc(p3Short(s["機種"]))}</b><small>${esc(p3Maker(s["メーカー"]))}</small><span class="len">全長 <b>${esc(String(s["全長 (m)"]))}</b><i>m</i></span></button>`;
+  const sec = (k, h) => { const L = pick.filter(([, s]) => s["区分"] === k); return L.length ? `<div class="p3sec"><h4>${h}</h4><span>${L.length}機種</span></div><div class="p3grid">${L.map(card).join("")}</div>` : ""; };
+  const T = [["all", "すべて"], ["rode", "乗った機種"]];
+  return top + `<p class="p3lead">押すと回して見られます。読むのは開いた機種だけ（1機種 約0.3〜0.6MB）。</p>
+    <div class="p3tabs" role="group" aria-label="絞り込み">${T.map(([k, l]) => `<button type="button" class="p3pill" data-p3tab="${k}" aria-pressed="${P3.tab === k}">${l}</button>`).join("")}</div>
+    ${sec("日本の航空会社", "日本の航空会社の機種")}${sec("海外の航空会社", "海外の航空会社の機種")}
+    ${pick.length ? "" : `<p class="hint">まだ乗った機種がありません。便名を入れたフライトに、毎日の記録から機種が付きます（運航の翌朝）。</p>`}
+    <p class="p3note">絵は、その機種の3D を色なしで描いた止まった絵です。ロゴや塗装の絵柄は描いていません。機体図鑑（特別塗装機）とは別の、見るためのページです。</p>`;
+}
+// ---- 展示台（案A a1）と、くわしい寸法（a2）＋同じ縮尺で比べる（b3） ----
+const p3Num = (v, u) => v == null || v === "" ? "—" : `${esc(String(v))}<i>${u}</i>`;
+function p3RideHTML(code){
+  const r = p3Ridden(code), l = r.last;
+  const md = t => { const d = new Date(t); return `${d.getMonth() + 1}月${d.getDate()}日`; };
+  const ap = id => BY[id] ? placeShort(BY[id].iata) : "";
+  const tx = l ? `最後は ${md(l.f.dep)} ${esc(l.f.no || "")} ${esc(ap(l.f.from))}→${esc(ap(l.f.to))}${l.x.reg ? `（${esc(l.x.reg)}）` : ""}。フライトの記録の機材から数えます。` : `フライトの記録の機材（便名を入れた便に、毎日の記録から付く機種）から数えます。`;
+  return `<div class="p3ride"><span class="n"><b>${r.n}</b><i>回</i><small>この機種に乗った</small></span><p>${tx}</p></div>`;
+}
+function p3StageHTML(){
+  const code = P3.code, s = p3S(code), nm = s ? p3Short(s["機種"]) : typeName(code), spec = P3.page === "spec";
+  const top = p3Top(spec ? "戻る" : P3.from === "list" ? "一覧" : "戻る", nm);
+  const stage = `<div class="p3stage"><canvas id="p3Cv" aria-label="${esc(nm)} の3D。指で回す・2本指で大きく" role="img"></canvas>
+    <div class="p3load" id="p3Load"><span class="sk"></span><b>3D を読み込んでいます</b><small>${p3MB(code)}</small></div>
+    <div class="p3hint"><span class="hand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-2a1.5 1.5 0 0 1 3 0V12m0-1v-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a5 5 0 0 1-4-2l-2.9-3.9a1.5 1.5 0 0 1 2.3-1.9L8 15"/></svg>指で回す・2本指で大きく</span><button type="button" class="p3reset" data-p3reset aria-label="向きを戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg></button></div></div>`;
+  if(!s) return top + stage + `<div class="p3card2"><p class="hint">${P3.specErr ? "寸法の表を読み込めませんでした。" : "寸法を読み込んでいます…"}</p></div>`;
+  const dims = `<div class="p3dims"><div><span>全長</span><b>${p3Num(s["全長 (m)"], "m")}</b></div><div><span>全幅</span><b>${p3Num(s["全幅 (m)"], "m")}</b></div><div><span>全高</span><b>${p3Num(s["全高 (m)"], "m")}</b></div></div>`;
+  if(!spec){
+    const airs = p3Airs(code), cur = airs.some(a => a.k === P3.air) ? P3.air : "";
+    const pill = (k, name, hex) => `<button type="button" class="p3pill c" data-p3air-set="${esc(k)}" aria-pressed="${cur === k}"><i style="--c:${hex}"></i>${esc(name)}</button>`;
+    return top + stage + `<div class="p3card2"><h2>${esc(s["機種"])}</h2><p class="sub">${esc([s["メーカー"], s["エンジン"]].filter(Boolean).join("・"))}</p>${dims}
+      <div class="p3airh"><b>会社の色</b><small>日本での運航例：${esc(s["日本での運航例"] || "—")}</small></div>
+      <div class="p3airs" role="group" aria-label="会社の色">${pill("", "色なし", "#8B95A3")}${airs.map(a => pill(a.k, a.name, a.hex)).join("")}</div>
+      <p class="p3note">尾翼と胴体の線の色だけを、会社ごとに塗り分けた見本です。ロゴや塗装の絵柄は描いていません。</p>
+      <button type="button" class="p3more" data-p3spec>くわしい寸法<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>${p3RideHTML(code)}`;
+  }
+  // くわしい寸法：表にある値だけ（null の行は出さない）
+  const prop = /プロップ|プロペラ/.test(s["エンジン"] || ""), dl = String(s["ドア位置 機首から (m)"] || "").split(/[,、]/), doors = dl.filter(x => /乗降/.test(x)).length, up = dl.filter(x => /2階/.test(x)).length;
+  const rows = [["胴体の幅", s["胴体幅 (m)"], "m"], ["前輪から主脚まで", s["ホイールベース (m)"], "m"], ["主脚の左右の間", s["主脚トレッド (m)"], "m"], [prop ? "プロペラの直径" : "エンジンの直径", s["エンジン/プロペラ径 (m)"], "m"],
+    ["主翼の後退角", s["前縁後退角 (°)"], "°"], ["主翼の付け根", s["主翼前縁の付け根 機首から (m)"], "m", "機首から "], ["翼の先", s["翼端"]], ["乗り降りのドア", doors || null, up ? `か所（2階 ${up}か所）` : "か所", "片側 "], ["エンジン", s["エンジン"]], ["メーカー", s["メーカー"]]]
+    .filter(r => r[1] != null && r[1] !== "");
+  const others = Object.entries(P3_SPEC["機種"]).filter(([c]) => c !== code && p3Codes().includes(c));
+  const cmp = P3.cmp && P3.cmp !== code ? P3.cmp : (P3_CMP.find(c => c !== code) || "B789"); P3.cmp = cmp;
+  const cs = p3S(cmp) || {}, ratio = (a, b) => a && b ? (a / b >= 10 ? (a / b).toFixed(0) : (a / b).toFixed(1)) : "—";
+  const quick = [...P3_CMP.filter(c => c !== code), ...(P3_CMP.includes(code) ? ["B789"] : [])].slice(0, 3), inQ = quick.includes(cmp);
+  return top + stage + `<div class="p3card2"><h2>くわしい寸法</h2><p class="sub">${esc(s["機種"])}</p>${dims}
+      <dl class="p3rows">${rows.map(([k, v, u, pre]) => `<div><dt>${k}</dt><dd>${pre ? `<small>${pre}</small>` : ""}${typeof v === "number" ? `<b>${v}</b>${u ? `<i>${u}</i>` : ""}` : `<span>${esc(String(v))}</span>`}</dd></div>`).join("")}</dl>
+      <p class="p3note">${esc(P3_SPEC["注"] || "")}</p></div>
+    <div class="p3card2 p3cmp"><h2>${esc(p3Short(cs["機種"] || cmp))} と比べる（同じ縮尺）</h2>
+      <div class="p3leg"><span><i class="me"></i>${esc(p3Short(s["機種"]))}</span><span><i class="ot"></i>${esc(p3Short(cs["機種"] || cmp))}</span></div>
+      <div class="p3top"><canvas id="p3Cmp" role="img" aria-label="上から見た ${esc(p3Short(s["機種"]))} に ${esc(p3Short(cs["機種"] || cmp))} を同じ縮尺で重ねた絵"></canvas><div class="p3load sm" id="p3CmpLoad"><span class="sk"></span></div></div>
+      <b class="p3lab">重ねる機種</b>
+      <div class="p3airs" role="group" aria-label="重ねる機種">${quick.map(c => `<button type="button" class="p3pill c" data-p3cmp="${esc(c)}" aria-pressed="${cmp === c}"><i style="--c:#6B7280"></i>${esc(p3Short((p3S(c) || {})["機種"] || c))}</button>`).join("")}
+        <label class="p3pill sel${inQ ? "" : " on"}"><span>${inQ ? "ほか" : esc(p3Short(cs["機種"] || cmp))}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><select data-p3cmp-sel aria-label="ほかの機種と比べる"><option value="">ほかの機種</option>${others.map(([c, x]) => `<option value="${esc(c)}"${c === cmp ? " selected" : ""}>${esc(p3Short(x["機種"]))}</option>`).join("")}</select></label></div>
+      <div class="p3ratio"><div><span>長さ</span><b>${ratio(s["全長 (m)"], cs["全長 (m)"])}<i>倍</i></b></div><div><span>翼の幅</span><b>${ratio(s["全幅 (m)"], cs["全幅 (m)"])}<i>倍</i></b></div></div>
+      <p class="p3note">${esc(p3Short(s["機種"]))} ${esc(String(s["全長 (m)"]))} m ／ ${esc(p3Short(cs["機種"] || cmp))} ${esc(String(cs["全長 (m)"] ?? "—"))} m（全長）。数字は公称値の概数です。上から見た絵で、機首をそろえて重ねています。</p></div>`;
+}
+document.addEventListener("click", e => {
+  let b;
+  if(e.target.closest("[data-p3back]")) return p3Back();
+  if((b = e.target.closest("[data-p3tab]"))){ P3.tab = b.dataset.p3tab; return p3Draw(); }
+  if((b = e.target.closest("[data-p3pick]"))){ P3.code = b.dataset.p3pick; P3.page = "stage"; P3.air = ""; track("book", "plane3d"); return p3Draw(); }
+  if(e.target.closest("[data-p3spec]")){ P3.page = "spec"; return p3Draw(); }
+  if((b = e.target.closest("[data-p3air-set]"))){ P3.air = b.dataset.p3airSet; document.querySelectorAll("#dP3 [data-p3air-set]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); p3Paint(); return; }
+  if((b = e.target.closest("[data-p3cmp]"))){ P3.cmp = b.dataset.p3cmp; return p3Draw(); }
+  if(e.target.closest("[data-p3reset]")){ if(P3V){ P3V.az = P3V.az0; P3V.el = P3V.el0; P3V.zoom = 1; P3V.go(); } mxSpin(e.target.closest("[data-p3reset]")); }
+});
+document.addEventListener("change", e => { const s = e.target.closest("[data-p3cmp-sel]"); if(!s || !s.value) return; P3.cmp = s.value; p3Draw(); });
+// ---- 3D ----
+let P3_THREE = null;
+async function p3Three(){
+  if(P3_THREE) return P3_THREE;
+  const T = await import(A3_THREE);
+  A3_MESHOPT_P = A3_MESHOPT_P || import(A3_MESHOPT).then(async m => { await m.MeshoptDecoder.ready; return m.MeshoptDecoder; });
+  await A3_MESHOPT_P; return (P3_THREE = T);
+}
+// glb を読んで解く（hi＝展示台・lo＝比べる相手）。羽田の3D と同じ小さな仕組み A3GLB を使う
+function p3Raw(code, lod){
+  const k = lod + ":" + code; if(P3_RAW[k]) return P3_RAW[k];
+  return (P3_RAW[k] = (async () => {
+    const [dec, buf] = await Promise.all([A3_MESHOPT_P, fetch(P3_DIR + lod + "/" + code + ".glb").then(r => { if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })]);
+    const d = A3GLB.parse(buf, dec); d.bytes = buf.byteLength;
+    const im = d.imgs[0]; if(im && typeof createImageBitmap === "function"){ try{ d.bmp = await createImageBitmap(new Blob([im.bytes], { type:im.mime || "image/webp" })); }catch(e){ d.bmp = null; } }
+    return d;
+  })().catch(e => { delete P3_RAW[k]; throw e; }));
+}
+// 形を作る：機首 +X・上 +Y・m のまま。床（脚の下の端）を y=0、前後と左右の真ん中を 0 に。flat＝比べる相手（灰色の1色・上に重ねる）
+function p3Model(T, d, flat){
+  const g = new T.Group(), acc = [];
+  let tex = null; if(!flat && d.bmp){ tex = new T.Texture(d.bmp); tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.anisotropy = 4; tex.needsUpdate = true; }
+  const fm = flat ? new T.MeshBasicMaterial({ color:0x6B7280, transparent:true, opacity:.55, depthTest:false, depthWrite:false }) : null;
+  const mats = flat ? [] : d.mats.map(m => { const col = new T.Color().setRGB(m.color[0], m.color[1], m.color[2], T.LinearSRGBColorSpace), side = m.side2 ? T.DoubleSide : T.FrontSide;
+    if(m.unlit) return new T.MeshBasicMaterial({ color:col, side, transparent:m.blend, opacity:m.alpha });
+    const o = new T.MeshStandardMaterial({ color:col, roughness:Math.max(.25, m.rough), metalness:Math.min(.6, m.metal), side, transparent:m.blend, opacity:m.blend ? m.alpha : 1, depthWrite:!m.blend, map:m.tex != null ? tex : null });
+    if(A3GLB.isAcc(m)){ o.userData.acc = 1; acc.push(o); }
+    return o; });
+  const fl = q => { if(!q.norm && q.a instanceof Float32Array) return new T.BufferAttribute(q.a, q.n); const o = new Float32Array(q.a.length), k = !q.norm ? 1 : q.a instanceof Int8Array ? 127 : q.a instanceof Uint8Array ? 255 : q.a instanceof Int16Array ? 32767 : q.a instanceof Uint16Array ? 65535 : 1;
+    for(let i = 0; i < o.length; i++) o[i] = q.norm ? Math.max(q.a[i] / k, -1) : q.a[i]; return new T.BufferAttribute(o, q.n); };
+  let tri = 0;
+  for(const pt of d.parts){
+    const geo = new T.BufferGeometry(), mt = d.mats[pt.mat];
+    if(flat && mt && mt.blend) continue;   // 窓の映り込みなど透ける部品は、比べる絵では描かない
+    geo.setAttribute("position", fl(pt.pos));
+    if(!flat){ if(pt.nrm) geo.setAttribute("normal", fl(pt.nrm)); if(pt.uv) geo.setAttribute("uv", new T.BufferAttribute(pt.uv.a, pt.uv.n, pt.uv.norm)); if(pt.col) geo.setAttribute("color", new T.BufferAttribute(pt.col.a, pt.col.n, pt.col.norm)); }
+    if(pt.idx) geo.setIndex(new T.BufferAttribute(pt.idx.a, 1));
+    if(!flat && !pt.nrm) geo.computeVertexNormals();
+    geo.applyMatrix4(new T.Matrix4().fromArray(pt.m4));
+    tri += (pt.idx ? pt.idx.a.length : pt.pos.a.length / 3) / 3;
+    let m = flat ? fm : (mats[pt.mat] || mats[0]); if(!flat && pt.col){ m = m.clone(); m.vertexColors = true; if(m.userData.acc) acc.push(m); }
+    const ms = new T.Mesh(geo, m); if(flat) ms.renderOrder = 2; g.add(ms);
+  }
+  const b = d.box; g.position.set(-(b.max[0] + b.min[0]) / 2, -b.min[1], -(b.max[2] + b.min[2]) / 2);
+  const root = new T.Group(); root.add(g);
+  root.userData = { acc, tri, len:b.max[0] - b.min[0], span:b.max[2] - b.min[2], h:b.max[1] - b.min[1] };
+  return root;
+}
+const p3Hex = () => { const a = P3_AIR.find(x => x.k === (P3 && P3.air)); return a ? a.hex : null; };
+// 尾翼と胴の線を会社の色に（色なしは glb の元の色を薄い灰に）
+function p3Paint(){
+  if(!P3V || !P3V.model) return; const hex = p3Hex();
+  for(const m of P3V.model.userData.acc){ if(!m.userData.c0) m.userData.c0 = m.color.clone(); if(hex) m.color.set(hex); else m.color.setRGB(.55, .58, .63, P3V.T.LinearSRGBColorSpace); }
+  P3V.go();
+  const cm = document.querySelector("#dP3 .p3leg i.me"); if(cm) cm.style.background = hex || "";
+  if(P3C) P3C.go();
+}
+function p3Renderer(T, cv){
+  const r = new T.WebGLRenderer({ canvas:cv, antialias:true, alpha:true, preserveDrawingBuffer:true });
+  r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+  return r;
+}
+function p3Lights(T, sc){
+  sc.add(new T.HemisphereLight(0xffffff, 0x9aa3ad, 1.6));
+  const sun = new T.DirectionalLight(0xffffff, 2.2); sun.position.set(30, 60, 40); sc.add(sun);
+  const fill = new T.DirectionalLight(0xdfe8f5, .8); fill.position.set(-40, 20, -30); sc.add(fill);
+}
+async function p3Mount(){
+  const code = P3.code, cv = $("p3Cv"), load = $("p3Load"); if(!cv) return;
+  let T, d;
+  try{ T = await p3Three(); d = await p3Raw(code, "hi"); }
+  catch(e){ if(load && $("p3Cv") === cv){ load.innerHTML = `<b>3D を読み込めませんでした</b><small>電波のよい所でもう一度</small><button type="button" class="p3pill" data-p3retry>もう一度</button>`; load.classList.add("err"); } return; }
+  if($("p3Cv") !== cv || !P3 || P3.code !== code) return;   // 読むあいだに別の機種・ページにした
+  const sc = new T.Scene(); p3Lights(T, sc);
+  const model = p3Model(T, d), U = model.userData, size = Math.max(U.len, U.span);
+  const sh = new T.Mesh(new T.CircleGeometry(1, 48), new T.MeshBasicMaterial({ color:0x0f1b2d, transparent:true, opacity:.07, depthWrite:false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = .02; sh.scale.set(U.len * .36, U.span * .3, 1); sc.add(sh, model);
+  const cam = new T.PerspectiveCamera(28, 1, .5, 4000), r = p3Renderer(T, cv);
+  const V = P3V = { T, r, sc, cam, cv, model, az0:.75, el0:.32, az:.75, el:.32, zoom:1, size, cy:U.h * .42, raf:0 };
+  V.draw = () => { V.raf = 0; const w = cv.clientWidth, h = cv.clientHeight; if(!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    const fit = cam.aspect < 1.3 ? 1.3 / cam.aspect : 1, dd = V.size * 1.9 * fit / V.zoom;
+    cam.position.set(Math.cos(V.el) * Math.sin(V.az) * dd, V.cy + Math.sin(V.el) * dd, Math.cos(V.el) * Math.cos(V.az) * dd); cam.lookAt(0, V.cy, 0); r.render(sc, cam); };
+  V.go = () => { if(!V.raf) V.raf = requestAnimationFrame(V.draw); };
+  // 指で回す（1本）・2本指で大きく・ホイールで大きく
+  const pts = new Map(); let pinch = 0;
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if(pts.size === 2){ const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  cv.addEventListener("pointermove", e => { const p = pts.get(e.pointerId); if(!p) return;
+    if(pts.size === 1){ V.az -= (e.clientX - p[0]) * .01; V.el = Math.max(-.2, Math.min(1.45, V.el + (e.clientY - p[1]) * .008)); }
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if(pts.size === 2){ const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if(pinch) V.zoom = Math.max(.6, Math.min(3, V.zoom * dd / pinch)); pinch = dd; }
+    V.go(); });
+  const up = e => { pts.delete(e.pointerId); pinch = 0; };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", e => { e.preventDefault(); V.zoom = Math.max(.6, Math.min(3, V.zoom * (e.deltaY < 0 ? 1.1 : .9))); V.go(); }, { passive:false });
+  if(typeof ResizeObserver === "function"){ V.ro = new ResizeObserver(() => V.go()); V.ro.observe(cv); }
+  if(load) load.hidden = true;
+  p3Paint(); V.draw();
+  if(P3.page === "spec") p3MountCmp(T);
+}
+async function p3MountCmp(T){
+  const cv = $("p3Cmp"), load = $("p3CmpLoad"), cmp = P3.cmp; if(!cv || !P3V) return;
+  let d; try{ d = await p3Raw(cmp, "lo"); }catch(e){ if(load){ load.innerHTML = `<small>読み込めませんでした</small>`; } return; }
+  if($("p3Cmp") !== cv || !P3V) return;
+  const sc = new T.Scene(); p3Lights(T, sc);
+  const me = P3V.model.clone(), ot = p3Model(T, d, true); ot.position.y = 200; sc.add(me, ot);
+  // 機首（+X の先）をそろえて重ねる（12/2 本人 OK）。長さの差が機尾に出る
+  for(const m of [me, ot]){ m.position.x = 0; m.rotation.set(0, 0, 0); m.updateMatrixWorld(true); m.position.x = -new T.Box3().setFromObject(m).max.x; }
+  const L = Math.max(P3V.model.userData.len, ot.userData.len), S2 = Math.max(P3V.model.userData.span, ot.userData.span);
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 2000); cam.position.set(-L / 2, 600, 0); cam.up.set(0, 0, -1); cam.lookAt(-L / 2, 0, 0);
+  const r = p3Renderer(T, cv), C = P3C = { r, cv, raf:0 };
+  C.draw = () => { C.raf = 0; const w = cv.clientWidth, h = cv.clientHeight; if(!w || !h) return; r.setSize(w, h, false);
+    const a = w / h, half = Math.max(L / 2 / a, S2 / 2) * 1.12; cam.left = -half * a; cam.right = half * a; cam.top = half; cam.bottom = -half; cam.updateProjectionMatrix(); r.render(sc, cam); };
+  C.go = () => { if(!C.raf) C.raf = requestAnimationFrame(C.draw); };
+  if(typeof ResizeObserver === "function"){ C.ro = new ResizeObserver(() => C.go()); C.ro.observe(cv); }
+  if(load) load.hidden = true; C.draw();
+}
+document.addEventListener("click", e => { if(e.target.closest("[data-p3retry]")) p3Draw(); });
+$("dP3").addEventListener("close", () => { p3Free(); P3 = null; $("dP3Body").innerHTML = ""; });
 </script>
 </body>
 </html>
