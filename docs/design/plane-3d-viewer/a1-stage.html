@@ -1,0 +1,305 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>案A 展示台（おすすめ）｜機種の3D</title><meta name="description" content="上に大きく機体、下のカードに全長・全幅・全高と会社の色のピル。この機種に乗った回数"><style>/* そらメモ 機体の1週間の画面案：共通の見た目（design/board-timetable から写した。main の web/index.html の色と文字。地 #EEF1F5） */
+:root{
+  --gothic:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;
+  --bg:#EEF1F5; --card:#FFFFFF; --ink:#374151; --strong:#1F2937; --sub:#646B78; --mute:#6B7280;
+  --track:#EEF0F3; --pill:rgba(17,24,39,.05); --jal:#C8102E; --ana:#1C4FA0; --acc:#2563EB;
+  --ok:#15803D; --hero:#0F1B2D; --bar:#E3E7ED; --pin:#1B2B4B; --pin-wash:#EEF2F8;
+  --sw-on-bg:#16233A; --sw-off-bg:#E5E8EE; --sw-off-ring:#768090; --sw-on-ink:#FFFFFF; --sw-off-ink:#4B5563;
+  --shadow:0 1px 2px rgba(17,24,39,.04),0 10px 30px -8px rgba(17,24,39,.10),inset 0 0 0 1px rgba(17,24,39,.07);
+  --shadow-lift:0 2px 4px rgba(17,24,39,.06),0 22px 40px -10px rgba(17,24,39,.28),inset 0 0 0 1px rgba(17,24,39,.07);
+  --nav-glass:rgba(255,255,255,.82); --nav-ink:#6B7280; --nav-shadow:0 10px 30px -8px rgba(17,24,39,.22),0 2px 6px rgba(17,24,39,.06);
+  --skel:#E9ECF0; --skel-hi:#F5F7F9;
+  /* 動きの長さ（0.15〜0.4秒）と曲がり方 */
+  --t-tap:.12s; --t-fast:.15s; --t-mid:.25s; --t-slow:.4s;
+  --ease:cubic-bezier(.2,.8,.2,1); --ease-in:cubic-bezier(.4,0,1,1);
+}
+:root[data-night=on]{
+  --bg:#0F141B; --card:#1B1F26; --ink:#E5E7EB; --strong:#F3F4F6; --sub:#AEB9C6; --mute:#AEB9C6;
+  --track:#262B33; --pill:rgba(220,227,234,.08); --acc:#DCE3EA; --ok:#4ADE80; --hero:#4ADE80; --bar:#262B33;
+  --pin:#DCE3EA; --pin-wash:rgba(220,227,234,.08);
+  --sw-on-bg:rgba(220,227,234,.16); --sw-off-bg:transparent; --sw-off-ring:#66778C; --sw-on-ink:#DCE3EA; --sw-off-ink:#AEB9C6;
+  --shadow:0 12px 26px -16px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.06);
+  --shadow-lift:0 22px 40px -12px rgba(0,0,0,.85),inset 0 0 0 1px rgba(255,255,255,.12);
+  --nav-glass:rgba(22,25,31,.86); --nav-ink:#8B95A3; --nav-shadow:0 10px 30px -6px rgba(0,0,0,.6);
+  --skel:#232830; --skel-hi:#2C323B; --amber:#FBBF24;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--gothic);-webkit-text-size-adjust:100%}
+body{max-width:430px;margin:0 auto;min-height:100vh;padding:0 16px 120px;line-height:1.6;font-size:15px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.num{font-weight:800;font-variant-numeric:tabular-nums;color:var(--strong);letter-spacing:-.01em}
+.u{font-size:12px;color:var(--mute);font-weight:600;margin-left:2px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-weight:700;font-size:14px;color:var(--strong)}
+.pill.dark{background:var(--strong);color:#fff;box-shadow:none}
+:root[data-night=on] .pill.dark{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}
+.lead{font-size:13px;color:var(--sub)}
+h1{font-size:22px;font-weight:800;color:var(--strong);letter-spacing:.02em}
+h2{font-size:17px;font-weight:800;color:var(--strong)}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── M01 押すと少し縮む ── */
+.tap{transition:transform var(--t-tap) var(--ease)}
+.tap:active,.tap.is-down{transform:scale(.97)}
+
+/* ── M02 タブの点がすべる ── */
+.tabs{position:relative;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;border-radius:999px;background:var(--nav-glass);box-shadow:var(--nav-shadow)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 14px;min-height:56px;border-radius:999px;font-size:12px;font-weight:700;color:var(--nav-ink);transition:color var(--t-mid) var(--ease)}
+.tabs button svg{transition:transform var(--t-fast) var(--ease)}
+.tabs button:active svg{transform:scale(.88)}
+.tabs button[aria-current=page]{color:var(--acc)}
+.tabs .dot{position:absolute;bottom:9px;left:0;width:5px;height:5px;border-radius:50%;background:var(--acc);transition:transform var(--t-mid) var(--ease)}
+
+/* ── M03 ON／OFF のつまみ ── */
+.sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px}
+.sw .tr{position:relative;width:52px;height:30px;border-radius:999px;background:var(--sw-off-bg);box-shadow:inset 0 0 0 1.5px var(--sw-off-ring);transition:background var(--t-mid) var(--ease),box-shadow var(--t-mid) var(--ease)}
+.sw .kn{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25),inset 0 0 0 1.5px var(--sw-off-ring);transition:transform var(--t-mid) var(--ease)}
+.sw .lb{min-width:30px;font-size:12px;font-weight:800;color:var(--sw-off-ink);text-align:right}
+.sw[aria-checked=true] .tr{background:var(--sw-on-bg);box-shadow:inset 0 0 0 1.5px var(--sw-on-bg)}
+.sw[aria-checked=true] .kn{transform:translateX(22px);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw[aria-checked=true] .lb{color:var(--strong)}
+.sw:active .kn{width:26px}
+.sw[aria-checked=true]:active .kn{transform:translateX(18px)}
+
+/* ── M04 ピンが刺さる ── */
+.pinbtn{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--card);color:var(--pin);font-weight:800;font-size:13px;box-shadow:inset 0 0 0 1.5px var(--pin);transition:background var(--t-mid) var(--ease),color var(--t-mid) var(--ease)}
+.pinbtn svg{width:18px;height:18px;transform-origin:50% 90%}
+.pinbtn.on{background:var(--pin);color:#fff}
+:root[data-night=on] .pinbtn.on{background:rgba(220,227,234,.16);color:#DCE3EA}
+.pinbtn.on.go svg{animation:pinIn var(--t-slow) var(--ease) both}
+@keyframes pinIn{0%{transform:translateY(-7px) rotate(-28deg);opacity:.2}60%{transform:translateY(1px) rotate(4deg);opacity:1}100%{transform:none}}
+
+/* ── M05 下から出る札 ── */
+.toast{position:absolute;left:50%;bottom:104px;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:#1F2937;color:#fff;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 12px 30px -8px rgba(17,24,39,.4);transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:transform var(--t-fast) var(--ease-in),opacity var(--t-fast) var(--ease-in)}
+.toast.show{transform:translate(-50%,0);opacity:1;transition:transform var(--t-mid) var(--ease),opacity var(--t-mid) var(--ease)}
+.toast svg{width:18px;height:18px;stroke:#86EFAC}
+:root[data-night=on] .toast{background:#262B33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+:root[data-night=on] .toast svg{stroke:#4ADE80}
+
+/* ── M06 骨組みの読み込み ── */
+.skel{position:relative;overflow:hidden;background:var(--skel);border-radius:10px}
+.skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--skel-hi),transparent);animation:shine 1.4s ease-in-out infinite}
+@keyframes shine{to{transform:translateX(100%)}}
+.fadein{animation:fadeIn var(--t-mid) var(--ease) both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ── M07 数字の繰り上がり ── */
+.roll{display:inline-flex;overflow:hidden;height:1.2em;line-height:1.2em;vertical-align:bottom}
+.roll .col{display:flex;flex-direction:column;transition:transform .35s var(--ease)}
+.roll .col span{height:1.2em}
+.roll.up .col{transform:translateY(-1.2em)}
+.plus{display:inline-block;font-size:12px;font-weight:800;color:var(--ok);opacity:0;transform:translateY(4px)}
+.plus.show{animation:plusUp 1.2s var(--ease) both}
+@keyframes plusUp{0%{opacity:0;transform:translateY(4px)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px)}}
+
+/* ── M08 道のりの帯が伸びる ── */
+.bar{position:relative;height:12px;border-radius:6px;background:var(--bar);overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--hero);width:0;transition:width var(--t-slow) var(--ease)}
+
+/* ── M09 並べ替えで持ち上がる ── */
+.sortlist{position:relative}
+.srow{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:0 8px 0 16px;margin-bottom:10px;background:var(--card);border-radius:18px;box-shadow:var(--shadow);transition:transform var(--t-mid) var(--ease),box-shadow var(--t-mid) var(--ease)}
+.srow b{flex:1;font-weight:700;color:var(--strong)}
+.srow .grip{display:flex;align-items:center;justify-content:center;width:44px;height:44px;color:var(--mute);touch-action:none;cursor:grab}
+.srow.lift{transform:scale(1.02);box-shadow:var(--shadow-lift);z-index:2;transition:box-shadow var(--t-mid) var(--ease),transform var(--t-fast) var(--ease)}
+
+/* ── M10 コピーが ✓ に ── */
+.copy{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:var(--pill);color:var(--sub)}
+.copy svg{position:absolute;width:20px;height:20px;transition:transform var(--t-fast) var(--ease),opacity var(--t-fast) var(--ease)}
+.copy .ck{opacity:0;transform:scale(.5);stroke:var(--ok);stroke-width:2.4}
+.copy.done .cp{opacity:0;transform:scale(.5)}
+.copy.done .ck{opacity:1;transform:none}
+
+/* ── M11 鈴が揺れる ── */
+.bell svg{transform-origin:50% 12%}
+.bell.go svg{animation:bell var(--t-slow) ease-in-out both}
+@keyframes bell{0%,100%{transform:none}20%{transform:rotate(14deg)}45%{transform:rotate(-10deg)}70%{transform:rotate(5deg)}85%{transform:rotate(-2deg)}}
+
+/* ── M12 「もう一度」の矢印が回る ── */
+.retry svg{transition:none}
+.retry.go svg{animation:spin .6s var(--ease) 1}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── M13 シートが上がる ── */
+.scrim{position:absolute;inset:0;background:rgba(17,24,39,.32);opacity:0;pointer-events:none;transition:opacity var(--t-mid) var(--ease)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -10px 30px -10px rgba(17,24,39,.25);padding:10px 20px 28px;transform:translateY(102%);transition:transform var(--t-fast) var(--ease-in)}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--track);margin:0 auto 14px}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .sheet{transform:none;transition:transform .3s var(--ease)}
+
+/* 動きを減らす：iPhone の設定、または見本の切り替え。状態は変わるが、動きはなし */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root.rm *,:root.rm *::before,:root.rm *::after{animation:none!important;transition:none!important}
+
+body{padding:0 16px 40px}
+body.wt{padding-bottom:132px}
+.tabs{position:fixed;left:50%;bottom:14px;width:calc(100% - 28px);max-width:402px;transform:translateX(-50%);z-index:20}
+.tabs button{position:relative}
+.tabs button span{white-space:nowrap;letter-spacing:-.03em}
+.tabs .dt{position:absolute;bottom:7px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
+.top{display:flex;align-items:center;gap:8px;padding:16px 0 6px;position:relative;z-index:3}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 14px 0 8px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:14px;font-weight:800;color:var(--strong);white-space:nowrap}
+.back svg{width:20px;height:20px}
+.top h1{flex:1;text-align:center;font-size:17px;margin-right:72px;white-space:nowrap}
+.lead{font-size:13px;color:var(--sub);line-height:1.7}
+.note{font-size:12px;color:var(--mute);line-height:1.7;margin-top:10px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;margin:22px 4px 10px}
+.hd b{font-size:17px;font-weight:800;color:var(--strong)}
+.hd span{font-size:12px;color:var(--mute);font-weight:700}
+/* 展示台：地と同じ色から白へ。黒い線は使わない */
+.stage{position:relative;margin:0 -16px;height:310px;overflow:hidden;background:radial-gradient(120% 80% at 50% 58%,#FFFFFF 0%,#F6F8FA 45%,var(--bg) 78%)}
+:root[data-night=on] .stage{background:radial-gradient(120% 80% at 50% 58%,#232A34 0%,#171C24 50%,var(--bg) 80%)}
+.stage img.pl{position:absolute;left:50%;top:50%;width:100%;max-width:390px;transform:translate(-50%,-52%)}
+.stage .hint{position:absolute;left:16px;bottom:12px;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;background:var(--pill);font-size:12px;font-weight:700;color:var(--sub)}
+.stage .hint svg{width:16px;height:16px}
+.stage .rb{position:absolute;right:16px;bottom:6px;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);color:var(--strong)}
+.stage .rb svg{width:20px;height:20px}
+.sp{margin-top:-6px;position:relative;padding:18px 18px 16px;border-radius:24px}
+.sp h2{font-size:22px;letter-spacing:.01em}
+.sp .mk{display:block;font-size:13px;color:var(--sub);font-weight:600;margin-top:2px}
+.dims{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.dims > div{padding:10px 12px;border-radius:14px;background:var(--pill)}
+.dims small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.dims b{font-size:26px;line-height:1.15}
+.lbl{display:flex;align-items:baseline;justify-content:space-between;margin:16px 0 8px;font-size:13px;font-weight:800;color:var(--strong)}
+.lbl span{font-size:12px;color:var(--mute);font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-weight:800;font-size:14px;color:var(--strong);white-space:nowrap}
+.chip i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.chip[aria-pressed=true]{background:var(--strong);color:#fff;box-shadow:none}
+:root[data-night=on] .chip i{background:transparent!important;box-shadow:inset 0 0 0 1.5px #66778C}
+:root[data-night=on] .chip[aria-pressed=true]{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}
+:root[data-night=on] .chip[aria-pressed=true] i{box-shadow:inset 0 0 0 1.5px #fff}
+.wide{display:flex;width:100%;margin-top:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:999px;font-size:15px;font-weight:800}
+.btn.p{background:var(--strong);color:#fff}
+.btn.s{background:var(--pill);color:var(--strong);margin-top:10px}
+:root[data-night=on] .btn.p{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}
+.btn svg{width:20px;height:20px}
+.kv{list-style:none;margin-top:6px}
+.kv li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 2px}
+.kv li + li{box-shadow:0 -1px 0 var(--track)}
+.kv span{font-size:13px;color:var(--sub);font-weight:700;white-space:nowrap}
+.kv b{font-size:15px;color:var(--strong);font-weight:700;text-align:right}
+.kv b .num{font-size:20px}
+.mine{display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 16px}
+.mine .n{font-size:30px;line-height:1}
+.mine small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.mine p{flex:1;font-size:13px;color:var(--ink);line-height:1.6}
+/* 読み込み中 */
+.ld{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:250px;text-align:center}
+.ld .sil{height:70px;margin:0 auto 14px;width:230px;border-radius:40px}
+.ld b{display:block;font-size:14px;color:var(--strong)}
+.ld small{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-top:2px}
+.ld .bar{margin-top:10px;height:8px}
+.ld .bar i{width:46%}
+/* 案B：視点のピル・寸法の線 */
+.vseg{display:flex;margin:4px 0 0;padding:4px;border-radius:999px;background:var(--pill);position:relative;z-index:3}
+.vseg button{flex:1;min-height:44px;border-radius:999px;font-size:14px;font-weight:800;color:var(--sub)}
+.vseg button[aria-pressed=true]{background:var(--card);color:var(--strong);box-shadow:var(--shadow)}
+.dv{position:relative;margin:6px -16px 0;height:300px;background:radial-gradient(120% 80% at 50% 55%,#FFFFFF 0%,#F6F8FA 50%,var(--bg) 82%)}
+:root[data-night=on] .dv{background:radial-gradient(120% 80% at 50% 55%,#232A34 0%,#171C24 50%,var(--bg) 82%)}
+.dv .in{position:absolute;left:50%;top:0;width:358px;height:300px;transform:translateX(-50%)}
+.dv img{position:absolute;left:0;top:0;width:358px;height:300px}
+.dv svg.dm{position:absolute;left:0;top:0;width:358px;height:300px;overflow:visible}
+.dm line{stroke:var(--strong);stroke-width:1.4}
+.dm line.g{stroke:var(--sub);stroke-width:1;stroke-dasharray:2 3}
+.dl{position:absolute;display:inline-flex;align-items:baseline;gap:2px;padding:2px 10px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);white-space:nowrap;transform:translate(-50%,-50%)}
+.dl small{font-size:12px;color:var(--mute);font-weight:700;margin-right:4px}
+.dl b{font-size:18px}
+.cmpimg{opacity:1}
+.cmpimg.b{filter:grayscale(1) brightness(.62);opacity:.92}
+:root[data-night=on] .cmpimg.b{filter:grayscale(1) brightness(1.6);opacity:.75}
+.ratio{display:flex;gap:10px;margin-top:12px}
+.ratio > div{flex:1;padding:12px 14px}
+.ratio small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.ratio b{font-size:26px}
+.lgd{display:flex;gap:14px;margin-top:10px;font-size:12px;color:var(--sub);font-weight:700}
+.lgd i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-1px}
+.mini3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.mini3 > div{text-align:center}
+.mini3 small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.mini3 b{font-size:20px}
+/* 図鑑：カードに小さな絵 */
+.book-head{display:flex;align-items:baseline;justify-content:space-between;margin:14px 4px 0}
+.book-head h2{font-size:20px}
+.book-head .p{font-size:14px;font-weight:800;color:var(--sub)}
+.ent{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:14px 12px 14px 16px;border-radius:22px;background:var(--card);box-shadow:var(--shadow);text-align:left}
+.ent .tx{flex:1}
+.ent b{display:block;font-size:16px;color:var(--strong)}
+.ent small{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-top:2px}
+.ent .th{position:relative;width:118px;height:56px;flex:none}
+.ent .th img{position:absolute;width:100px}
+.ent .chev{width:20px;height:20px;color:var(--mute);flex:none}
+.lvtabs{display:flex;gap:8px;margin-top:14px}
+.lvtabs .chip{padding:0 16px}
+.lvgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.lvcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:12px 12px 12px 14px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);text-align:left;overflow:hidden;min-height:150px}
+.lvcard img{width:100%;max-width:150px;align-self:center;margin:-4px 0 2px}
+.lvcard b{font-size:16px;color:var(--strong);font-variant-numeric:tabular-nums}
+.lvcard .nm{font-size:13px;font-weight:700;color:var(--ink)}
+.lvcard small{font-size:12px;color:var(--mute);font-weight:600}
+.lvcard.no img{opacity:.45;filter:grayscale(1)}
+.lvcard .ty{position:absolute;right:10px;top:10px;font-size:12px;font-weight:800;color:var(--sub);padding:2px 8px;border-radius:999px;background:var(--pill)}
+/* 機種の一覧 */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{position:relative;display:flex;flex-direction:column;padding:6px 12px 12px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);text-align:left}
+.tile img{width:100%;margin:0 0 -2px}
+.tile b{font-size:16px;color:var(--strong);line-height:1.3}
+.tile small{font-size:12px;color:var(--mute);font-weight:600}
+.tile .len{margin-top:4px;font-size:13px;color:var(--sub);font-weight:700}
+.tile .len .num{font-size:18px}
+.tile .got{position:absolute;right:10px;top:10px;font-size:12px;font-weight:800;color:var(--ok);padding:2px 8px;border-radius:999px;background:rgba(21,128,61,.08)}
+:root[data-night=on] .tile .got{background:rgba(74,222,128,.12)}
+/* 機体の1日（今の形を写したもの） */
+.plsearch{display:flex;gap:8px;margin-top:8px}
+.plsearch input{flex:1;min-width:0;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--card);box-shadow:var(--shadow);font:inherit;font-size:16px;font-weight:700;color:var(--strong)}
+.plsearch button{min-height:44px;padding:0 20px;border-radius:999px;background:var(--strong);color:#fff;font-weight:800}
+:root[data-night=on] .plsearch button{background:transparent;box-shadow:inset 0 0 0 1.5px #fff}
+.regc{margin-top:12px;padding:16px 16px 14px;border-radius:22px}
+.regc .row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.regc .rn{font-size:26px;font-weight:800;color:var(--strong);font-variant-numeric:tabular-nums;line-height:1.2}
+.regc .sub{display:block;font-size:13px;color:var(--sub);font-weight:600}
+.regc .mini{position:relative;width:128px;height:76px;flex:none;margin:-6px -6px -4px 0}
+.regc .mini img{width:128px}
+.go3d{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:10px;min-height:48px;padding:0 16px 0 14px;border-radius:999px;background:var(--pill);font-size:14px;font-weight:800;color:var(--strong)}
+.go3d span{display:inline-flex;align-items:center;gap:8px}
+.go3d small{font-size:12px;color:var(--mute);font-weight:700}
+.go3d svg{width:20px;height:20px}
+.box3{position:relative;margin:12px -4px 0;height:210px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 60%,#FFFFFF 0%,#F3F5F8 60%,#EBEEF2 100%)}
+:root[data-night=on] .box3{background:radial-gradient(120% 90% at 50% 60%,#262D37 0%,#1B2028 70%,#171B22 100%)}
+.box3 img{position:absolute;left:50%;top:0;width:358px;transform:translateX(-50%)}
+.box3 .ex{position:absolute;right:8px;top:8px;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);color:var(--strong)}
+.box3 .ex svg{width:18px;height:18px}
+.box3 .hint{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border-radius:999px;background:var(--pill);font-size:12px;font-weight:700;color:var(--sub)}
+.box3 .hint svg{width:15px;height:15px}
+.seg{display:flex;margin-top:12px;padding:4px;border-radius:999px;background:var(--pill)}
+.seg button{flex:1;min-height:44px;border-radius:999px;font-size:14px;font-weight:800;color:var(--sub)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--strong);box-shadow:var(--shadow)}
+.tl{margin-top:12px;padding:6px 16px}
+.tl li{display:flex;align-items:center;gap:12px;padding:12px 0;list-style:none}
+.tl li + li{box-shadow:0 -1px 0 var(--track)}
+.tl .t{width:52px;font-size:17px;font-weight:800;color:var(--strong);font-variant-numeric:tabular-nums}
+.tl .i{flex:1}
+.tl .i b{display:block;font-size:15px;color:var(--strong)}
+.tl .i small{font-size:12px;color:var(--mute);font-weight:600}
+.tl .g{font-size:12px;font-weight:800;color:var(--sub);padding:2px 10px;border-radius:999px;background:var(--pill)}
+.rsec{display:flex;align-items:baseline;gap:8px;margin:16px 4px 0}
+.rsec b{font-size:15px;color:var(--strong)}
+.rsec span{font-size:12px;color:var(--mute);font-weight:700}
+/* 触って試せる */
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+</style></head><body class=""><div class="top"><button type="button" class="back"><svg class="ic i-back" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>図鑑</button><h1>787-9</h1></div><div class="stage"><img class="pl" data-pl src="img/st-B789-ANA.png" alt="機体の3D"><span class="hint"><svg class="ic i-hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L4.5 15a1.6 1.6 0 0 1 2.4-2L9 15"/></svg>指で回す・2本指で大きく</span><button type="button" class="rb" aria-label="はじめの向きに戻す"><svg class="ic i-rot" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></button></div><section class="card sp"><h2>Boeing 787-9</h2><span class="mk">ボーイング（米国）・ターボファン×2</span><div class="dims"><div><small>全長</small><b class="num">62.8</b><span class="u">m</span></div><div><small>全幅</small><b class="num">60.1</b><span class="u">m</span></div><div><small>全高</small><b class="num">17.0</b><span class="u">m</span></div></div><div class="lbl">会社の色<span>日本での運航例：ANA・JAL など</span></div><div class="chips" role="group" aria-label="会社の色"><button type="button" class="chip" data-col="none" data-hex="#8B95A3" data-src="img/st-B789-none.png" aria-pressed="false"><i style="background:#8B95A3"></i>色なし</button><button type="button" class="chip" data-col="JAL" data-hex="#C8102E" data-src="img/st-B789-JAL.png" aria-pressed="false"><i style="background:#C8102E"></i>JAL</button><button type="button" class="chip" data-col="ANA" data-hex="#1C4FA0" data-src="img/st-B789-ANA.png" aria-pressed="true"><i style="background:#1C4FA0"></i>ANA</button></div><p class="note">尾翼と胴体の線の色だけを、会社ごとに塗り分けた見本です。ロゴや塗装の絵柄は描いていません。</p><button type="button" class="pill wide">くわしい寸法 <svg class="ic i-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></section><section class="card mine"><div><b class="num n">3</b><span class="u">回</span><small>この機種に乗った</small></div><p>最後は 11月15日 NH 241 羽田→福岡（JA873A）。フライトの記録の機材から数えます。</p></section><script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  if (q.get('n') === '1') document.documentElement.setAttribute('data-night','on');
+  // 会社の色のピル（絵を差し替える）
+  document.querySelectorAll('[data-col]').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('[data-col]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      var im = document.querySelector('[data-pl]'); if (im && b.dataset.src) im.src = b.dataset.src;
+      if (window.__paint) window.__paint(b.dataset.hex);
+    });
+  });
+})();
+</script></body></html>

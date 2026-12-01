@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:transparent"><canvas id="c" style="width:800px;height:500px"></canvas>
+<script src="viewer-core.min.js"></script>
+<script>
+const V = makeViewer(document.getElementById('c'), {dpr:2});
+window.shot = async (o) => {
+  const c = document.getElementById('c'); c.style.width = o.w+'px'; c.style.height = o.h+'px';
+  V.cam.fov = o.fov || 28; V.resize();
+  if (V.st.cur !== o.t) { const b = await (await fetch('glb/'+o.t+'.glb')).arrayBuffer(); await V.load(b); V.st.cur = o.t; }
+  V.st.az = o.az; V.st.el = o.el; V.st.zoom = o.zoom || 1; V.st.fixSize = o.fix || 0; V.showShadow(o.shadow !== false);
+  if (o.cy !== undefined) V.st.cy = o.cy * V.st.dims.y;
+  V.paint(o.color); V.render();
+  return {url: c.toDataURL('image/png'), dims: [V.st.dims.x, V.st.dims.y, V.st.dims.z], acc: V.st.accents.length, rect: V.rect()};
+};
+</script>
