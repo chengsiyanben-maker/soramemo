@@ -97,7 +97,7 @@ SEED = r"""(() => {
   const xs = [G('x1', 'ANA1831', 'DH8D', 0, 0, 0), G('x2', 'APJ101', 'A21N', 90, 0, 0), G('x3', 'JAL501', 'B772', 180, 0, 0), G('x4', 'ANA9', 'B77W', 280, 0, 0), G('x5', 'ADO21', 'B38M', 380, 0, 0), G('x6', 'XXX1', 'A346', 470, 0, 0), G('x7', 'NOTYPE', '', 560, 0, 0)];
   window.__XS = xs.map(x => x.id);
   A3.snaps = [{ t: N - 110e3, planes: [t1a, a2, a3, gp0, g1, g2, e1, ...xs] }, { t: N - 75e3, planes: [t1a, a2, a3, gpp, g1, g2, e1, ...xs] }, { t: N - 5e3, planes: [t1b, a2b, a3b, g1b, g2, e1b, ...xs] }];
-  A3.poll && clearInterval(A3.poll); a3Poll = async () => {}; A3.dirty = true;
+  A3.poll && clearInterval(A3.poll); A3.timer && clearInterval(A3.timer); A3.timer = null; a3Poll = async () => {};   // 本物の時計（A3.timer）も止める。止めないと空の答えで機体が消える A3.dirty = true;
 })()"""
 INFO = """(() => { const out = {}; for(const [id, o] of A3.objs){ const hd = o.g.getObjectByName('hd'), gh = o.g.getObjectByName('gearHD'); let acc = null;
   if(hd) hd.traverse(c => { if(c.isMesh && c.userData.acc && !acc) acc = c.material.color.getHex(); });
