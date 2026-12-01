@@ -5984,7 +5984,7 @@ document.addEventListener("click", e => {
    名札は空の機体だけ。特別塗装機の尾翼は昼だけ金。電池20%以下で軽い表示に自動で切り替え（「ふつうに」で戻せる）。
    天気は空の見え方にだけ使う（印や実績にはしない） */
 const A3_THREE = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js";
-const A3_SIZE = "約0.7MB";   // 届く大きさ：three.module.min.js 約167KB＋羽田の形（3d/hnd.json・街の建物つき）約0.41MB（どちらも圧縮して届く量）＋昼の映り込みの絵（3d/env-day.jpg）約86KB（11/24 a3-hq で測った。合わせて約0.67MB）。機体の形と絵と灯りはアプリの中で作るので増えない
+const A3_SIZE = "約0.7MB";   // 届く大きさ：three.module.min.js 約167KB＋羽田の形（3d/hnd.json・街の建物つき）約0.41MB（どちらも圧縮して届く量）＋昼の映り込みの絵（3d/env-day.jpg）約86KB（11/24 a3-hq で測った。合わせて約0.67MB）。機体の形は 12/1 から本人がくれた機体の3D（3d/planes/lo・出た機種だけ・1機種 約0.15〜0.43MB）＋圧縮を解く部品（約25KB）を、開いたあとで裏で読む（「読み込み中」は待たない）。表示の字は変えていない（報告で本人に聞く）
 const A3_SHAPE = "3d/hnd.json";   // 羽田の形（OpenStreetMap のデータを加工して作成・ODbL。tools/a3_shape.py で作る）＋建物と街（PLATEAU を加工して作成・PDL1.0。tools/a3_plateau.py で足す）
 const A3_DELAY = 60e3, A3_POLL = 20e3;   // 約1分遅らせて出す・20秒ごとに読む（データ担当の調べ report-airport-3d-data.md）
 const A3_C = [35.5533, 139.7811];   // 羽田の中心（OPS_AIRPORTS.HND.center と同じ）
@@ -7239,6 +7239,7 @@ function a3HdMats(key, p){
   return { ...A3.hdm._, body:A3.hdm[key], fin:A3.hdm[fk] };
 }
 function a3HdMesh(p){
+  { const gl = a3GlbMesh(p); if(gl) return gl; }   // 本人がくれた機体の3D（12/1）があればそれを使う。読み終わるまでと、表にない機種は下の手作りの形
   const key = a3HdKey(p.type); if(!key || A3.lite || A3.q === 0) return null;
   const T = A3.THREE, g = a3HdGeo(key), m = a3HdMats(key, p), hd = new T.Group(), sh = !!(A3.r && A3.r.shadowMap.enabled);
   for(const k of ["body", "paint", "wing", "nac", "metal", "dark", "fin", "tire", "gear", "blade"]){ if(!g[k]) continue; const ms = new T.Mesh(g[k], m[k]); ms.castShadow = sh; if(A3_MAX && sh && /^(body|wing|nac|paint|fin)$/.test(k)) ms.receiveShadow = true;   // 翼の影が胴に落ちる
@@ -7250,6 +7251,178 @@ function a3HdMesh(p){
   // 長さは機種の実寸を 1 にしているので、前の形（a3Geo）の地上の高さ（-rad×2.3）にそろえる：脚の下の端を同じ高さに
   const old = A3_MODELS[a3Model(p.type)] || A3_MODELS.n, A = A3_HD[key]; hd.position.y = -old.rad * 2.3 + A.rad * (A.flat ? 1.6 : 1.72);
   hd.name = "hd"; hd.userData.tri = g.tri; return hd;
+}
+// 本人がくれた機体の3D（12/1・assets/planes-3d #310）：web/3d/planes/lo/<機種>.glb（meshopt で圧縮・機首 +X・上 +Y・m）。その便の機種のものだけ、出たときに読む
+//   three.js の GLTFLoader は「three」という名前で three.js を読みに行くので、このページの読み方（URL で直接）と合わない。ここで glb を読む小さな仕組みを書いた（届く量も増えない）
+//   圧縮を解く部品は three.js と同じ版の meshopt_decoder（約25KB・WebAssembly）。尾翼と胴の線は材質の色（0.84,0.16,0.24）を会社の色に差し替える。ロゴは描かない
+/*@A3_GLB@*/
+const A3GLB = (() => {
+  const CODES = ["A20N", "A21N", "A333", "A339", "A359", "A35K", "A388", "AT46", "AT76", "B38M", "B738", "B744", "B748", "B763", "B772", "B77W", "B788", "B789", "B78X", "BCS3", "DH8D", "E170", "E190"];
+  // 表にない機種は近い機種に。A340 など近いものがない機種は null（今の手作りの形のまま）
+  const NEAR = [[/^B78(X|10|1)/, "B78X"], [/^B789/, "B789"], [/^B78/, "B788"], [/^B77(W|3|8|9)/, "B77W"], [/^B77/, "B772"], [/^B76/, "B763"], [/^B748/, "B748"], [/^B74/, "B744"],
+    [/^(B3[789X]M|B7M)/, "B38M"], [/^B73/, "B738"], [/^(A21N|A321)/, "A21N"], [/^(A2|A32|A31|A19|A18)/, "A20N"], [/^A33[89]/, "A339"], [/^(A33|A30|A31[0])/, "A333"], [/^A35K/, "A35K"], [/^A35/, "A359"], [/^A38/, "A388"],
+    [/^(BCS|CS[13])/, "BCS3"], [/^(E17|E75)/, "E170"], [/^(E19|E29|E95|E2)/, "E190"], [/^AT[4]/, "AT46"], [/^AT[57]/, "AT76"], [/^DH8/, "DH8D"]];
+  const ACC = [0.84, 0.16, 0.24];   // 会社ごとに塗り分ける材質の色（planes.json の説明）
+  function code(t, kind){
+    t = String(t || "").toUpperCase().trim();
+    if(CODES.includes(t)) return t;
+    for(const [re, c] of NEAR) if(re.test(t)) return c;
+    return kind === "n" ? "B738" : null;   // 機種が分からない細い胴のジェットは B738（ほかは今の手作りの形）
+  }
+  const isAcc = m => !!m && !m.unlit && !m.tex && m.color && ACC.every((v, i) => Math.abs(m.color[i] - v) < 0.02);
+  const CT = { 5120:Int8Array, 5121:Uint8Array, 5122:Int16Array, 5123:Uint16Array, 5125:Uint32Array, 5126:Float32Array };
+  const NC = { SCALAR:1, VEC2:2, VEC3:3, VEC4:4, MAT4:16 };
+  const deq = (v, ct, norm) => !norm ? v : ct === 5120 ? Math.max(v / 127, -1) : ct === 5121 ? v / 255 : ct === 5122 ? Math.max(v / 32767, -1) : ct === 5123 ? v / 65535 : v;
+  // glb を読む（three.js を使わない）：返すのは { parts:[{ pos, nrm, uv, col, idx, mat, m4 }], mats:[…], imgs:[{ bytes, mime }], box }。dec は meshopt の解く部品（使うときだけ）
+  function parse(buf, dec){
+    const dv = new DataView(buf);
+    if(dv.getUint32(0, true) !== 0x46546C67) throw new Error("glb ではない");
+    let off = 12, json = null, bin = null;
+    while(off < buf.byteLength){ const len = dv.getUint32(off, true), ty = dv.getUint32(off + 4, true), s = off + 8;
+      if(ty === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, s, len)));
+      else if(ty === 0x004E4942) bin = new Uint8Array(buf, s, len);
+      off = s + len; }
+    if(!json || !bin) throw new Error("glb の中身がない");
+    const bufs = (json.buffers || []).map((b, i) => i === 0 && !b.uri ? bin : null);
+    const views = {};
+    const view = i => {
+      if(views[i]) return views[i];
+      const v = json.bufferViews[i], mx = v.extensions && v.extensions.EXT_meshopt_compression;
+      let u8;
+      if(mx){ if(!dec) throw new Error("meshopt の部品がない");
+        const src = new Uint8Array(bufs[mx.buffer].buffer, bufs[mx.buffer].byteOffset + (mx.byteOffset || 0), mx.byteLength);
+        u8 = new Uint8Array(mx.count * mx.byteStride); dec.decodeGltfBuffer(u8, mx.count, mx.byteStride, src, mx.mode, mx.filter || "NONE"); }
+      else { const b = bufs[v.buffer]; u8 = new Uint8Array(b.buffer, b.byteOffset + (v.byteOffset || 0), v.byteLength); }
+      return (views[i] = { u8, stride:v.byteStride || 0 });
+    };
+    const acc = i => {
+      if(i == null) return null;
+      const a = json.accessors[i], C = CT[a.componentType], n = NC[a.type], v = view(a.bufferView), es = C.BYTES_PER_ELEMENT, st = v.stride || n * es, out = new C(a.count * n);
+      const ab = v.u8.buffer, base = v.u8.byteOffset + (a.byteOffset || 0);
+      if(st === n * es && base % es === 0) out.set(new C(ab, base, a.count * n));
+      else { const d = new DataView(ab), get = { 5120:"getInt8", 5121:"getUint8", 5122:"getInt16", 5123:"getUint16", 5125:"getUint32", 5126:"getFloat32" }[a.componentType];
+        for(let k = 0; k < a.count; k++) for(let c = 0; c < n; c++) out[k * n + c] = d[get](base + k * st + c * es, true); }
+      return { a:out, n, norm:!!a.normalized, min:a.min, max:a.max, ct:a.componentType };
+    };
+    const mats = (json.materials || []).map(m => { const p = m.pbrMetallicRoughness || {}, e = m.extensions || {};
+      return { color:(p.baseColorFactor || [1, 1, 1, 1]).slice(0, 3), alpha:(p.baseColorFactor || [1, 1, 1, 1])[3], rough:p.roughnessFactor ?? 1, metal:p.metallicFactor ?? 1, unlit:!!e.KHR_materials_unlit,
+        blend:m.alphaMode === "BLEND", side2:!!m.doubleSided, tex:p.baseColorTexture ? (json.textures[p.baseColorTexture.index].source ?? (json.textures[p.baseColorTexture.index].extensions || {}).EXT_texture_webp?.source) : null }; });
+    const imgs = (json.images || []).map(im => { const v = view(im.bufferView); return { bytes:v.u8.slice(), mime:im.mimeType }; });
+    // 部品の置き方（行列）：translation・rotation・scale から 4×4（列の順）
+    const m4 = nd => { if(nd.matrix) return nd.matrix.slice(); const [tx, ty, tz] = nd.translation || [0, 0, 0], [x, y, z, w] = nd.rotation || [0, 0, 0, 1], [sx, sy, sz] = nd.scale || [1, 1, 1];
+      return [(1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0, 2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+        2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0, tx, ty, tz, 1]; };
+    const mul = (A, B) => { const o = new Array(16); for(let c = 0; c < 4; c++) for(let r = 0; r < 4; r++){ let s = 0; for(let k = 0; k < 4; k++) s += A[k * 4 + r] * B[c * 4 + k]; o[c * 4 + r] = s; } return o; };
+    const parts = [], box = { min:[Infinity, Infinity, Infinity], max:[-Infinity, -Infinity, -Infinity] };
+    const walk = (ni, M) => { const nd = json.nodes[ni], W = mul(M, m4(nd));
+      if(nd.mesh != null) for(const pr of json.meshes[nd.mesh].primitives){ if(pr.mode != null && pr.mode !== 4) continue;
+        const at = pr.attributes, pos = acc(at.POSITION);
+        for(let k = 0; k < pos.a.length; k += pos.n){ const v0 = deq(pos.a[k], pos.ct, pos.norm), v1 = deq(pos.a[k + 1], pos.ct, pos.norm), v2 = deq(pos.a[k + 2], pos.ct, pos.norm);   // 大きさは頂点から（向きを回した部品の箱の角で見ると大きく出る）
+          for(let r = 0; r < 3; r++){ const w = W[r] * v0 + W[4 + r] * v1 + W[8 + r] * v2 + W[12 + r]; if(w < box.min[r]) box.min[r] = w; if(w > box.max[r]) box.max[r] = w; } }
+        parts.push({ pos, nrm:acc(at.NORMAL), uv:acc(at.TEXCOORD_0), col:acc(at.COLOR_0), idx:acc(pr.indices), mat:pr.material ?? -1, m4:W }); }
+      for(const c of nd.children || []) walk(c, W); };
+    const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], sc = (json.scenes || [])[json.scene || 0];
+    for(const ni of (sc ? sc.nodes : json.nodes.map((_, i) => i))) walk(ni, I);
+    return { parts, mats, imgs, box, tri:parts.reduce((s, p) => s + (p.idx ? p.idx.a.length : p.pos.a.length / 3) / 3, 0) };
+  }
+  // 脚（車輪と柱）を見分ける：材質の色で（車輪＝0.13,0.13,0.14・柱＝0.56,0.59,0.63。23機種とも同じ）。空ではしまう
+  const GEAR = [[0.13, 0.13, 0.14], [0.56, 0.59, 0.63]];
+  const isGear = m => !!m && !m.unlit && !m.tex && GEAR.some(g => g.every((v, i) => Math.abs(m.color[i] - v) < 0.012));
+  return { CODES, code, parse, isAcc, isGear, ACC };
+})();
+/*@A3_GLB_END@*/
+const A3_GLB_DIR = "3d/planes/lo/", A3_MESHOPT = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js";
+const A3_GLB_RAW = {};   // 読んで解いた中身（機種ごと。閉じても残し、開き直しを速くする）：{ st:"load"|"ok"|"err", d, p }
+let A3_MESHOPT_P = null;
+const a3GlbCode = p => A3GLB.code(p && p.type, a3Kind(p && p.type));
+// その機種の glb を読む（1機種1回だけ）。読めたら、その機種の機体の細かい形を差し替える
+function a3GlbLoad(code){
+  if(!code) return null;
+  const R = A3_GLB_RAW[code] || (A3_GLB_RAW[code] = { st:"load" });
+  if(R.p) return R.p;
+  R.p = (async () => {
+    try{
+      A3_MESHOPT_P = A3_MESHOPT_P || import(A3_MESHOPT).then(async m => { await m.MeshoptDecoder.ready; return m.MeshoptDecoder; });
+      const [dec, buf] = await Promise.all([A3_MESHOPT_P, fetch(A3_GLB_DIR + code + ".glb").then(r => { if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })]);
+      R.d = A3GLB.parse(buf, dec); R.bytes = buf.byteLength;
+      const im = R.d.imgs[0];   // 胴の継ぎ目の絵（1枚）。fetch を使わず直接絵にする（ページの防御設定の connect-src に blob: を足さないため）
+      if(im && typeof createImageBitmap === "function"){ try{ R.bmp = await createImageBitmap(new Blob([im.bytes], { type:im.mime || "image/webp" })); }catch(e){ R.bmp = null; } }
+      R.st = "ok";
+    }catch(e){ R.st = "err"; if(A3_MESHOPT_P && String(e && e.message).includes("WebAssembly")) A3_MESHOPT_P = null; }
+    if(A3 && A3.THREE && R.st === "ok") a3GlbSwap(code);
+    return R;
+  })();
+  return R.p;
+}
+// 型（機種ごとに1つ・この画面を開いているあいだ）：長さ1・機首 -z・上 +y。前の形（a3Geo）と同じく、脚の下の端を -rad×2.3 にそろえる
+function a3GlbTpl(code, p){
+  const R = A3_GLB_RAW[code]; if(!R || R.st !== "ok" || !A3 || !A3.THREE) return null;
+  A3.glbTpl = A3.glbTpl || {}; if(A3.glbTpl[code]) return A3.glbTpl[code];
+  const T = A3.THREE, d = R.d, day = A3.night === "day", night = A3.night === "night", env = a3HdEnv(), ei = day ? (A3.envDay ? .9 : .6) : night ? .3 : .45;
+  let tex = null; if(R.bmp){ tex = new T.Texture(R.bmp); tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.anisotropy = 4; tex.needsUpdate = true; }
+  const mats = d.mats.map(m => { const col = new T.Color().setRGB(m.color[0], m.color[1], m.color[2], T.LinearSRGBColorSpace), side = m.side2 ? T.DoubleSide : T.FrontSide;
+    if(m.unlit) return new T.MeshBasicMaterial({ color:col, side, transparent:m.blend, opacity:m.alpha, fog:false });
+    const o = new T.MeshStandardMaterial({ color:col, roughness:m.rough, metalness:m.metal, side, transparent:m.blend, opacity:m.blend ? m.alpha : 1, depthWrite:!m.blend, envMap:env, envMapIntensity:ei, map:m.tex != null ? tex : null });
+    if(!day && m.color[0] > .5) o.emissive = new T.Color(night ? 0x2E3642 : 0x1A1F26);   // 夜と夕方は白い所を少し自分で光らせる（前の細かい形と同じ）
+    return o; });
+  const inner = new T.Group(), gear = new T.Group(); gear.name = "gearHD";
+  let tri = 0;
+  d.parts.forEach(pt => {
+    const g = new T.BufferGeometry(), mt = d.mats[pt.mat];
+    // 位置と向きは小さな整数で詰めてある（KHR_mesh_quantization）。置き方を焼き込む前に小数に戻す（整数のままだと -1〜1 に切られて箱になる）
+    const fl = q => { if(!q.norm && q.a instanceof Float32Array) return new T.BufferAttribute(q.a, q.n); const o = new Float32Array(q.a.length), k = !q.norm ? 1 : q.a instanceof Int8Array ? 127 : q.a instanceof Uint8Array ? 255 : q.a instanceof Int16Array ? 32767 : q.a instanceof Uint16Array ? 65535 : 1;
+      for(let i = 0; i < o.length; i++) o[i] = q.norm ? Math.max(q.a[i] / k, -1) : q.a[i]; return new T.BufferAttribute(o, q.n); };
+    g.setAttribute("position", fl(pt.pos));
+    if(pt.nrm) g.setAttribute("normal", fl(pt.nrm));
+    if(pt.uv) g.setAttribute("uv", new T.BufferAttribute(pt.uv.a, pt.uv.n, pt.uv.norm));
+    if(pt.col) g.setAttribute("color", new T.BufferAttribute(pt.col.a, pt.col.n, pt.col.norm));
+    if(pt.idx) g.setIndex(new T.BufferAttribute(pt.idx.a, 1));
+    if(!pt.nrm) g.computeVertexNormals();
+    g.applyMatrix4(new T.Matrix4().fromArray(pt.m4));   // 部品の置き方を形に焼き込む（1機あたりの物の数を減らす）
+    tri += (pt.idx ? pt.idx.a.length : pt.pos.a.length / 3) / 3;
+    let m = mats[pt.mat] || mats[0];
+    if(pt.col){ m = m.clone(); m.vertexColors = true; }
+    const ms = new T.Mesh(g, m);
+    if(A3GLB.isAcc(mt)) ms.userData.acc = 1;   // 尾翼と胴の線：会社の色に塗り替える
+    if(!mt || !mt.unlit){ ms.castShadow = !!(A3.r && A3.r.shadowMap.enabled); }
+    (A3GLB.isGear(mt) ? gear : inner).add(ms);
+  });
+  inner.add(gear);
+  const b = d.box, Lg = b.max[0] - b.min[0], s = 1 / Lg, cx = (b.max[0] + b.min[0]) / 2, cz = (b.max[2] + b.min[2]) / 2;
+  const old = A3_MODELS[a3Model(p.type)] || A3_MODELS.n, ground = -old.rad * 2.3;
+  inner.scale.setScalar(s); inner.rotation.y = Math.PI / 2;   // 機首 +X → -z（右の翼 +Z → +x）
+  inner.position.set(-cz * s, ground - b.min[1] * s, cx * s);
+  const root = new T.Group(); root.add(inner); root.name = "hd"; root.userData.tri = tri; root.userData.glb = code; root.userData.span = (b.max[2] - b.min[2]) * s;
+  return (A3.glbTpl[code] = root);
+}
+// 会社の色の材質（特別塗装機の尾翼は昼だけ金・夜は会社の色を使わない＝前の細かい形と同じ）
+function a3GlbAccMat(src, p){
+  const T = A3.THREE, day = A3.night === "day", sp = a3Sp(p), fc = !day ? 0xF0F2F5 : sp ? 0xC9A23A : a3FinCol(p), k = fc + "/" + (src.vertexColors ? 1 : 0) + "/" + src.uuid;
+  A3.glbAcc = A3.glbAcc || {}; if(A3.glbAcc[k]) return A3.glbAcc[k];
+  const m = src.clone(); m.color.setHex(fc); if(sp && day){ m.metalness = .55; m.roughness = .36; }
+  return (A3.glbAcc[k] = m);
+}
+// 1機分：型を写して（形と材質は使い回す）、会社の色だけ差し替える。読めていなければ読み始めて null（今の手作りの形のまま。読めたら a3GlbSwap で差し替える）
+function a3GlbMesh(p){
+  if(A3.lite || A3.q === 0) return null;
+  const code = a3GlbCode(p); if(!code) return null;
+  const R = A3_GLB_RAW[code]; if(!R || R.st !== "ok"){ a3GlbLoad(code); return null; }
+  const tpl = a3GlbTpl(code, p); if(!tpl) return null;
+  const g = tpl.clone(); g.userData = { ...tpl.userData };
+  g.traverse(c => { if(c.isMesh && c.userData.acc) c.material = a3GlbAccMat(c.material, p); });
+  return g;
+}
+// 読み終わった機種の機体を、細かい形だけ差し替える（位置・動きの続きはそのまま）
+function a3GlbSwap(code){
+  if(!A3 || !A3.objs) return 0; let n = 0;
+  for(const o of A3.objs.values()){ if(!o.p || a3GlbCode(o.p) !== code) continue;
+    const old = o.g.getObjectByName("hd"); if(old && old.userData.glb) continue;
+    const nw = a3GlbMesh(o.p); if(!nw) continue;
+    nw.visible = old ? old.visible : false;
+    if(old){ o.g.remove(old); const hi = o.g.userData.hi || []; const i = hi.indexOf(old); if(i >= 0) hi[i] = nw; else hi.push(nw); }
+    else (o.g.userData.hi || (o.g.userData.hi = [])).push(nw);
+    o.g.add(nw); o.flaps = null; n++; }
+  A3.glbSwapped = (A3.glbSwapped || 0) + n; A3.dirty = true; return n;
 }
 // 機体の灯り：航空灯（左の赤・右の緑・尾の白）・衝突防止灯（赤い点滅）・白い閃光（2回ずつ）と、着陸の手前の着陸灯（脚と一緒に出す）。夕方と夜だけ
 function a3AcLights(geo, id){
