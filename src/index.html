@@ -1406,7 +1406,8 @@ div.viewsw>button[aria-selected="true"]{background:none;border-color:var(--vw-in
 .sg-res.rj{box-shadow:inset 4px 0 0 #C8102E}.sg-res.ra{box-shadow:inset 4px 0 0 #6EA0FF}.sg-res .sg-3 span{background:rgba(255,255,255,.08)!important}
 /* 特別塗装機の画面 */
 #dSpecial{--s-mute:#555B66}[data-palette="board"] #dSpecial{--s-mute:#A7B0BC}
-#dSpecial .spctop h3.srt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#dSpecial [data-palette="board"] .spctop .plseg.top button[aria-pressed="true"],:root[data-night="on"] .spctop .plseg.top button[aria-pressed="true"]{background:#2A313C;color:#F3F4F6}
+.spctop h3.srt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .spbreg{font:600 12px/1 var(--gothic);color:var(--s-mute)}
 .spbmapw{position:relative;margin:4px 0 12px}
 .spbmap{height:170px;border-radius:18px;overflow:hidden;background:#DCE6F2;box-shadow:0 2px 10px rgba(17,24,39,.08)}
@@ -4693,6 +4694,117 @@ dialog.obreg .lk{color:#1F2937;text-decoration:underline;text-underline-offset:3
 #dShare.sh6 .shinfo b{color:var(--sh-strong);font-weight:800}
 :root[data-night=on] #dShare.sh6{--sh-bg:#0F141B;--sh-card:#1B1F26;--sh-ink:#E5E7EB;--sh-strong:#F3F4F6;--sh-mute:#AEB9C6;--sh-panel:#ECEEF2;--sh-main:transparent;--sh-main-ink:#F3F4F6;--sh-shadow:0 12px 26px -16px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.08)}
 :root[data-night=on] #dShare.sh6 .shpill.main{box-shadow:inset 0 0 0 2px #F3F4F6}
+/* 機体の1週間（#290 案A・checkin/reg-history）：機体の1日の上に「今日｜1週間」。色は .rtlw の --r-* を使う（夜も同じ変数で変わる） */
+.rtlw{--rw-shadow:0 1px 2px rgba(15,27,45,.05),0 8px 22px -14px rgba(15,27,45,.22);--rw-late:#9A3412;--rw-late-wash:rgba(154,52,18,.09);--rw-odd:#F6F7F9}
+[data-palette="board"] .rtlw,:root[data-night="on"] .rtlw{--rw-shadow:0 0 0 1px rgba(255,255,255,.06);--rw-late:#FDBA74;--rw-late-wash:rgba(253,186,116,.12);--rw-odd:rgba(255,255,255,.03)}
+.plseg{display:flex;margin:12px 0 0;padding:4px;border-radius:999px;background:var(--r-wash)}
+.plseg button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;font:800 14px var(--gothic);color:var(--r-mute);cursor:pointer}
+.plseg button[aria-pressed="true"]{background:var(--r-card);color:var(--r-ink);box-shadow:var(--rw-shadow)}
+.plday[hidden],.plwk[hidden]{display:none}
+.rwstrip{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:14px 14px 14px 16px;border:0;border-radius:20px;background:var(--r-card);box-shadow:var(--rw-shadow);text-align:left;font-family:var(--gothic);color:var(--r-ink);cursor:pointer}
+.rwstrip .tx{flex:1;min-width:0}
+.rwstrip .tx b{display:block;font-size:15px;font-weight:800}
+.rwstrip .tx small{display:block;margin-top:2px;font-size:12px;font-weight:700;color:var(--r-mute)}
+.rwstrip .bars{display:flex;gap:4px;margin-top:8px}
+.rwstrip .bars i{flex:1;max-width:30px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:var(--r-ink2);color:var(--r-card);font:800 12px var(--gothic);font-style:normal;font-variant-numeric:tabular-nums}
+.rwstrip .bars i.z{background:var(--r-wash);color:var(--r-mute)}
+.rwstrip .bars i.t{background:var(--r-now);color:#fff}
+.rwstrip .n{white-space:nowrap;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}.rwstrip .n small{font-size:12px;font-weight:700;color:var(--r-mute);margin-left:2px}
+.rwstrip svg{width:20px;height:20px;flex:none;stroke:var(--r-mute);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rwnote{margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--r-card);box-shadow:var(--rw-shadow);font-size:13px;line-height:1.7;color:var(--r-mute)}
+.rwnote b{display:block;margin-bottom:4px;font-size:14px;color:var(--r-ink)}.rwnote strong{color:var(--r-ink)}
+.rwrng{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:16px 2px 0}
+.rwrng b{font-size:15px;font-weight:800;color:var(--r-ink)}.rwrng span{font-size:12px;font-weight:700;color:var(--r-mute);white-space:nowrap}
+.rwsum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.rwsum div{padding:14px 16px;border-radius:20px;background:var(--r-card);box-shadow:var(--rw-shadow)}
+.rwsum small{display:block;font-size:12px;font-weight:700;color:var(--r-mute)}
+.rwsum b{font-size:26px;font-weight:800;line-height:1.25;color:var(--r-ink);font-variant-numeric:tabular-nums}
+.rwsum i{font-style:normal;font-size:12px;font-weight:700;color:var(--r-mute);margin:0 2px}
+.rwmap{position:relative;display:grid;grid-template-columns:52% 1fr;gap:6px;margin-top:12px;padding:12px 12px 66px;border-radius:22px;background:#0E1E36;color:#F5F7FA;box-shadow:0 10px 30px -10px rgba(14,30,54,.45)}
+:root[data-night="on"] .rwmap,[data-palette="board"] .rwmap{background:#0B1626;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.rwmap.big{display:block;padding-bottom:12px}
+.wmap{display:block;width:100%;height:auto}
+.wmap .rwgr path{stroke:rgba(169,183,203,.10);stroke-width:.5;fill:none}
+.wmap .land{fill:#1A2E4C;stroke:#3B5578;stroke-width:.7;stroke-linejoin:round}
+.wmap .lg{fill:none;stroke:#F5F7FA;stroke-width:1.15;stroke-linecap:round;opacity:.22}
+.wmap .lg.age1{opacity:.5}.wmap .lg.age2{opacity:.34}.wmap .lg.age3{opacity:.26}.wmap .lg.age4{opacity:.2}
+.wmap .lg.age0{stroke:#FFD23F;opacity:1;stroke-width:1.6}
+.wmap .lg.est{stroke-dasharray:3 2.6}
+.wmap .apd{fill:#F5F7FA;stroke:#0E1E36;stroke-width:1}
+.wmap .apl{fill:#DCE3EA;font:800 13px var(--gothic);paint-order:stroke;stroke:#0E1E36;stroke-width:3px;stroke-linejoin:round}
+.wmap .apl tspan{fill:#A9B7CB;font-weight:700;font-size:11px}
+:root[data-night="on"] .wmap .lg.age0,[data-palette="board"] .wmap .lg.age0{stroke:#4ADE80}
+:root[data-night="on"] .wmap .land,[data-palette="board"] .wmap .land{fill:#15243A;stroke:#2F4664}
+:root[data-night="on"] .wmap .apd,:root[data-night="on"] .wmap .apl{stroke:#0B1626}
+.wmap[data-sel] .lg{opacity:.1;stroke:#F5F7FA;stroke-width:1.15}
+.wmap[data-sel="0"] .lg.age0,.wmap[data-sel="1"] .lg.d1,.wmap[data-sel="2"] .lg.d2,.wmap[data-sel="3"] .lg.d3,.wmap[data-sel="4"] .lg.d4,.wmap[data-sel="5"] .lg.d5,.wmap[data-sel="6"] .lg.d6{opacity:1;stroke:#FFD23F;stroke-width:1.8}
+:root[data-night="on"] .wmap[data-sel] .lg[style],:root[data-night="on"] .wmap[data-sel="0"] .lg.age0,:root[data-night="on"] .wmap[data-sel="1"] .lg.d1,:root[data-night="on"] .wmap[data-sel="2"] .lg.d2,:root[data-night="on"] .wmap[data-sel="3"] .lg.d3,:root[data-night="on"] .wmap[data-sel="4"] .lg.d4,:root[data-night="on"] .wmap[data-sel="5"] .lg.d5,:root[data-night="on"] .wmap[data-sel="6"] .lg.d6{stroke:#4ADE80}
+.rwms{display:flex;flex-direction:column;gap:8px;padding:4px 2px 0 4px;min-width:0}
+.rwmap.big .rwms{padding:10px 4px 0}
+.rwms .mt{font-size:12px;font-weight:800;color:#A9B7CB;letter-spacing:.04em}
+.rwms ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rwms li{display:flex;align-items:baseline;gap:2px;font-size:13px;font-weight:700;color:#F5F7FA}
+.rwms li span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rwms li b{font-size:17px;color:#fff;font-variant-numeric:tabular-nums}.rwms li small{font-size:12px;color:#A9B7CB;font-weight:600}
+.rwms .mleg{margin:auto 0 0;font-size:12px;line-height:1.9;color:#A9B7CB;font-weight:700}
+.rwms .ln{display:inline-block;width:18px;height:0;margin-right:6px;vertical-align:middle;border-top:2px solid #F5F7FA}
+.rwms .ln.now{border-color:#FFD23F}.rwms .ln.old{opacity:.4}.rwms .ln.dash{border-top-style:dashed;opacity:.7}
+:root[data-night="on"] .rwms .ln.now,[data-palette="board"] .rwms .ln.now{border-color:#4ADE80}
+.rwbig{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.09);color:#fff;font:800 14px var(--gothic);cursor:pointer}
+.rwmap.big .rwbig{position:static;width:100%;margin-top:10px}
+.rwbig svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rwchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rwchips button{min-height:36px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.09);color:#DCE3EA;font:800 12px var(--gothic);cursor:pointer}
+.rwchips button[aria-pressed="true"]{background:#F5F7FA;color:#0E1E36}
+:root[data-night="on"] .rwchips button[aria-pressed="true"]{background:#4ADE80;color:#0B1626}
+.rwmsrc{margin:8px 2px 0;font-size:12px;line-height:1.6;color:#A9B7CB}
+.rwday{margin-top:12px;padding:6px 6px 8px;border-radius:22px;background:var(--r-card);box-shadow:var(--rw-shadow)}
+.rwdh{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:6px 10px;border:0;border-radius:16px;background:transparent;text-align:left;font-family:var(--gothic);color:var(--r-ink);cursor:pointer}
+div.rwdh{cursor:default}
+.rwdd{display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap}
+.rwdd b{font-size:17px;font-weight:800;white-space:nowrap}.rwdd small{font-size:13px;font-weight:700;color:var(--r-mute)}
+.rwtday{display:inline-flex;align-items:center;height:22px;padding:0 8px;flex:none;border-radius:999px;background:var(--r-hero);color:var(--r-on-hero);font-size:12px;font-weight:800}
+.rwdn{flex:1;min-width:0;justify-content:flex-end;display:flex;align-items:baseline;gap:2px;white-space:nowrap;font-size:12px;font-weight:700;color:var(--r-mute)}
+.rwdn b{font-size:17px;color:var(--r-ink);font-variant-numeric:tabular-nums}.rwdn i{font-style:normal}.rwdn .sp{display:inline-block;width:8px}
+.rwdv{width:20px;height:20px;flex:none;fill:none;stroke:var(--r-mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rwdh[aria-expanded="false"] .rwdv{transform:rotate(-90deg)}
+.rwch{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px;padding:0 10px 6px;font-size:13px;font-weight:700;color:var(--r-ink2)}
+.rwch i{font-style:normal;color:var(--r-mute);font-size:12px}
+.rwdnote{margin:0;padding:0 10px 8px;font-size:13px;line-height:1.6;color:var(--r-mute)}
+.rwls{list-style:none;margin:4px 0 0;padding:0}
+.rwls[hidden]{display:none}
+.rwr{display:grid;grid-template-columns:60px 44px minmax(0,1fr) auto;column-gap:8px;align-items:center;min-height:60px;padding:8px 10px;border-radius:14px}
+.rwr+.rwr{margin-top:2px}.rwr:nth-child(odd){background:var(--rw-odd)}
+.rwr .t{display:flex;flex-direction:column;line-height:1.15}
+.rwr .t b{font-size:19px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rwr .t small,.rwr .no small,.rwr .rt small{font-size:12px;font-weight:700;color:var(--r-mute);white-space:nowrap}
+.rwr .t small.late{color:var(--rw-late)}
+.rwr .no{display:flex;flex-direction:column;line-height:1.15}.rwr .no small{color:var(--r-sub);letter-spacing:.04em;font-weight:800}
+.rwr .no b{font-size:16px;font-variant-numeric:tabular-nums}
+.rwr .rt{min-width:0;line-height:1.25}
+.rwr .rt b{display:block;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rwr .rt b i{font-style:normal;margin:0 3px;color:var(--r-mute);font-weight:700}.rwr .rt small{display:block}
+.rwr .st{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:52px;height:28px;padding:0 8px;border-radius:999px;background:var(--r-wash);font-size:12px;font-weight:800;color:var(--r-mute);white-space:nowrap}
+.rwr .st.ok{color:var(--r-ink)}.rwr .st.late{background:var(--rw-late-wash);color:var(--rw-late)}
+.rwr .st.live{background:var(--r-hero);color:var(--r-on-hero)}.rwr .st.live i{width:6px;height:6px;border-radius:50%;background:#86EFAC}
+.rwr .st.est{background:transparent;min-width:0;height:auto;padding:0 2px;border-radius:0;border-bottom:1.5px dotted var(--r-dash);font-weight:700}
+.rwr .st.us{flex-direction:column;gap:0;height:auto;min-width:0;padding:0;background:transparent;line-height:1.2;text-align:right;align-items:flex-end}
+.rwr .st.us small{font-size:11px;font-weight:700}.rwr .st.us b{font-size:13px;color:var(--r-ink)}
+.rwr.e .t b,.rwr.e .no b,.rwr.e .rt b{color:var(--r-sub)}.rwr.e .t b{font-weight:700}
+.rwr.x .rt b{text-decoration:line-through;color:var(--r-mute)}
+.rwmore{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:44px;margin-top:4px;border:0;border-radius:999px;background:transparent;font:700 13px var(--gothic);color:var(--r-mute);cursor:pointer}
+.rwwhy{margin-top:14px}
+.rwwhy summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--r-card);box-shadow:var(--rw-shadow);font-size:13px;font-weight:800;color:var(--r-ink);cursor:pointer;list-style:none}
+.rwwhy summary::-webkit-details-marker{display:none}
+.rwwhy p{margin:10px 2px 0;font-size:13px;line-height:1.7;color:var(--r-mute)}
+.rwsrc{margin:12px 2px 0;font-size:12px;line-height:1.7;color:var(--r-mute)}.rwsrc b{color:var(--r-ink2)}
+.plseg.tab{display:none}#opsPlDay .plseg.tab{display:flex;margin-top:4px}
+.spctop .plseg.top{flex:0 1 210px;margin:0;padding:2px;background:rgba(120,128,140,.14)}
+.spctop:has(.plseg.top){margin-bottom:4px;gap:8px}.spctop:has(.plseg.top) .mp-back{flex:none;white-space:nowrap}.spctop .plseg.top{min-width:0}
+.spctop .plseg.top button{color:var(--s-mute,#6B7280);min-height:40px}
+.spctop .plseg.top button[aria-pressed="true"]{background:var(--s-card,#fff);color:var(--s-ink,#111);box-shadow:0 1px 2px rgba(15,27,45,.08),0 4px 12px -6px rgba(15,27,45,.25)}
+.spctop h3.srt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:420px){.rwday.td .rwdn .lb{display:none}}
 </style>
 </head>
 <body>
@@ -14523,7 +14635,8 @@ function opsPlHead(reg, hist, pred){
   const nm = LIVERY_NAMES[reg];
   return `<div class="opsplhd"><span><b>${esc(nm || reg)}</b><small>${esc([nm ? reg : "", type, predDay(Date.now())].filter(Boolean).join("・"))}</small></span>${live ? `<span class="opspfly"><i></i>飛行中</span>` : ""}</div>`;
 }
-async function opsPlOpen(reg){
+async function opsPlOpen(reg, seg){
+  if(seg !== undefined) PL_SEG = seg === "week" ? "week" : "day"; else PL_SEG = "day";
   if(OH_ON() && reg && !OPS_PAGE){ OPS_PAGE = "plane"; cxPush("ops"); const q = $("opsPlForm"); OH_FROM = { id:"plane", rect: q ? q.getBoundingClientRect() : null, y: window.scrollY }; }   // 運用の一覧の検索窓から：機体の1日を専用ページに
   opsSideSet("plane"); track("ops", "plane");
   if(!reg){ OPS_PL_REG = null; VIEW_RENDER.ops(); const q = $("opsPlQ"); if(q) q.focus(); return; }
@@ -14531,10 +14644,12 @@ async function opsPlOpen(reg){
   OPS_PL_REG = reg; opsRecentAdd(reg); $("opsPlMsg").textContent = "";
   const box = $("opsPlDay"); box.innerHTML = opsPlHead(reg, null, null) + planeHTML(reg, null, null);
   VIEW_RENDER.ops(); window.scrollTo(0, 0);
+  rwStart(reg);
   const [h, p] = await Promise.all([rpcPost("reg_history", { p_reg:reg, p_days:1 }), loadPrediction(reg)]);
   if(OPS_PL_REG !== reg) return;
-  box.innerHTML = opsPlHead(reg, Array.isArray(h) ? h : [], p) + planeHTML(reg, Array.isArray(h) ? h : [], p);
-  drawPlaneMap(Array.isArray(h) ? h : [], p);
+  PL_LAST = { reg, h:Array.isArray(h) ? h : [], p };
+  box.innerHTML = opsPlHead(reg, PL_LAST.h, p) + planeHTML(reg, PL_LAST.h, p);
+  if(PL_SEG !== "week") drawPlaneMap(PL_LAST.h, p);
 }
 document.addEventListener("click", e => {
   let b;
@@ -15545,7 +15660,7 @@ function renderLivBook(){
     <div class="lvgrid">${pick.map(x => { const has = x.flown.length || x.seen.length;
       const how = x.flown.length ? `乗った・${md(x.flown[x.flown.length - 1].t)} ${esc(x.flown[x.flown.length - 1].no || "")}` : x.seen.length ? `見た・${md(x.seen[x.seen.length - 1].t)} ${esc(placeShort(x.seen[x.seen.length - 1].iata))}` : "まだ";
       return `<button class="lvcard ${has ? "got" : "no"}" data-plane="${esc(x.reg)}" type="button"><b>${esc(x.reg)}</b><span class="nm">★ ${esc(x.name)}</span><small>${esc(x.air)}・${how}</small></button>`; }).join("") || `<p class="hint">まだありません。</p>`}</div>
-    <p class="hint" style="margin-top:12px;font-size:11px">「乗った」は便名を入れたフライトの、毎日の記録の登録記号から。「見た」は、チェックインした空港にその前後45分で着いた・出た機体（機体の位置の記録・${ADSB_A}・ODbL から。10月22日から）。登録記号と塗装は推定で、塗装の期間や機体の入れ替えで違うことがあります。押すと、その機体の1日を見られます。</p>`;
+    <p class="hint" style="margin-top:12px;font-size:11px">「乗った」は便名を入れたフライトの、毎日の記録の登録記号から。「見た」は、チェックインした空港にその前後45分で着いた・出た機体（機体の位置の記録・${ADSB_A}・ODbL から。10月22日から）。登録記号と塗装は推定で、塗装の期間や機体の入れ替えで違うことがあります。押すと、その機体の1日と1週間を見られます。</p>`;
   if(!LIV_SEEN && user) loadLivSeen().then(() => { if(BOOK_SEG === "liv") renderLivBook(); });
   if(!FACTS.size && S.flights.some(f => f.no)) loadFacts().then(() => { if(BOOK_SEG === "liv" && FACTS.size) renderLivBook(); });
 }
@@ -15553,16 +15668,19 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-livt
 
 // ---- 機体の1日：登録記号で、今日飛んだ便・いまどこ・この先の便（予想） ----
 let PL_MAP = null;
-async function openPlane(reg){
+async function openPlane(reg, seg){
   reg = String(reg || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
-  if(opsPlaneInTab()) return opsPlOpen(reg);   // 11/16：運用タブを見ているときは、シートでなくタブの「機体」の側に出す（A3）
+  PL_SEG = seg === "week" ? "week" : "day";   // 機体の1週間（#290）：入口から「1週間」で開くこともできる（openRegWeek）
+  if(opsPlaneInTab()) return opsPlOpen(reg, PL_SEG);   // 11/16：運用タブを見ているときは、シートでなくタブの「機体」の側に出す（A3）
   opsRecentAdd(reg); if(OPS_PL_REG){ OPS_PL_REG = null; $("opsPlDay").innerHTML = ""; if(opsOn()) applyOpsView(); }   // 同じ id（plMap）を2つ作らない
   track("ops", "plane");
   $("dPlaneBody").innerHTML = planeHTML(reg, null, null); if(!$("dPlane").open) $("dPlane").showModal();
   if(!reg) return;
+  rwStart(reg);
   const [h, p] = await Promise.all([rpcPost("reg_history", { p_reg:reg, p_days:1 }), loadPrediction(reg)]);
-  $("dPlaneBody").innerHTML = planeHTML(reg, Array.isArray(h) ? h : [], p);
-  drawPlaneMap(Array.isArray(h) ? h : [], p);
+  PL_LAST = { reg, h:Array.isArray(h) ? h : [], p };
+  $("dPlaneBody").innerHTML = planeHTML(reg, PL_LAST.h, p);
+  if(PL_SEG !== "week") drawPlaneMap(PL_LAST.h, p);
 }
 function planeHTML(reg, hist, pred){
   const today = jstDay(Date.now()), legs = (hist || []).filter(x => x.day === today).sort((a, b) => Date.parse(a.first) - Date.parse(b.first));
@@ -15580,16 +15698,19 @@ function planeHTML(reg, hist, pred){
   const pm = m.none ? m : { ...m, skip:lv ? null : m.skip };
   const tl = cur || fold ? `<ul class="rtl">${fold}${cur ? predCurRow(cur, false) : ""}${m.none ? "" : PRED_EDGE + predRows(pm, false)}</ul>` : "";
   const hasMap = legs.length || (!m.none && m.steps.length);
-  return `<div class="spctop"><button class="mp-back" data-close type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>戻る</button><h3>機体の1日</h3><span class="sp" aria-hidden="true"></span></div>
+  return `<div class="spctop"><button class="mp-back" data-close type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>戻る</button>${rwOk(reg) && hist !== null ? `<h3 class="srt">${PL_SEG === "week" ? "機体の1週間" : "機体の1日"}</h3>${plSegHTML("top")}` : `<h3>機体の1日</h3>`}<span class="sp" aria-hidden="true"></span></div>
     <form class="plsearch" data-plform><input id="plReg" value="${esc(reg)}" placeholder="JA01XJ" aria-label="登録記号" autocomplete="off" maxlength="10"><button class="btn1" type="submit">探す</button></form>
     ${!reg ? `<p class="hint">機体の登録記号（例：JA01XJ）を入れると、今日飛んだ便と、この先の便（予想）を出します。</p>` : hist === null ? `<p class="hint">読み込んでいます…</p>` :
     `<div class="rtlw"><div class="spcard"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><span><b style="font-size:22px">${esc(reg)}</b><small style="display:block;font-size:13px">${[type, nm && "★" + nm].filter(Boolean).map(esc).join("・") || "　"}</small></span>${live ? `<em class="pill" style="font-style:normal;background:var(--r-now-wash);color:var(--r-now);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800">飛行中</em>` : ""}</div></div>
+      ${rwOk(reg) ? `${plSegHTML("tab")}
+      <div class="plwk" id="plWk" ${PL_SEG === "week" ? "" : "hidden"}>${rwHTML(reg, live)}</div>` : ""}
+      <div class="plday" ${rwOk(reg) && PL_SEG === "week" ? "hidden" : ""}>${rwOk(reg) ? `<div id="plWkStrip">${rwStripHTML(reg)}</div>` : ""}
       <div class="rsec"><b>今日</b><span>${predDay(Date.now())}</span></div>
       ${tl || `<p class="hint">今日この機体が飛んだ記録は、まだありません（日本の上空を飛んだ航空会社の便だけ記録しています）。</p>`}
       ${m.none ? "" : predBasis(m)}${m.none && tl ? predWarn({ steps:[] }) : predWarn(m)}
       <div class="rbtns"><button type="button" class="rbtn" data-rot-conf>確からしさとは</button>${/^JA[0-9A-Z]{3,5}$/.test(reg) && SERVER ? `<button class="rbtn line" data-plpush="${esc(reg)}" type="button">近づいたら知らせる</button>` : ""}</div>
       ${hasMap ? `<div class="rmap"><b>今日の地図</b><div class="plmap" id="plMap" role="img" aria-label="今日飛んだ道すじと予想の地図"></div><div class="rlegend"><span><i></i>飛んだ</span><span><i class="p"></i>予想</span></div></div>` : ""}
-      <p class="rnote">飛んだ便は機体の位置の記録（adsb.lol）から。出発・到着の空港は毎晩の航跡から入るので、今日の便は空いていることがあります。${PRED_NOTE}${pred && pred.method ? "特別塗装機は、航空会社の運航情報にある予定の便も使っています。" : ""}<b>予想です。保証しません。</b></p>${predOdpt(m)}</div>`}`;
+      <p class="rnote">飛んだ便は機体の位置の記録（adsb.lol）から。出発・到着の空港は毎晩の航跡から入るので、今日の便は空いていることがあります。${PRED_NOTE}${pred && pred.method ? "特別塗装機は、航空会社の運航情報にある予定の便も使っています。" : ""}<b>予想です。保証しません。</b></p>${predOdpt(m)}</div></div>`}`;
 }
 async function drawPlaneMap(hist, pred){
   const el = $("plMap"); if(!el) return;
@@ -15606,6 +15727,180 @@ async function drawPlaneMap(hist, pred){
   for(const c of new Set([...hist.filter(x => x.day === today).flatMap(l => [l.dep, l.arr]), ...steps.flatMap(n => [n.dep, n.arr])].filter(Boolean))){ const x = P(c); if(x) L.circleMarker(x, { radius:4, color:"#111827", fillOpacity:1 }).bindTooltip(placeShort(c), { permanent:true, direction:"right", className:"pltip" }).addTo(g); }
   if(pts.length) PL_MAP.fitBounds(L.latLngBounds(pts), { padding:[24, 24], maxZoom:8 }); else PL_MAP.setView([36, 137], 5);
 }
+// ---- 機体の1週間（#290 案A・11/30 本人 OK・checkin/reg-history）----
+//   機体の1日の上に「今日｜1週間」。データはデータ担当の reg_week（移行214）：{ reg, from, to, odpt, summary, legs[] }（日付の新しい順）
+//   入口：いまの空港の「機体」（タブの中の機体の1日）・特別塗装機の図鑑（押すと機体の1日）・撮る人の機体のくわしく（openRegWeek(reg) を呼ぶ）
+//   行：kind odpt＝定刻（下に実際）と遅れのピル／nomatch＝見えた時刻「ごろ」と推定／no_odpt＝定刻と遅れなし・「いつもより ○分」
+//   地図は空港と空港を結んだ線（実際の経路ではない）。今日は黄（夜は緑）、前の日ほど薄く、推定は点線
+let PL_SEG = "day", PL_LAST = null;
+const RW = new Map();            // 登録記号 → { at, d }（3分以内は読み直さない）
+const RW_BUSY = new Map();       // 読んでいる途中の Promise
+const RW_DAYS = 7, RW_TTL = 180_000;
+const rwOk = reg => !!SERVER && /^[A-Z0-9-]{3,10}$/.test(reg || "");
+// 「今日｜1週間」のピル：シートでは上の見出しの所（top・開いたときに予想の1便目が画面に入るよう高さを足さない）、タブの中では本文の頭（tab）
+const plSegHTML = at => `<div class="plseg ${at}" role="group" aria-label="今日か1週間か"><button type="button" data-plseg="day" aria-pressed="${PL_SEG !== "week"}">今日</button><button type="button" data-plseg="week" aria-pressed="${PL_SEG === "week"}">1週間</button></div>`;
+function openRegWeek(reg){ return openPlane(reg, "week"); }
+async function rwLoad(reg){
+  const c = RW.get(reg); if(c && Date.now() - c.at < RW_TTL) return c.d;
+  if(RW_BUSY.has(reg)) return RW_BUSY.get(reg);
+  const pr = rpcPost("reg_week", { p_reg:reg, p_days:RW_DAYS }).then(d => {
+    RW_BUSY.delete(reg); const ok = d && typeof d === "object" && !Array.isArray(d) && !d.error && Array.isArray(d.legs);
+    RW.set(reg, { at:Date.now(), d:ok ? d : { err:true } }); return RW.get(reg).d; });
+  RW_BUSY.set(reg, pr); return pr;
+}
+// 開いたときに読み始め、届いたら「1週間」と今日の上の帯を描き直す（機体の1日の地図は描き直さない）
+function rwStart(reg){
+  if(!rwOk(reg)) return;
+  rwLoad(reg).then(() => {
+    const w = $("plWk"), s = $("plWkStrip"), cur = PL_LAST ? PL_LAST.reg : (OPS_PL_REG || ($("plReg") || {}).value);
+    if(cur && String(cur).toUpperCase() !== reg) return;
+    if(w) w.innerHTML = rwHTML(reg, rwLive(reg));
+    if(s) s.innerHTML = rwStripHTML(reg);
+  });
+}
+function rwLive(reg){
+  if(!PL_LAST || PL_LAST.reg !== reg) return false;
+  const today = jstDay(Date.now()), legs = PL_LAST.h.filter(x => x.day === today).sort((a, b) => Date.parse(a.first) - Date.parse(b.first));
+  return !!legs.length && Date.now() - Date.parse(legs[legs.length - 1].last) < 6 * 60_000;
+}
+const rwData = reg => { const c = RW.get(reg); return c ? c.d : null; };
+// その期間の日（新しい順）と、日ごとの区間（時刻の順）
+function rwDays(d){
+  const to = d.to || jstToday(), from = d.from || addDay(to, -(RW_DAYS - 1)), out = [];
+  for(let k = to, i = 0; k >= from && i < 31; k = addDay(k, -1), i++) out.push({ key:k, age:i, legs:d.legs.filter(l => l.day === k) });
+  return out;
+}
+const rwT = l => Date.parse(l.atd || l.std || "") || 0;
+const rwHM = v => { const t = Date.parse(v || ""); return t ? spHM(t) : "—"; };
+const rwDur = m => { m = Math.max(0, Math.round(Number(m) || 0)); return `<b>${Math.floor(m / 60)}</b><i>時間</i><b>${String(m % 60).padStart(2, "0")}</b><i>分</i>`; };
+const rwMD = k => { const d = new Date(k + "T00:00:00Z"); return { md:`${d.getUTCMonth() + 1}月${d.getUTCDate()}日`, wd:"日月火水木金土"[d.getUTCDay()], m:d.getUTCMonth() + 1, dd:d.getUTCDate() }; };
+const rwAirMin = legs => legs.filter(l => !l.cancelled).reduce((a, l) => { const x = Date.parse(l.atd || ""), y = Date.parse(l.ata || ""); return a + (x && y && y > x && y - x < 20 * 3600_000 ? Math.round((y - x) / 60_000) : 0); }, 0);
+const rwFl = l => { const f = String(l.flight || csFlight(l.callsign || "") || l.callsign || ""), m = f.match(/^([A-Z0-9]{2})(\d{1,4}[A-Z]?)$/); return m ? [m[1], m[2]] : ["", f]; };
+const RW_CHEV = `<svg class="rwdv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+function rwRow(l, live){
+  const [al, no] = rwFl(l), arr = l.diverted_to || l.arr;
+  const rt = `<b>${esc(placeShort(l.dep || "？"))}<i>→</i>${esc(placeShort(arr || "？"))}</b>`;
+  if(l.kind === "odpt"){
+    const dd = Number(l.dep_delay), ad = l.arr_delay == null ? null : Number(l.arr_delay);
+    const act = l.atd ? `<small class="${dd >= 15 ? "late" : ""}">実際 ${rwHM(l.atd)}${l.atd_src === "adsb" ? "ごろ" : ""}</small>` : `<small>　</small>`;
+    const st = l.cancelled ? `<span class="st">欠航</span>` : live ? `<span class="st live"><i></i>飛行中</span>` : l.diverted_to ? `<span class="st late">ダイバート</span>`
+      : ad == null ? (l.ata ? "" : "") : ad <= 0 ? `<span class="st ok">定刻</span>` : `<span class="st ${ad >= 15 ? "late" : ""}">+${ad}分</span>`;
+    const at = l.cancelled ? "" : live ? `着 ${rwHM(l.sta || l.ata)} の見込み` : `着 ${rwHM(l.ata || l.sta)}${l.ata && l.ata_src === "adsb" ? "ごろ" : ""}`;
+    return `<li class="rwr${l.cancelled ? " x" : ""}"><span class="t"><b>${rwHM(l.std || l.atd)}</b>${l.cancelled ? `<small>　</small>` : act}</span><span class="no"><small>${esc(al)}</small><b>${esc(no)}</b></span><span class="rt">${rt}<small>${at}</small></span><span class="c">${st}</span></li>`;
+  }
+  const t = `<span class="t"><b>${rwHM(l.atd)}</b><small>ごろ 離陸</small></span>`, nm = `<span class="no"><small>${esc(al)}</small><b>${esc(no)}</b></span>`;
+  if(l.kind === "no_odpt"){
+    const u = l.usual_late == null ? null : Number(l.usual_late);
+    const st = live ? `<span class="st live"><i></i>飛行中</span>` : u == null ? `<span class="st est">推定</span>` : u === 0 ? `<span class="st us"><small>いつもの</small><b>時刻</b></span>` : `<span class="st us"><small>いつもより</small><b>${u > 0 ? "+" : "−"}${Math.abs(u)}分</b></span>`;
+    return `<li class="rwr e">${t}${nm}<span class="rt">${rt}<small>着 ${rwHM(l.ata)}ごろ・推定</small></span><span class="c">${st}</span></li>`;
+  }
+  return `<li class="rwr e">${t}${nm}<span class="rt">${rt}<small>着 ${rwHM(l.ata)}ごろ</small></span><span class="c">${live ? `<span class="st live"><i></i>飛行中</span>` : `<span class="st est">推定</span>`}</span></li>`;
+}
+function rwChain(legs){
+  const L = legs.filter(l => !l.cancelled); if(!L.length) return "";
+  const codes = [L[0].dep, ...L.map(l => l.diverted_to || l.arr)];
+  return `<div class="rwch">${codes.map(c => `<b>${esc(placeShort(c || "？"))}</b>`).join("<i>→</i>")}</div>`;
+}
+function rwDayCard(day, allEst, live){
+  const { md, wd } = rwMD(day.key), legs = day.legs.slice().sort((a, b) => rwT(a) - rwT(b)), n = legs.filter(l => !l.cancelled).length;
+  const tag = day.age === 0 ? `<span class="rwtday">今日</span>` : "";
+  if(!legs.length) return `<section class="rwday" data-rwday="${day.key}"><div class="rwdh"><span class="rwdd"><b>${md}</b><small>${wd}</small>${tag}</span><span class="rwdn">${allEst ? "見えた記録なし" : "飛んだ記録なし"}</span></div>`
+    + `<p class="rwdnote">${allEst ? "飛ばなかったのか、受信できる所を飛ばなかったのかは分かりません。" : "この日に飛んだ記録はありません。整備や予備の日かもしれませんが、そらメモでは推しはかりません。"}</p></section>`;
+  const open = day.age <= 2, liveIdx = live && day.age === 0 ? legs.length - 1 : -1;
+  return `<section class="rwday${day.age === 0 ? " td" : ""}" data-rwday="${day.key}"><button type="button" class="rwdh" data-rwfold aria-expanded="${open}"><span class="rwdd"><b>${md}</b><small>${wd}</small>${tag}</span>`
+    + `<span class="rwdn"><b>${n}</b>便<span class="sp"></span><span class="lb">飛んだ時間 </span>${rwDur(rwAirMin(legs))}</span>${RW_CHEV}</button>${rwChain(legs)}`
+    + `<ul class="rwls" ${open ? "" : "hidden"}>${legs.map((l, i) => rwRow(l, i === liveIdx)).join("")}</ul>`
+    + (day.age === 0 ? `<button type="button" class="rwmore" data-plseg="day">この先の便（予想）は「今日」で ›</button>` : "") + `</section>`;
+}
+// 紺の地図：src の proj（日本の輪郭 JP_OUTLINE と同じ座標）で描く。同じ区間は少しずつずらして重ね、航路の跡のように
+function rwMapSVG(days, allEst, big){
+  const P = c => { const a = aptPos(c); if(!a) return null; const [x, y] = proj({ lat:a.lat, lon:a.lon }); return x > -20 && x < 420 && y > -20 && y < 440 ? [x, y] : null; };
+  const cnt = {}, seen = {}, paths = [], pts = [];
+  for(const day of days) for(const l of day.legs){ if(l.cancelled) continue;
+    const a = l.dep, b = l.diverted_to || l.arr, p1 = P(a), p2 = P(b); if(!p1 || !p2 || a === b) continue;
+    for(const c of [a, b]) cnt[c] = (cnt[c] || 0) + 1;
+    const k = [a, b].sort().join("-"), i = seen[k] || 0; seen[k] = i + 1;
+    const [x1, y1] = p1, [x2, y2] = p2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, off = (6 + i * 2.2) * ([a, b].sort()[0] === a ? 1 : -1);
+    const cx = (x1 + x2) / 2 - dy / L * off, cy = (y1 + y2) / 2 + dx / L * off;
+    paths.push(`<path class="lg age${Math.min(day.age, 4)} d${day.age}${allEst || l.est ? " est" : ""}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`);
+    pts.push(p1, p2); }
+  if(!pts.length) return "";
+  let x0 = Math.min(...pts.map(p => p[0])) - 40, x1 = Math.max(...pts.map(p => p[0])) + 40, y0 = Math.min(...pts.map(p => p[1])) - 30, y1 = Math.max(...pts.map(p => p[1])) + 30;
+  const want = big ? 1.0 : 1.35; let w = Math.max(x1 - x0, 150), h = Math.max(y1 - y0, 150);
+  if(h / w < want) h = w * want; else w = h / want;
+  const cx0 = (x0 + x1) / 2, cy0 = (y0 + y1) / 2; x0 = cx0 - w / 2; y0 = cy0 - h / 2;
+  const fs = Math.max(9, Math.min(16, w / 18));
+  const grid = [];
+  for(let lat = 24; lat <= 46; lat += 2){ const [, y] = proj({ lat, lon:130 }); grid.push(`<path d="M-100 ${y.toFixed(1)}H500"/>`); }
+  for(let lon = 122; lon <= 148; lon += 2){ const [x] = proj({ lat:36, lon }); grid.push(`<path d="M${x.toFixed(1)} -100V520"/>`); }
+  const ap = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(c => { const [x, y] = P(c), left = x - x0 > w * .6;
+    return `<circle class="apd" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(w / 90).toFixed(1)}"/><text class="apl" style="font-size:${fs.toFixed(1)}px" x="${(x + (left ? -1 : 1) * w / 40).toFixed(1)}" y="${(y + fs * .35).toFixed(1)}" text-anchor="${left ? "end" : "start"}">${esc(placeShort(c))}${big ? `<tspan style="font-size:${(fs * .85).toFixed(1)}px"> ${cnt[c]}</tspan>` : ""}</text>`; }).join("");
+  return `<svg class="wmap${big ? " big" : ""}" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" role="img" aria-label="1週間に飛んだ道すじの地図（空港と空港を結んだ線）"><g class="rwgr">${grid.join("")}</g><path class="land" d="${JP_OUTLINE}"/><g>${paths.join("")}</g>${ap}</svg>`;
+}
+function rwTop(days){
+  const all = {}, cnt = {};
+  for(const day of days) for(const l of day.legs){ if(l.cancelled) continue; const b = l.diverted_to || l.arr; if(!l.dep || !b) continue; all[l.dep] = (all[l.dep] || 0) + 1; all[b] = (all[b] || 0) + 1; }
+  for(const day of days) for(const l of day.legs){ if(l.cancelled) continue; const b = l.diverted_to || l.arr; if(!l.dep || !b) continue;
+    const k = [l.dep, b].sort((x, y) => (all[y] || 0) - (all[x] || 0) || x.localeCompare(y)).map(placeShort).join("–"); cnt[k] = (cnt[k] || 0) + 1; }
+  return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4);
+}
+let RW_BIG = false, RW_SEL = null;
+function rwMapHTML(days, allEst){
+  const svg = rwMapSVG(days, allEst, RW_BIG); if(!svg) return "";
+  const top = rwTop(days).map(([k, v]) => `<li><span>${esc(k)}</span><b>${v}</b><small>回</small></li>`).join("");
+  const leg = `<p class="mleg"><i class="ln now"></i>今日<br>${allEst ? "" : `<i class="ln old"></i>前の日ほど薄く<br>`}<i class="ln dash"></i>推定</p>`;
+  const chips = RW_BIG ? `<div class="rwchips" role="group" aria-label="日を選ぶ"><button type="button" data-rwsel="" aria-pressed="${RW_SEL == null}">すべて</button>${days.filter(d => d.legs.length).map(d => { const { m, dd } = rwMD(d.key); return `<button type="button" data-rwsel="${d.age}" aria-pressed="${RW_SEL === d.age}">${d.age === 0 ? "今日" : `${m}/${dd}`}</button>`; }).join("")}</div>` : "";
+  return `<section class="rwmap${RW_BIG ? " big" : ""}"><div class="mw">${RW_SEL != null && RW_BIG ? svg.replace('<svg class="wmap', `<svg data-sel="${RW_SEL}" class="wmap`) : svg}${chips}</div><div class="rwms"><b class="mt">よく飛んだ区間</b><ul>${top}</ul>${leg}</div>`
+    + `${RW_BIG ? `<p class="rwmsrc">線は空港と空港を結んだもので、実際に飛んだ経路ではありません。</p>` : ""}<button type="button" class="rwbig" data-rwbig aria-expanded="${RW_BIG}"><svg viewBox="0 0 24 24" aria-hidden="true">${RW_BIG ? `<path d="M9 4v5H4M15 20v-5h5M4 4l5 5M20 20l-5-5"/>` : `<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>`}</svg>${RW_BIG ? "地図を小さく" : "地図を大きく"}</button></section>`;
+}
+function rwHTML(reg, live){
+  const d = rwData(reg);
+  if(!d) return `<p class="hint" style="margin-top:14px">1週間の記録を読み込んでいます…</p>`;
+  if(d.err) return `<p class="hint" style="margin-top:14px">1週間の記録を読み込めませんでした。少しあとで開き直してください。</p>`;
+  const days = rwDays(d), legs = d.legs.filter(l => !l.cancelled), s = d.summary || {};
+  const allEst = !d.odpt && legs.length > 0 && legs.every(l => l.kind === "no_odpt");
+  const a = rwMD(days[days.length - 1].key), b = rwMD(days[0].key), recDays = days.filter(x => x.legs.length).length;
+  const rng = `${a.md}（${a.wd}）〜${a.m === b.m ? `${b.dd}日` : b.md}（${b.wd}）`;
+  const note = allEst ? `<div class="rwnote"><b>この機体は、すべて推定です</b>時刻表と運航情報（ODPT）にない会社の機体なので、全機の位置の記録だけで1週間を組み立てています。<strong>定刻と遅れは出せません。</strong>代わりに、ふだん同じ便が飛び立つ時刻（いつもの時刻）との差を出します。</div>` : "";
+  if(!legs.length) return note + `<div class="rwrng"><b>${rng}</b><span>${days.length}日間</span></div><p class="hint" style="margin-top:10px">この${days.length}日間に、この機体が飛んだ記録はありません（日本の上空を飛んだ航空会社の便だけ記録しています）。</p>` + rwSrc(allEst);
+  const tiles = allEst
+    ? [["便の数", `<b>${s.legs ?? legs.length}</b><i>便</i>`], ["飛んだ時間", rwDur(s.air_min)]]
+    : [["便の数", `<b>${s.legs ?? legs.length}</b><i>便</i>`], ["飛んだ時間", rwDur(s.air_min)], ["15分以上の遅れ", `<b>${s.late15 ?? 0}</b><i>便</i>`], ["推定の便", `<b>${s.est ?? 0}</b><i>便</i>`]];
+  return note + `<div class="rwrng"><b>${rng}</b><span>${allEst ? `記録は${recDays}日分` : `${days.length}日間`}</span></div>`
+    + `<div class="rwsum">${tiles.map(([k, v]) => `<div><small>${k}</small>${v}</div>`).join("")}</div>`
+    + rwMapHTML(days, allEst) + days.map(x => rwDayCard(x, allEst, live)).join("")
+    + `<details class="rwwhy"><summary>ⓘ「推定」とは</summary><p>時刻表の便に結びつかなかった便や、時刻表と運航情報（ODPT）にない会社の便は「推定」です。時刻は機体の位置の記録で離陸・着陸を見た時刻（ごろ）で、定刻と遅れは出しません。受信できない所を飛んだ便は抜けます。整備や予備の日などは推しはかりません。</p></details>`
+    + rwSrc(allEst);
+}
+const rwSrc = allEst => `<p class="rwsrc">${allEst ? "" : `便名・定刻・実際の時刻は時刻表と運航情報（ODPT）から。${ODPT_CREDIT}<br>`}どの機体が飛んだかと「推定」の便は、全機の位置の記録（${ADSB_A}・ODbL）から。出発・到着の空港は離陸・着陸の位置から推しはかっています。<b>保証しません。</b></p>`;
+// 今日の上の小さな帯：この機体の1週間（日ごとの便の数）。押すと「1週間」
+function rwStripHTML(reg){
+  const d = rwData(reg); if(!d || d.err) return "";
+  const days = rwDays(d).slice().reverse(), n = d.legs.filter(l => !l.cancelled).length; if(!n) return "";
+  const a = rwMD(days[0].key), b = rwMD(days[days.length - 1].key), est = (d.summary || {}).est || 0;
+  return `<button type="button" class="rwstrip" data-plseg="week"><span class="tx"><b>この機体の1週間</b><small>${a.md}〜${a.m === b.m ? `${b.dd}日` : b.md}${est ? `・推定 ${est}便を含む` : ""}</small>`
+    + `<span class="bars" aria-hidden="true">${days.map(x => { const k = x.legs.filter(l => !l.cancelled).length; return `<i class="${x.age === 0 ? "t" : k ? "" : "z"}">${k}</i>`; }).join("")}</span></span>`
+    + `<span class="n">${(d.summary || {}).legs ?? n}<small>便</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+}
+document.addEventListener("click", e => {
+  let b;
+  // 撮る人の機体のくわしくなど、ほかの画面からの入口：<button data-rwopen="JA01XJ">この機体の1週間</button>
+  if((b = e.target.closest("[data-rwopen]"))){ track("plane_week", "open"); openRegWeek(b.dataset.rwopen); return; }
+  if((b = e.target.closest("[data-plseg]"))){
+    const v = b.dataset.plseg === "week" ? "week" : "day", w = $("plWk"), dy = document.querySelector(".plday"); if(!w || !dy) return;
+    const was = PL_SEG; PL_SEG = v; track("plane_seg", v);
+    document.querySelectorAll(".plseg [data-plseg]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.plseg === v)));
+    w.hidden = v !== "week"; dy.hidden = v === "week";
+    const h3 = document.querySelector("#dPlaneBody .spctop h3.srt"); if(h3) h3.textContent = v === "week" ? "機体の1週間" : "機体の1日";
+    if(v === "week"){ const reg = PL_LAST && PL_LAST.reg; if(reg && !rwData(reg)) rwStart(reg); }
+    else if(was === "week" && PL_LAST) drawPlaneMap(PL_LAST.h, PL_LAST.p);
+    const seg = document.querySelector(".plseg"); if(seg && b.closest(".plwk, .plday") && seg.getBoundingClientRect().top < 0) seg.scrollIntoView({ block:"start" });
+    return; }
+  if((b = e.target.closest("[data-rwfold]"))){ const ul = b.closest(".rwday").querySelector(".rwls"); const o = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(o)); if(ul) ul.hidden = !o; return; }
+  if((b = e.target.closest("[data-rwbig]"))){ RW_BIG = !RW_BIG; RW_SEL = null; const reg = PL_LAST && PL_LAST.reg, w = $("plWk"); if(reg && w){ w.innerHTML = rwHTML(reg, rwLive(reg)); const m = w.querySelector(".rwmap"); if(m && RW_BIG) m.scrollIntoView({ block:"nearest" }); } return; }
+  if((b = e.target.closest("[data-rwsel]"))){ RW_SEL = b.dataset.rwsel === "" ? null : Number(b.dataset.rwsel); const sv = document.querySelector("#plWk .wmap"); if(sv){ if(RW_SEL == null) sv.removeAttribute("data-sel"); else sv.setAttribute("data-sel", String(RW_SEL)); }
+    document.querySelectorAll("#plWk [data-rwsel]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return; }
+});
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-plane]"); if(b){ openPlane(b.dataset.plane); return; }
   const n = e.target.closest("[data-plpush]"); if(n){ const reg = n.dataset.plpush; openSpPush(); SP_DRAFT.regs = [...new Set([...SP_DRAFT.regs, reg])].slice(0, 10); if(!SP_DRAFT.kinds.includes("reg")) SP_DRAFT.kinds.push("reg"); $("dSpotPushBody").innerHTML = spSetHTML(); }
