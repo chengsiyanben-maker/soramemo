@@ -1,6 +1,15 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- **12/1 定時の回（PM の積み・本人の指示：羽田の3D の飛行機を本人がくれた機体の3D に）**：checkin/a3-planes-glb・下書き **PR #312**（818c1fa0・報告 docs/pm/report-a3-planes-glb.md・写真 docs/pm/shots-a3-planes-glb/ 390・375×667 の昼と夜）。main（d82ccadc）＋ assets/planes-3d（#310）を取り込んだので **#310 と一緒に入れる**。見張りを付けた。**出す前に PM が本人に写真を見せる**
+  - 出た機種の glb（web/3d/planes/lo）だけを読む・同じ機種は1回・読み終わるまでと A340・CRJ などは手作りの形。近い機種へ当てはめ（B773→B77W・A320→A20N・E75L→E170 など）、機種が分からない細い胴のジェットは B738
+  - 尾翼と線（材質の色 0.84,0.16,0.24）を A3_FIN の会社の色に。特別塗装機は昼だけ金・夜は 0xF0F2F5。脚は材質の色（車輪 0.13,0.13,0.14・柱 0.56,0.59,0.63）で見分けて gearHD に入れ、空ではしまう
+  - GLTFLoader は使わない（「three」の名前で読むので three.js が2つになる）。glb を読む小さな仕組み A3GLB（/*@A3_GLB@*/）＋ meshopt_decoder（three@0.160.0 の examples/jsm/libs）。詰めた座標は小数に戻してから置き方を焼き込む（整数のままだと箱になる）
+  - tools/build.mjs の CSP の script-src に 'wasm-unsafe-eval' を足した（圧縮を解く部品が WebAssembly）。テストは bypass_csp なので t218 は CSP を外さずに開いて確かめる（wait_for_function は eval で動くので evaluate で待つ）
+  - 変えた関数：a3HdMesh（先頭1行）。足した：A3GLB・A3_GLB_DIR・A3_MESHOPT・A3_GLB_RAW・A3_MESHOPT_P・a3GlbCode・a3GlbLoad・a3GlbTpl・a3GlbAccMat・a3GlbMesh・a3GlbSwap。A3_SIZE は注だけ
+  - テスト：t218・tests/kin/a3glb.test.mjs を足した。a3kin・t211・t142・t159〜t166・t168・t181・t190・t128・t24 も成功（前のテストが撮り直した写真は戻した）
+  - 重さ（14機・質3）：機体の三角形 約14.3万（手作り 約15.4万）・描く物 101（手作り 81）・swiftshader で差なし。実機は未測定
+  - 本人に聞くこと（報告の1〜4）：'wasm-unsafe-eval' を足してよいか・「約0.7MB」の字・E170／E190 の形が約9%長い・図鑑の3D はデザイン担当の画面案（design/plane-3d-viewer）待ち
 - 【12/1 12時40分ごろ】#308（reg-history）は閉じられ、中身（fe18fce3・a861b8d3・c32c934f）は release-1201（#309・d82ccadc）で main に入った。見張りは外れた（03:54Z の見回りの予約は消せなかったが、起きたら PR が閉じているのを見て何もしない）。残りは本人の答え（report-reg-history-app.md の1〜3）と、撮る人担当の data-rwopen の入口。答えが来たら main から新しいブランチで直す。いま見張っている PR はない
 - 【12/1 手動の回（PM「reg_week は #306 で本番に入った・checkin/reg-history を作って」）】機体の1週間はこの日の定時の回で PR #308 に出し済みなので、重ねて作らなかった。#308 は open・下書き・ぶつかりなし。報告の問い4（反映）は本番に入ったので済みにした。写真の「夜」は案内板の配色（data-palette="board"）で撮った（アプリの data-night はまだ使っていないため）。残りは PM が本人に写真を見せて OK を待つこと
 - **12/1 定時の回（帳面の「次にやること」：checkin/reg-history・機体の1週間 #290 案A）**：checkin/reg-history・下書き **PR #308**（fe18fce3・a861b8d3・報告 docs/pm/report-reg-history-app.md・写真 docs/pm/shots-reg-history/ 390・375 の昼と案内板の配色）。main（d56cabf3）から。見張りを付けた。**出す前に PM が本人に写真を見せる**
@@ -783,6 +792,8 @@
 - 確認コードは6けた。メールは Gmail、Supabase の送信上限は1時間100通
 
 ## 次にやること
+- 【12/1 a3-planes-glb】PR #312：PM が本人に写真を見せて OK を待つ。#310 と一緒に入れる。入る前に t218・tests/kin/a3glb.test.mjs・a3kin・t211・t142・t159〜t166・t168・t181・t190 を流す（3D のテストは1本ずつ。流すと前の写真が撮り直されるので戻す）。本人の答え（報告の1〜4）で直す。'wasm-unsafe-eval' がだめなら圧縮を解いた glb を置く形に
+- 【次の回】機体の図鑑で回して見る画面（hi の glb・planes.json の寸法）は、デザイン担当の design/plane-3d-viewer が出て PM から積まれたら作る。A3GLB と a3GlbTpl はそのまま使える（hi は lo と同じ形式）。テストの次の番号は t219
 - 【12/1 reg-history】PR #308：PM が本人に写真を見せて OK を待つ。入る前に t217・t207・t138・t131・t134・t148・t124・t68 を流す。reg_week が本番にないと「読み込めませんでした」になるので、データ担当の反映と一緒に。本人の答え（報告の1〜4）で直す。撮る人担当が data-rwopen を置いたら t217 のような確かめを足す
 - 【次の回】新しい積みがなければ #305・#298・#287・#289・#308 の答え待ち。帳面の積みの残りを上から見る（テストの次の番号は t218。t250 はどこかのブランチが使っている）
 - 【済み 12/1 PR #308】data/reg-week（関数 reg_week・移行214）は #306 で main に入った → checkin/reg-history（機体の1週間 #290 案A）を始めてよい（PM 11/30 の積み。写真 390・375 の昼と夜・PR を出したら止まる・撮る人の入口は satsuei.md に依頼）
@@ -1670,4 +1681,4 @@ review-c4：見せてよい。本人の答え（ON／OFF か −／＋ か）を
 - 【11/30 PM から（③の答え）】→【済み PR #298（858b14d9・報告 report-stamp-card-b.md）】checkin/stamp-card-b は (1) 画面案どおり案B（今のハンコのカード・滑走路の線なし）で作る。本人が見て選んだのは画面案の案B なので、CLAUDE.md の「滑走路の線入り」は PM の書き違い（直した）。「通算○回目」は B3 の「訪問 12回目」の形でよい。節目の飾りの縁は付けない。写真は 390・375×667 の昼と夜。出す前に PM が本人に見せる
 - 【11/30 PM から】本人が #290 の画面案を OK（案A・入口3つ・空港を結んだ線・1週間）。checkin/reg-history を作る：今の「機体の1日」に「今日｜1週間」。データは reg_history（p_days=7）と ODPT の便の突き合わせが要るので、データ担当の data/reg-week（関数）を待つか、帳面で相談。撮る人の機体のくわしくの入口は撮る人担当の持ち場なので satsuei.md に依頼を書く。写真 390・375×667 の昼と夜。PR を出したら止まる
 - 【11/30 PM から】→【済み PR #305（18a3a2ee・報告 report-share-card-b.md）】#298 は本人 OK で PM が入れる。次の仕事：共有画像を印のカード案B に合わせて作り直す（B6・checkin/share-card-b）。写真 390・375 の昼と夜。PR を出したら止まる（画面なので PM が本人に見せる）
-- 【12/1 PM から・本人の指示】羽田の3D の飛行機を、本人がくれた機体の3D に置き換える（ブランチ checkin/a3-planes-glb・材料は assets/planes-3d #310 を取り込む）。web/3d/planes/lo/<機種コード>.glb（meshopt 圧縮・機首 +X・上 +Y・m）を GLTFLoader＋MeshoptDecoder（three@0.160.0 の examples と同じ版）で、その便の機種のものだけ読む。表にない機種は近い機種（例：B763→B763、B772 系は B772、不明は B738）か今の手作りの形。尾翼と線の色は会社ごと（材質の色 0.84,0.16,0.24 を差し替え・胴体の線の絵は色を掛ける）。ロゴは描かない。同じ機種は形を使い回す（InstancedMesh か clone）。届く大きさと、14機ほど出したときのスマホの重さ（フレーム）を報告に書く。写真 390・375×667 の昼と夜。画面が変わるので PR を出したら止まる
+- 【12/1 PM から・本人の指示】→【済み PR #312（818c1fa0・報告 report-a3-planes-glb.md）】羽田の3D の飛行機を、本人がくれた機体の3D に置き換える（ブランチ checkin/a3-planes-glb・材料は assets/planes-3d #310 を取り込む）。web/3d/planes/lo/<機種コード>.glb（meshopt 圧縮・機首 +X・上 +Y・m）を GLTFLoader＋MeshoptDecoder（three@0.160.0 の examples と同じ版）で、その便の機種のものだけ読む。表にない機種は近い機種（例：B763→B763、B772 系は B772、不明は B738）か今の手作りの形。尾翼と線の色は会社ごと（材質の色 0.84,0.16,0.24 を差し替え・胴体の線の絵は色を掛ける）。ロゴは描かない。同じ機種は形を使い回す（InstancedMesh か clone）。届く大きさと、14機ほど出したときのスマホの重さ（フレーム）を報告に書く。写真 390・375×667 の昼と夜。画面が変わるので PR を出したら止まる
