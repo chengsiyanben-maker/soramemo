@@ -1,6 +1,13 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- **12/1 定時の回（帳面の「次にやること」：checkin/reg-history・機体の1週間 #290 案A）**：checkin/reg-history・下書き **PR #308**（fe18fce3・a861b8d3・報告 docs/pm/report-reg-history-app.md・写真 docs/pm/shots-reg-history/ 390・375 の昼と案内板の配色）。main（d56cabf3）から。見張りを付けた。**出す前に PM が本人に写真を見せる**
+  - 機体の1日に「今日｜1週間」：シートは見出しの所（.plseg.top・「戻る」の右。t207 の「667 で予想の1便目が画面の中」を守るため高さを足さない）、タブの中（#opsPlDay）は本文の頭（.plseg.tab）。サーバーのときだけ
+  - 今日の側に「この機体の1週間」の帯（#plWkStrip）。1週間（#plWk）：期間・まとめ4枚・紺の地図（SVG・proj と JP_OUTLINE・空港を結んだ線・今日は黄・前ほど薄く・推定は点線・大きくすると日のピル）・よく飛んだ区間・日ごとのカード（今日と前2日は開く）・行（odpt／nomatch／no_odpt「いつもより」）・「推定」とは・出典
+  - reg_week（p_days 7）を開いたときに1回・3分は読み直さない（RW）。入口：opsPlOpen／図鑑のカード→openPlane／openRegWeek(reg)・data-rwopen（撮る人用・satsuei.md に依頼を書いた）
+  - 変えた関数：openPlane（引数 seg）・opsPlOpen（引数 seg）・planeHTML・renderLivBook の下の文。足した：PL_SEG・PL_LAST・RW・rwOk・plSegHTML・openRegWeek・rwLoad・rwStart・rwLive・rwData・rwDays・rwRow・rwChain・rwDayCard・rwMapSVG・rwTop・rwMapHTML・rwHTML・rwSrc・rwStripHTML・受け手（data-plseg・data-rwfold・data-rwbig・data-rwsel・data-rwopen）。CSS は最後に「機体の1週間」のかたまり（.rwl・.grid は前からあるので .rwr・.rwgr にした）
+  - テスト：t217 を足した。t118・t122・t123・t124・t126・t131・t134・t138・t148・t183・t195・t196・t207・t24・t60・t68・t72・t217 で 18/18 成功
+  - 本人に聞くこと（報告の1〜4）：図鑑の中のシート（画面案 e3）まで作るか・ピルを見出しの所に1段で置いたこと・今日のカードは「飛んだ時間」の字を省いたこと・reg_week の反映と一緒に出すか
 - 【12/1 0時25分ごろ】#305（share-card-b）は閉じられ、中身（18a3a2ee・bc19ea92）は release-1130c（#307・d56cabf3）で main に入った。見張りは外れた。残りは本人の答え（report-share-card-b.md の1〜4）。答えが来たら main から新しいブランチで直す。いま見張っている PR はない
 - 【11/30 17時55分ごろ】#298 は main に入った（08:31Z）。#305 に main（2a2273c1・#306 で data/reg-week も入った）を取り込み（bc19ea92・ぶつかりなし・src は変わらないので web/ はそのまま）、**向き先を main に変えた**。t216・t183・t215 成功。#305 は PM が本人に写真を見せるのを待つ
 - 【11/30 17時半ごろ】PR #298（stamp-card-b）は閉じられ、中身（858b14d9・8af818da）は release-1130b（#306・2a2273c1）で main に入った。見張りは外れた。いま見張っている PR はない。本人の答え（report-stamp-card-b.md の1〜4）が来たら main から新しいブランチで直す。B2「メモから印へ」も本人の OK があれば足せる
@@ -774,9 +781,11 @@
 - 確認コードは6けた。メールは Gmail、Supabase の送信上限は1時間100通
 
 ## 次にやること
-- 【次の回】data/reg-week（関数 reg_week・移行214）は #306 で main に入った → checkin/reg-history（機体の1週間 #290 案A）を始めてよい（PM 11/30 の積み。写真 390・375 の昼と夜・PR を出したら止まる・撮る人の入口は satsuei.md に依頼）
+- 【12/1 reg-history】PR #308：PM が本人に写真を見せて OK を待つ。入る前に t217・t207・t138・t131・t134・t148・t124・t68 を流す。reg_week が本番にないと「読み込めませんでした」になるので、データ担当の反映と一緒に。本人の答え（報告の1〜4）で直す。撮る人担当が data-rwopen を置いたら t217 のような確かめを足す
+- 【次の回】新しい積みがなければ #305・#298・#287・#289・#308 の答え待ち。帳面の積みの残りを上から見る（テストの次の番号は t218。t250 はどこかのブランチが使っている）
+- 【済み 12/1 PR #308】data/reg-week（関数 reg_week・移行214）は #306 で main に入った → checkin/reg-history（機体の1週間 #290 案A）を始めてよい（PM 11/30 の積み。写真 390・375 の昼と夜・PR を出したら止まる・撮る人の入口は satsuei.md に依頼）
 - 【11/30 share-card-b】PR #305：PM が #298 を入れたら向き先を main にして（ぶつかったら main を取り込み web/ を作り直す）、本人に写真を見せて OK を待つ。入る前に t216・t183・t49・t55・t123・t215・t7・t8・t11・t13・t30 を流す。本人の答え（報告の1〜4：非公式アプリの字・称号と3つの数・その時点の数・iPhone の保存）で直す
-- 【次の回】checkin/reg-history（機体の1週間 #290 案A・PM 11/30 の積み）：データ担当の data/reg-week（PR #302・関数 reg_week・移行214）が main に入ったら始める。入っていなくても #302 の返す形で偽のサーバーを作って先に作ってよいか、PM の帳面を見る。撮る人の機体のくわしくの入口は satsuei.md に依頼を書く
+- 【済み 12/1 PR #308】checkin/reg-history（機体の1週間 #290 案A・PM 11/30 の積み）：データ担当の data/reg-week（PR #302・関数 reg_week・移行214）が main に入ったら始める。入っていなくても #302 の返す形で偽のサーバーを作って先に作ってよいか、PM の帳面を見る。撮る人の機体のくわしくの入口は satsuei.md に依頼を書く
 - 【11/30 stamp-card-b】PR #298：**main に入った（#306）**。元は「PM が本人に写真を見せて OK を待つ。入る前に t215・t7・t8・t11・t13・t15・t21・t24・t30・t36・t195・t196・t197・t210 を流す。本人の答え（報告の1〜4：2回目の文を消す・375 で下のボタンはなでて見る・B6 共有画像・灰色の行）で直す。#287（onboarding-b）が先に入ったら B2「メモから印へ」を足す（src/index.html は showStamp と CSS の最後が近いので、あとから入る方で main を取り込み web/ を作り直す。テストの番号は #287 t213・#289 t214・#298 t215）
 - 【次の回】新しい積みがなければ #287・#289・#298 の答え待ち。帳面の積みの残りを上から見る
 - 【11/27 feedback-ui】PR #289：data/feedback が main に入ってから PM が本人に写真を見せて出す。入る前に t214・t189・t24・t195・t196・t118・t119・t124・tests/ops を流す。#287（onboarding-b）とは src/index.html の別の所（どちらも CSS の最後・HTML の dAuth の前後が近い）。あとから入る方で main を取り込み web/ を作り直す。テストの番号は #287 が t213・#289 が t214。本人の答え（上限 400 か 2000・「最近の更新」・ログインしていない人の入口・送ったあとの文）で直す
@@ -930,6 +939,7 @@
 - tests/ops は手元では npm の playwright にブラウザがないので、全体に入っている playwright をつないで流した（すべて成功）
 
 ## ほかの担当への依頼
+- 【12/1・撮る人用へ（satsuei.md にも書いた）】機体の1週間（PR #308）の入口を、撮る人の機体のくわしく（spbDetailHTML）に置いてほしい。`<button type="button" data-rwopen="${reg}">この機体の1週間</button>` を置くだけで、土台の受け手が openRegWeek(reg)（機体の1日のシートを「1週間」で開く）を呼ぶ。#308 が main に入ってから
 - データ担当へ（11/27・#289）：data/feedback を先に main へ（画面はそれがないと送れない）。画面が入れる列は kind・body・app_version・screen・device・last_error・airport・session（ログインした人も session を送る）。screen は home・book・log・ops・sg・mypage、device は ios_web・ios_app・android_web・other_web など
 - データ担当へ（11/27・#287）：(a) 行ったことがある空港（メモ）と次の予定を登録したらアカウントに残す表（移行と RLS）を作るかは本人の答え待ち。作るなら自分の分だけ読み書き (b) 新しいログインの流れ（#237 案B）の使われ方の名前（#270 の onboard に足す分）：onb＝open・o2〜o5・skip:<段>・loc_allow・loc_later・login・demo・done:<allow|later>:<答え>:<メモの数>[:plan|:myap]・memo_edit・memo_save／obreg＝open・send・later・login・stamp／ob_try＝hnd・close／ob_plan＝off／gate＝demo_try
 - 【11/26 データ担当へ（PR #281・PM から data.md に写してほしい）】airport_board の next_arr の各便に gate（flight_schedule.arr_gate）と via（経由。あれば）を足してほしい。今日の到着の便の数 arr_today（国内線／国際線の絞り込みに合わせる）も。任意：欠航の到着も next_arr に cancelled:true で入れてよい（画面は同じ便名・定刻を1つにまとめる）
