@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- 【12/1 12時40分ごろ】#308（reg-history）は閉じられ、中身（fe18fce3・a861b8d3・c32c934f）は release-1201（#309・d82ccadc）で main に入った。見張りと見回りの予約は外した。残りは本人の答え（report-reg-history-app.md の1〜3）と、撮る人担当の data-rwopen の入口。答えが来たら main から新しいブランチで直す。いま見張っている PR はない
 - 【12/1 手動の回（PM「reg_week は #306 で本番に入った・checkin/reg-history を作って」）】機体の1週間はこの日の定時の回で PR #308 に出し済みなので、重ねて作らなかった。#308 は open・下書き・ぶつかりなし。報告の問い4（反映）は本番に入ったので済みにした。写真の「夜」は案内板の配色（data-palette="board"）で撮った（アプリの data-night はまだ使っていないため）。残りは PM が本人に写真を見せて OK を待つこと
 - **12/1 定時の回（帳面の「次にやること」：checkin/reg-history・機体の1週間 #290 案A）**：checkin/reg-history・下書き **PR #308**（fe18fce3・a861b8d3・報告 docs/pm/report-reg-history-app.md・写真 docs/pm/shots-reg-history/ 390・375 の昼と案内板の配色）。main（d56cabf3）から。見張りを付けた。**出す前に PM が本人に写真を見せる**
   - 機体の1日に「今日｜1週間」：シートは見出しの所（.plseg.top・「戻る」の右。t207 の「667 で予想の1便目が画面の中」を守るため高さを足さない）、タブの中（#opsPlDay）は本文の頭（.plseg.tab）。サーバーのときだけ
