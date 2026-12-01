@@ -7,13 +7,13 @@ export type Livery = { reg: string; name: string; airline: string; src: string; 
 export const LIVERIES: Livery[] = [
   { reg: "JA819A", name: "ポケモンジェット 赤", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/promotion/pokemonjet/" },
   { reg: "JA923A", name: "ポケモンジェット 緑", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/promotion/pokemonjet/" },
-  { reg: "JA56AN", name: "ポケモンジェット 青", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/promotion/pokemonjet/", from: "9999-12-31" },   // 冬に就航予定（日は未発表）。発表されたら from をその日に
+  { reg: "JA56AN", name: "ポケモンジェット 青", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/promotion/pokemonjet/", from: "2026-12-12" },   // 2026-12 確認：公式に「初便就航は12月12日に決定」
   { reg: "JA894A", name: "ピカチュウジェットNH", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/international/theme/pikachujet/" },
   { reg: "JA784A", name: "イーブイジェットNH", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/international/theme/pikachujet/" },
   { reg: "JA381A", name: "FLYING HONU（青）", airline: "ANA", src: "https://www.aviationwire.jp/archives/208555" },
   { reg: "JA382A", name: "FLYING HONU（緑）", airline: "ANA", src: "https://www.aviationwire.jp/archives/208555" },
   { reg: "JA383A", name: "FLYING HONU（オレンジ）", airline: "ANA", src: "https://www.aviationwire.jp/archives/208555" },
-  { reg: "JA344J", name: "GREEN×EXPO 2027 特別塗装機", airline: "JAL", src: "https://www.aviationwire.jp/archives/349777", from: "9999-12-31" },   // 11月就航予定（日は未発表）。登録記号は https://sky-budget.com/2026/11/02/jal-reveals-the-process-behind-the-creation-of-its-greenxexpo-2027-decal-adorned-aircraft-set-to-enter-service-in-november/
+  { reg: "JA344J", name: "JAL トゥンクトゥンクJET（GREEN×EXPO 2027）", airline: "JAL", src: "https://press.jal.co.jp/ja/release/202611/009804.html", from: "2026-11-07", until: "2027-09-30" },   // 2026-12 確認：公式に初便 11/7 JL231、「2027年9月頃まで（予定）」
   { reg: "JA228J", name: "J-AIR 創立30周年記念機", airline: "J-AIR", src: "https://www.jair.co.jp/news/2026/j-air_30thanniversary/", from: "2026-04-01", until: "2027-03-31" },   // 公式は登録記号「決まり次第」。JA228J は https://jlspcolormuseum.aikotoba.jp/JA228J30th.html の写真で確認
   { reg: "JA339J", name: "JAL Jubilee Express", airline: "JAL", src: "https://press.jal.co.jp/ja/release/202604/009482.html", until: "2027-04-30" },
   { reg: "JA01XJ", name: "A350 1号機（赤のロゴ）", airline: "JAL", src: "https://www.aviationwire.jp/archives/173663" },
@@ -105,6 +105,7 @@ export const LIVERIES: Livery[] = [
   { reg: "N784HA", name: "オーロラ Global 塗装（787-9）", airline: "アラスカ航空", src: "https://www.planespotters.net/photo/news/archive/2026/01" },
   { reg: "HL8322", name: "ZEROBASEONE ステッカー", airline: "チェジュ航空", src: "https://www.planespotters.net/photo/news/archive/2026/6?page=2" },
   { reg: "A6-BMA", name: "ワーナー・ブラザース・ワールド塗装（787-10）", airline: "エティハド航空", src: "https://www.planespotters.net/photo/news/archive/2024/07" },
+  { reg: "A6-BMI", name: "マクラーレン塗装（787-10）", airline: "エティハド航空", src: "https://airlinegeeks.com/2026/11/13/livery-of-the-week-etihad-partners-with-mclaren/" },   // 2026-12 に足した（11/10 公開）
 ];
 
 // アライアンスの塗装機（スターアライアンス・ワンワールド・スカイチーム）。日本に乗り入れている会社の機体だけ。
