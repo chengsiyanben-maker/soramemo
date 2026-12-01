@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- 【12/1 22時ごろ】#263（a3-reg）に main（b3f8463b）を取り込んだ（43411f60。web/ だけぶつかり）。t205・t142・t163 成功。**t202 の「3 開くと three.js を読み…」が main だけでも落ちる**（three の取得が2回。818c1fa0「機体の3D を glb 23機種に」で three の追加の読み込みが増えたため）。#263 のせいではない。t202 の数え方（three.js 本体と addons を分ける）は 818c1fa0 の担当の回で直すのがよい（PM が決める）
 - 【12/1 22時ごろ】#312（a3-planes-glb）は main に入った（818c1fa0）。見張りは外れた。残りは本人の答え（report-a3-planes-glb.md の1〜4）。答えが来たら main から新しいブランチで直す。機体の図鑑の3D は PM の積みを待つ。いま見張っている PR はない
 - 【12/1 手動の回（PM「checkin/plane-3d-viewer を作って」）】この日の定時の回で PR #313 に出し済みなので、重ねて作らなかった。#313 は open・下書き・ぶつかりなし（e7fefb4e・向き先 checkin/a3-planes-glb）。#312 はまだ main に入っていない（open）。入ったら向き先を main にする。残りは PM が本人に写真を見せて OK を待つこと
 - **12/1 定時の回（PM の積み・本人 OK：機種の3D を図鑑で回して見る画面）**：checkin/plane-3d-viewer・下書き **PR #313**（e7fefb4e・報告 docs/pm/report-plane-3d-viewer-app.md・写真 docs/pm/shots-plane-3d-viewer/ 390・375×667 の昼と夜）。**#312（checkin/a3-planes-glb）の上に作ったので向き先は checkin/a3-planes-glb**。#312 が main に入ったら向き先を main に（ぶつかったら main を取り込み web/ を作り直す）。見張りを付けた。**出す前に PM が本人に写真を見せる**
