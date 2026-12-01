@@ -21347,7 +21347,7 @@ function p3StageHTML(){
       <div class="p3airs" role="group" aria-label="重ねる機種">${quick.map(c => `<button type="button" class="p3pill c" data-p3cmp="${esc(c)}" aria-pressed="${cmp === c}"><i style="--c:#6B7280"></i>${esc(p3Short((p3S(c) || {})["機種"] || c))}</button>`).join("")}
         <label class="p3pill sel${inQ ? "" : " on"}"><span>${inQ ? "ほか" : esc(p3Short(cs["機種"] || cmp))}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><select data-p3cmp-sel aria-label="ほかの機種と比べる"><option value="">ほかの機種</option>${others.map(([c, x]) => `<option value="${esc(c)}"${c === cmp ? " selected" : ""}>${esc(p3Short(x["機種"]))}</option>`).join("")}</select></label></div>
       <div class="p3ratio"><div><span>長さ</span><b>${ratio(s["全長 (m)"], cs["全長 (m)"])}<i>倍</i></b></div><div><span>翼の幅</span><b>${ratio(s["全幅 (m)"], cs["全幅 (m)"])}<i>倍</i></b></div></div>
-      <p class="p3note">${esc(p3Short(s["機種"]))} ${esc(String(s["全長 (m)"]))} m ／ ${esc(p3Short(cs["機種"] || cmp))} ${esc(String(cs["全長 (m)"] ?? "—"))} m（全長）。数字は本人がくれた寸法の表（公称値の概数）。上から見た絵で、機体の中心をそろえて重ねています。</p></div>`;
+      <p class="p3note">${esc(p3Short(s["機種"]))} ${esc(String(s["全長 (m)"]))} m ／ ${esc(p3Short(cs["機種"] || cmp))} ${esc(String(cs["全長 (m)"] ?? "—"))} m（全長）。数字は公称値の概数です。上から見た絵で、機首をそろえて重ねています。</p></div>`;
 }
 document.addEventListener("click", e => {
   let b;
@@ -21465,8 +21465,10 @@ async function p3MountCmp(T){
   if($("p3Cmp") !== cv || !P3V) return;
   const sc = new T.Scene(); p3Lights(T, sc);
   const me = P3V.model.clone(), ot = p3Model(T, d, true); ot.position.y = 200; sc.add(me, ot);
+  // 機首（+X の先）をそろえて重ねる（12/2 本人 OK）。長さの差が機尾に出る
+  for(const m of [me, ot]){ m.position.x = 0; m.rotation.set(0, 0, 0); m.updateMatrixWorld(true); m.position.x = -new T.Box3().setFromObject(m).max.x; }
   const L = Math.max(P3V.model.userData.len, ot.userData.len), S2 = Math.max(P3V.model.userData.span, ot.userData.span);
-  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 2000); cam.position.set(0, 600, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 2000); cam.position.set(-L / 2, 600, 0); cam.up.set(0, 0, -1); cam.lookAt(-L / 2, 0, 0);
   const r = p3Renderer(T, cv), C = P3C = { r, cv, raf:0 };
   C.draw = () => { C.raf = 0; const w = cv.clientWidth, h = cv.clientHeight; if(!w || !h) return; r.setSize(w, h, false);
     const a = w / h, half = Math.max(L / 2 / a, S2 / 2) * 1.12; cam.left = -half * a; cam.right = half * a; cam.top = half; cam.bottom = -half; cam.updateProjectionMatrix(); r.render(sc, cam); };
