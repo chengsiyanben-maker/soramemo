@@ -107,7 +107,8 @@ for (const f of files) {
   const hashes = [...out.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash("sha256").update(m[1], "utf8").digest("base64")}'`);
   const csp = [
     "default-src 'self'",
-    `script-src 'self' ${hashes.join(" ")} https://cdn.jsdelivr.net https://challenges.cloudflare.com`,
+    // 'wasm-unsafe-eval'：羽田の3D の機体の形（meshopt で圧縮した glb）を解く部品が WebAssembly なので、それを動かすことだけを許す（12/1 a3-planes-glb。文字からスクリプトを作る eval は今までどおり許さない）
+    `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(" ")} https://cdn.jsdelivr.net https://challenges.cloudflare.com`,
     "frame-src https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
     "font-src 'self'",
