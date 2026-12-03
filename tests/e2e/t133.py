@@ -71,7 +71,8 @@ async def main():
         t = await pg.inner_text('#opsBoard')
         check('札があるときはピンの説明の1行（到着は出発地）', 'ピンの札は、出発地の空港全体のようすです' in t)
         await pg.click('#opsBoard [data-board-dir="dep"]'); await pg.wait_for_timeout(200)
-        lis = await pg.evaluate("[...document.querySelectorAll('#opsBoard .bdseq:not(.foreign) li')].map(li => ({t: li.innerText, tag: li.querySelector('.wobtn') ? li.querySelector('.wobtn').innerText : ''}))")
+        # （12/3 dep-timetable：出発も時刻表の行）
+        lis = await pg.evaluate("[...document.querySelectorAll('#opsBoard .bdtt .tt')].map(li => ({t: li.dataset.tt + ' ' + li.innerText, tag: li.querySelector('.wobtn') ? li.querySelector('.wobtn').innerText : ''}))")
         check('LAX へ出る便には、いちばん重い「地上待機中」（出発の遅れより重い）', '地上待機中' in by('JL62')['tag'] and '出発の遅れ' not in by('JL62')['tag'], by('JL62'))
         check('HNL（何もない）には札なし', by('NH1')['tag'] == '', by('NH1'))
         # 2 欄
@@ -95,8 +96,8 @@ async def main():
         await pg.evaluate("document.querySelector('#opsBoard .wobox').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(200)
         await pg.screenshot(path=os.path.join(WORK, 't133_board.png'))
         # 3 くわしく
-        await pg.evaluate("document.querySelector('#opsBoard .bdseq').scrollIntoView({block:'center'})")
-        await pg.click('#opsBoard .bdseq li .wobtn'); await pg.wait_for_timeout(300)
+        await pg.evaluate("document.querySelector('#opsBoard .bdtt').scrollIntoView({block:'center'})")
+        await pg.click('#opsBoard .bdtt .tt .wobtn'); await pg.wait_for_timeout(300)
         st = await pg.evaluate("(() => { const d = document.getElementById('dWorldAp'); return { open: d.open, t: d.innerText } })()")
         check('札を押すとくわしくが開く（LAX・地上待機中・FAA の発表）', st['open'] and 'ロサンゼルス' in st['t'] and '地上待機中' in st['t'] and 'FAA の発表' in st['t'], st['t'][:120])
         check('くわしくに わけ・終わる見込み・遅れの向き・ほかの発表・今日の便', all(k in st['t'] for k in ['わけ', 'WEATHER / LOW CEILINGS', '天候（低い雲）', '発表の時刻', '終わる見込み', '現地', 'ほかの発表', '出発の遅れ', '今日の JAL・ANA の便']), st['t'])
