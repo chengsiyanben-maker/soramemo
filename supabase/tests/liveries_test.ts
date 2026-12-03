@@ -36,7 +36,7 @@ Deno.test("11/16 出典の差し替え：Flightradar24 の出典は1つもない
   const m = liveryMap(new Date("2026-11-16"));
   for (const r of ["B-17812", "B-16715", "B-16206", "VT-ALJ", "VT-ANU", "C-GHLM"]) assertEquals(m.get(r)?.name.startsWith("スターアライアンス塗装"), true, r);
   assertEquals(m.get("G-YMMR")?.name.startsWith("ワンワールド塗装"), true);
-  for (const r of ["B-16701", "B-KPL", "A7-BAA", "N76021", "9V-SWI", "G-YMMU"]) assertEquals(m.has(r), false, r);
+  for (const r of ["B-16701", "B-KPL", "A7-BAA", "N76021", "9V-SWI"]) assertEquals(m.has(r), false, r);   // G-YMMU は 12/3 に足した（下）
   assertEquals(m.get("N91007")?.src.includes("simpleflying.com"), true);
 });
 
@@ -48,4 +48,15 @@ Deno.test("11/23 アメリカン航空のワンワールド塗装（777-200ER）
     assertEquals(m.get(r)?.kind, "alliance", r);
   }
   for (const r of ["N837NN", "N919NN", "N973AN"]) assertEquals(m.has(r), false, r);   // 737-800 は日本に来ないので入れていない
+});
+
+Deno.test("12/3 BA のワンワールド塗装（777-200ER）：G-YMMR に G-YMMU・G-YMME を足す。G-YMMT は FR24 で見ただけなので入れない", () => {
+  const m = liveryMap(new Date("2026-12-03"));
+  for (const r of ["G-YMMR", "G-YMMU", "G-YMME"]) {
+    assertEquals(m.get(r)?.name, "ワンワールド塗装（777-200ER）", r);
+    assertEquals(m.get(r)?.airline, "ブリティッシュ・エアウェイズ", r);
+    assertEquals(m.get(r)?.kind, "alliance", r);
+  }
+  assertEquals(m.get("G-YMMU")?.src.includes("airhistory.net"), true);
+  assertEquals(m.has("G-YMMT"), false);
 });
