@@ -926,3 +926,9 @@
   ④ 本人がする設定の手順（docs/pm/report-pm-reader.md に）：SQL Editor で `alter role pm_reader with login password '…'` を本人が流す・接続の文字列（Session pooler）を GitHub の Settings → Secrets → Actions の PM_READER_URL に入れる。パスワードはチャットや PR に書かない
   ⑤ テスト：pm_reader で利用者の表が読めない・書けない・上の表は読める（SQL のテスト）
 - 【11/30 PM から】【済み：PR #302・report-reg-week.md】本人が機体の1週間（#290 案A）を OK。checkin/reg-history のために、ある機体の7日分の区間を返す関数（reg_history と ODPT の便の突き合わせ・定刻と実際・遅れ・推定の印・ODPT にない会社は推定だけ）を data/reg-week で作る。表を変えるなら移行と RLS をセット。tools/pm-queries/reg_week.sql の形が参考。PR を出したら帳面に書いて止まる
+
+- 【12/3 10時20分 PM から・本人の指摘】BA5（ロンドン→羽田、12/3 11時ごろ着）の G-YMMT（777-200ER）がワンワールド塗装で飛んでいるのに、海外の塗装機の知らせが来ない。一覧（liveries.ts の ALLIANCE）は G-YMMR だけで G-YMMT がない
+  - やること：G-YMMT がいまワンワールド塗装かを、公式・航空の報道・planespotters のニュースで確かめる（Flightradar24 は使わない。手がかり：airhistory.net の G-YMMT に 2023-03-27 ガトウィックで「Oneworld」の写真の記録。simpleflying の 2022-12 記事は G-YMMR だけ）
+  - 確かめられたら livery_extra に1行（kind=alliance・出典 URL）。確かめられなければ足さず、理由を報告に
+  - ついでに：BA のほかの 777 にワンワールド塗装が増えていないか、同じ出典の決まりで見て、あれば一緒に
+  - 確かめ：12/3 の BA5 で知らせが出なかった理由が「一覧にない」だけかを、airport-traffic の記録で見る（1,500km の手前で位置が取れていたか。取れていなければそれも報告に）
