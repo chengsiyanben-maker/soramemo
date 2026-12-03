@@ -1,6 +1,9 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- **12/3 定時の回（PM 12/3 23時17分の積み・本人 OK の画面2件）**：どちらも下書きの PR で止まっている。**出す前に PM が本人に写真を見せる**。2つは src/index.html では自動で重なる（試した）。ぶつかるのは組み立てた web/index.html・web/sw.js だけなので、あとから入る方で main を取り込み `node tools/build.mjs` で作り直す
+  - **PR #317 checkin/dep-timetable**（dbd076d5・報告 docs/pm/report-dep-timetable.md・写真 docs/pm/shots-dep-timetable/）：#277 出発も案A。出発も到着と同じ紺の時刻表。状況に搭乗中（サーバーが boarding を返したときだけ）・出発済み（変更の時刻は5分以上ちがうときだけ）。出発の欠航は bad から足す。頭の「今日 出発 ○便」は dep_today が来たら出る。時刻表の中の海外の空港の札（.wobtn）に押せる所 44px とボタンの枠消し（到着にもなかった）。変えた関数：ttRow・ttList（引数 dir）・boardArrTT → boardTT(d, now, dir)・boardHTML。テスト t220 を足し、t212・t59・t133 を合わせた
+  - **PR #320 checkin/tokens**（b634a0f2＋報告の直し・報告 docs/pm/report-tokens-app.md・写真 docs/pm/shots-tokens/ 左が今・右が新しい形）：#268 基準表。CSS の字の大きさ約690か所を7段（34・26・22・17・15・13・12、40以上と地図・3D・図・時刻表・共有画像はそのまま）・角丸 12／22／28・カードの枠 --t-line #DCE1E8・小箱 --t-well #F1F3F6・灰の字 #9CA3AF→#6B7280・下のタブの名前 12px（余白を減らし高さそのまま）・本文に tabular-nums・会社コードの淡い札（.cc・ccKey・ccTag・ccNum。時刻表と遅れの一覧）。変換の道具は tools/tokens/apply_tokens.py。テスト t221 を足し、t119・t162 を合わせた。全体 176 本を流した（t202 は main でも落ちる・t197 は2回目で通った）
 - 【12/3 24時ごろ】PR #263（a3-reg・登録記号で3D を開く）は main に入った。見張りは外れた。撮る人用は data-ap3d-reg を「3Dで見る」につないでよい（PM から satsuei.md に）。#263 の報告の「決めてほしいこと」（いない機体の書き方・いるときだけ出すか・図鑑の運航中／終了の画面案）は答え待ち
 - 【12/2 8時33分】**#313（plane-3d-viewer）が main に入った**。見張りは外れた。残りは本人の答え（report-plane-3d-viewer-app.md の1〜4）。答えが来たら main から新しいブランチで直す。いま見張っている PR はない
 - 【12/1 22時20分の見回り】#312 が main に入った（#314 の release-1201b・b3f8463b）。#313 は main を取り込み（24ae0c1c・ぶつかりなし）、**向き先を main にした**。確認・レビューはまだなし。残りは PM が本人に写真を見せて OK を待つこと
@@ -808,6 +811,10 @@
 - 確認コードは6けた。メールは Gmail、Supabase の送信上限は1時間100通
 
 ## 次にやること
+- 【12/3 dep-timetable】PR #317：PM が本人に写真を見せて OK を待つ。入る前に t220・t212・t59・t130・t133・t139・t148・t162・t209・tests/ops を流す。本人の答え（報告の1〜3：搭乗中のデータ・dep_today と出発のゲート・出発済みの時刻を出すか）で直す。データ担当に boarding・dep_today・出発の gate を足してもらうなら PM から依頼
+- 【12/3 tokens】PR #320：PM が本人に並べた写真を見せて OK を待つ。入る前に全体（少なくとも t221・t119・t162・t165・t140・t212・t220・t24・t118・t124・t183・t195・t196・tests/ops）を流す。#317 と両方入れるときは、あとの方で web/ を作り直し t220 と t221 を両方流す。本人の答え（報告の1〜3：14→15px・札を日誌と半券にも・線の小箱を面に）で直す
+- 【テストの番号】次は t222（t220 dep-timetable・t221 tokens。t250 はどこかのブランチが使っている）
+- 【手元の道具】全体のテストを4本ずつ並べて流すと約20分（xargs -P4 で1本ずつ python3 tests/e2e/tNNN.py。運営コンソールのテストと t168 は除く）。3D のテスト（t211・t218）は並べると「reading '0'」で落ちることがあるが、1本ずつなら通る。fake.supabase.co への 502 の知らせは偽のサーバーのもので気にしない
 - 【12/1 plane-3d-viewer】PR #313：**main に入った（12/2）**。元は「PM が本人に写真を見せて OK を待つ。入る前に t219・t207・t138・t217・t68・t218 を流す（3D のテストは1本ずつ。前の写真が撮り直されたら戻す）。本人の答え（報告の1〜4）で直す。テストの次の番号は t220
 - 【12/1 a3-planes-glb】PR #312：**main に入った**。元は「PM が本人に写真を見せて OK を待つ。#310 と一緒に入れる。入る前に t218・tests/kin/a3glb.test.mjs・a3kin・t211・t142・t159〜t166・t168・t181・t190 を流す（3D のテストは1本ずつ。流すと前の写真が撮り直されるので戻す）。本人の答え（報告の1〜4）で直す。'wasm-unsafe-eval' がだめなら圧縮を解いた glb を置く形に
 - 【済み 12/1 PR #313】機体の図鑑で回して見る画面（hi の glb・planes.json の寸法）
@@ -969,6 +976,8 @@
 - tests/ops は手元では npm の playwright にブラウザがないので、全体に入っている playwright をつないで流した（すべて成功）
 
 ## ほかの担当への依頼
+- 【12/3 tokens #320・PM から渡してほしい】修行・撮る人・運用予想の担当へ：共通の見た目（字の大きさ7段・角丸・枠の色）を CSS 全体で変えたので、それぞれの画面の字も変わる（11px→12・14px→15・18px→17 など）。PR #320 が main に入ったら、自分の画面の写真とテスト（字の大きさを数で確かめているもの）を見てほしい。新しく書く CSS は 7段の値と --t-line・--t-well・--t-mute を使ってほしい
+- 【12/3 dep-timetable #317・データ担当へ（PM の判断で）】出発の時刻表に「搭乗中」（f.boarding）・頭の「今日 出発 ○便」（dep_today）・ゲート（gate か dep_gate）を出せる形にしてある。airport_board の next_dep に足せるか（ODPT で取れる範囲で）
 - 【12/1 運用予想担当へ（知らせ）】PR #313 で planeHTML の上のカード（登録記号の `<b>` のすぐ後ろ）に p3RowHTML(type, reg, legs) を1つ足した（機種の3D の小さなピル）。予想の部分は変えていない。t207 は成功。planeHTML を変えるときはこのピルを残してほしい
 - 【12/1・撮る人用へ（satsuei.md にも書いた）】機体の1週間（PR #308）の入口を、撮る人の機体のくわしく（spbDetailHTML）に置いてほしい。`<button type="button" data-rwopen="${reg}">この機体の1週間</button>` を置くだけで、土台の受け手が openRegWeek(reg)（機体の1日のシートを「1週間」で開く）を呼ぶ。#308 が main に入ってから
 - データ担当へ（11/27・#289）：data/feedback を先に main へ（画面はそれがないと送れない）。画面が入れる列は kind・body・app_version・screen・device・last_error・airport・session（ログインした人も session を送る）。screen は home・book・log・ops・sg・mypage、device は ios_web・ios_app・android_web・other_web など
