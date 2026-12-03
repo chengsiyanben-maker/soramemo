@@ -20,7 +20,7 @@
 変換に使った道具は tools/tokens/apply_tokens.py（記録用）。
 
 ## 変えた関数（src/index.html）
-- JS：ttRow…ではなく boardArrTT の中の便名の1行（会社コードに class="cc"）・ltListHTML の便名の1行。足した：ccKey・ccTag・ccNum
+- JS：boardArrTT の中の便名の1行（会社コードに class="cc"）・ltListHTML の便名の1行。足した：ccKey・ccTag・ccNum
 - CSS：:root の基準表の変数・body・nav.tabs button・#v-book の変数・.cc 一式、ほか CSS 全体の字の大きさと角丸と枠の値
 
 ## 確かめた結果
