@@ -1,6 +1,12 @@
 # データ担当の帳面
 
 ## いま持っている仕事
+- **【12/3 10時20分 PM から】BA5 の G-YMMT のワンワールド塗装：調べた・足していない**：ブランチ data/g-ymmt-livery（main 5446d2c7 から）→ **PR #316（下書き）**。報告 docs/pm/report-g-ymmt.md。**表・移行・RLS・コードは変えていない（番号は使っていない）**
+  - 決まりの出典（公式・報道・planespotters のニュース）で登録記号が出ているのは G-YMMR だけ。G-YMMT は AirHistory.net の 2023-03-27 ガトウィックの1枚だけ（その後の 2023-04・2024-02 の写真には付いていない）→ **livery_extra に足していない**
+  - ついで：G-YMMU（2023-01「Newly painted」〜2025-11 まで複数）・G-YMME（2024-04「re-painted」）も AirHistory.net にワンワールドの記録。公式・報道はなし
+  - planespotters・JetPhotos・Airliners.net・FlyerTalk・AirHistory #979418（G-YMMT の新しい写真）はこの回開けなかった
+  - 作ったもの：tools/pm-queries/ba5_livery.sql（params=day=2026-12-03。BAW5 の機体・初めて見えてから着陸までの分 mins_seen・候補4機の60日・livery_sightings の G-）。手元の Postgres 16 で形を確かめた。docs/pm/g-ymmt-livery-extra.sql（足すときの書く SQL・本人が決めてから）
+  - 本人（PM）に決めてほしいこと：① AirHistory.net を出典にしてよいか（おすすめ：U・E は足す、T は本人が自分の目で見たなら足す。FR24 で見ただけなら足さない）② 足すなら g-ymmt-livery-extra.sql を SQL Editor で ③ ba5_livery.sql を流す（mins_seen が100分より短ければ早めの知らせの距離の見直しを別に）
 - **定期の手入れ 11/30 の2回目（月曜の定期の回・PM の指示なし）**：ブランチ maint/2026-11-30-2（main 19365725 から）→ **PR #304（11/30 17時半ごろ main に入った。移行なし）**。報告 docs/pm/maint/2026-11-30-2-report.md。**移行なし・テスト t154**
   - 点検の結果はまだない（pm-query の実行は11/30 の2回だけ）。前の回のあと main に入った移行は211（feedback）だけで、全部読みの心配なし。帳面に残っていた「時間の上限のない仕事の一覧」を今の main でやった
   - cron の仕事58個：SQL を流す48個はどれも頭で statement_timeout・lock_timeout 付き（最長5分）。残り10個は net.http_get だけ
@@ -502,6 +508,7 @@
 - SQL のテストは全部で約35分かかる（手元で流すときは裏で流してログを見る。t92 だけで約4分。同じログに2回流すと混ざるので、ログの名前を分ける）
 
 ## 次にやること
+- G-YMMT（PR #316）：本人が出典を決めたら、g-ymmt-livery-extra.sql の行を流してもらう（またはコードの liveries.ts の ALLIANCE に移す PR）。ba5_livery.sql の結果で mins_seen が100分より短ければ、早めの知らせ（1,500km）が間に合わない理由（円の広さ）と直し方の案を出す。planespotters が開ける回に G-YMMT・U・E のニュースを探し直す
 - 定期の手入れ 11/30 の2回目（PR #304・t154）：PM が role_timeouts.sql を流したら、service_role・(全員) に上限がなければ案A の移行（215 以降・値は weekly_jobs の最長の数倍・最大10分）。関数に上限を足したくなったら t154 の一覧を直すのではなく、cron の文か役割で付ける
 - 機体の1週間（PR #302・移行214・t153）：CI とレビューに答える。反映のあと PM の reg_week_fn.sql の結果で推定（nomatch）の割合を見て、結ぶ幅や便名の直し方（呼び出し符号と便名が違う会社）を直す。チェックイン担当の画面がつながったら呼ばれる回数を見る
 - 定期の手入れ 11/30（PR #301・移行213・t152）：PM が weekly_tables・cold_day_size（今すぐ）と weekly_jobs（移行213 のあと）を流して結果を貼ったら、死んだ行・使われていない索引（2週分で確かめてから）・時間のかかる cron・大きさの見込み（無料枠・プラン）を出す。push_subs の行数は weekly_tables の rows_est で見て、数千を超えたら GIN 索引。cold_day が 20MB を超えるなら置き場のファイルを空港ごとに分ける案。**次の定期の回からは、本人に貼ってもらう SQL ではなく tools/pm-queries/ の SQL を PM に流してもらう**（pm_reader の表を足すときは移行と t151 の ALLOW を一緒に直す）
@@ -927,7 +934,7 @@
   ⑤ テスト：pm_reader で利用者の表が読めない・書けない・上の表は読める（SQL のテスト）
 - 【11/30 PM から】【済み：PR #302・report-reg-week.md】本人が機体の1週間（#290 案A）を OK。checkin/reg-history のために、ある機体の7日分の区間を返す関数（reg_history と ODPT の便の突き合わせ・定刻と実際・遅れ・推定の印・ODPT にない会社は推定だけ）を data/reg-week で作る。表を変えるなら移行と RLS をセット。tools/pm-queries/reg_week.sql の形が参考。PR を出したら帳面に書いて止まる
 
-- 【12/3 10時20分 PM から・本人の指摘】BA5（ロンドン→羽田、12/3 11時ごろ着）の G-YMMT（777-200ER）がワンワールド塗装で飛んでいるのに、海外の塗装機の知らせが来ない。一覧（liveries.ts の ALLIANCE）は G-YMMR だけで G-YMMT がない
+- 【12/3 10時20分 PM から・本人の指摘】【調べた：PR #316・report-g-ymmt.md。決まりの出典では確かめられず足していない・本人の決め待ち】BA5（ロンドン→羽田、12/3 11時ごろ着）の G-YMMT（777-200ER）がワンワールド塗装で飛んでいるのに、海外の塗装機の知らせが来ない。一覧（liveries.ts の ALLIANCE）は G-YMMR だけで G-YMMT がない
   - やること：G-YMMT がいまワンワールド塗装かを、公式・航空の報道・planespotters のニュースで確かめる（Flightradar24 は使わない。手がかり：airhistory.net の G-YMMT に 2023-03-27 ガトウィックで「Oneworld」の写真の記録。simpleflying の 2022-12 記事は G-YMMR だけ）
   - 確かめられたら livery_extra に1行（kind=alliance・出典 URL）。確かめられなければ足さず、理由を報告に
   - ついでに：BA のほかの 777 にワンワールド塗装が増えていないか、同じ出典の決まりで見て、あれば一緒に
