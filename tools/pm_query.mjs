@@ -4,6 +4,8 @@
 //   ・役割 pm_reader の接続（秘密の設定 PM_READER_URL）で、read only の取引の中で COPY して CSV にする（最大20万行）
 //   ・変数は「名前=値」を空白で区切って渡す（例 airline=JL day=2026-11-20）。SQL では :'airline' のように使う
 //   ・結果は out/ に書く。データの中身はログに出さない（行数と秒だけ）
+//   ・ファイルの1行目が「-- pm:explain」なら、同じ確かめのあと explain (analyze, buffers) で流し、計画を1行ずつ CSV にする（12/4 データ担当）。
+//     analyze は文を本当に動かすが、read only の取引・60秒の中なので書けない（select / with の1文だけなのも同じ）
 //   node tools/pm_query.mjs <ファイル名> [変数]     … 環境変数 PM_READER_URL が要る
 //   node tools/pm_query.mjs --check <ファイル名>    … 確かめだけ（つながない）
 import { readFileSync, writeFileSync, mkdirSync, existsSync, createWriteStream, appendFileSync } from "node:fs";
@@ -110,6 +112,26 @@ export function wrap(sql) {
   ].join("\n");
 }
 
+// 1行目が「-- pm:explain」か
+export function isExplain(raw) {
+  return /^-- pm:explain[ \t]*\r?(\n|$)/.test(String(raw || "").replace(/^\uFEFF/, ""));
+}
+
+// explain の包み。取引・上限は wrap と同じ。計画は psql の CSV の形（見出し QUERY PLAN）で出す
+export function wrapExplain(sql) {
+  return [
+    "\\set ON_ERROR_STOP on",
+    "\\pset format csv",
+    "begin transaction isolation level repeatable read read only;",
+    "set local statement_timeout = '60s';",
+    "explain (analyze, buffers, settings, format text)",
+    sql,
+    ";",
+    "rollback;",
+    "",
+  ].join("\n");
+}
+
 // CSV の行（引用の中の改行は行にしない）を数え、MAX_ROWS を超えた分を切る
 export function capCsv(text) {
   let rows = -1, inq = false, cutAt = -1;
@@ -130,16 +152,18 @@ async function main() {
   const paramText = args.slice(1).join(" ") || process.env.PM_PARAMS || "";
   const bad = checkName(name);
   if (bad) { console.error("断った：" + bad); process.exit(2); }
-  const chk = checkSql(readFileSync(join(DIR, name), "utf8"));
+  const rawSql = readFileSync(join(DIR, name), "utf8");
+  const chk = checkSql(rawSql);
+  const explain = isExplain(rawSql);
   if (!chk.ok) { console.error("断った：" + chk.why); process.exit(2); }
   const pp = parseParams(paramText);
   if (!pp.ok) { console.error("断った：" + pp.why); process.exit(2); }
-  if (onlyCheck) { console.log(`OK ${name}（変数 ${pp.params.length}個）`); return; }
+  if (onlyCheck) { console.log(`OK ${name}（変数 ${pp.params.length}個${explain ? "・計画を出す" : ""}）`); return; }
   const url = process.env.PM_READER_URL;
   if (!url) { console.error("秘密の設定 PM_READER_URL がない（docs/pm/report-pm-reader.md の手順）"); process.exit(2); }
 
   const outDir = "out"; mkdirSync(outDir, { recursive: true });
-  const wrapper = join(outDir, ".wrap.sql"); writeFileSync(wrapper, wrap(chk.sql));
+  const wrapper = join(outDir, ".wrap.sql"); writeFileSync(wrapper, explain ? wrapExplain(chk.sql) : wrap(chk.sql));
   const base = name.replace(/\.sql$/, "") + (pp.params.length ? "_" + pp.params.map(([, v]) => v.replace(/[^A-Za-z0-9_-]/g, "")).join("_") : "");
   const raw = join(outDir, ".raw.csv");
   const t0 = Date.now();
