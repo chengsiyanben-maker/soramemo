@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- 【12/4 20時25分ごろ】**#317（dep-timetable）と #320（tokens）が main に入った**。見張りは外れた。いま見張っている PR はない。残りは本人の答え（report-dep-timetable.md の1〜3・report-tokens-app.md の1〜3）。答えが来たら main から新しいブランチで直す
 - 【12/4 手動の回（PM「12/3 23時17分の #277・#268 をやって」）】前の回で PR #317・#320 に出し済みなので、重ねて作らなかった。main に #318（a3-reg）が入ってどちらもぶつかっていた（web/ だけ）→ 両方に main を取り込み web/ を組み立て直した（#317 630d866a・#320 f865fc0e）。apply_tokens.py を流し直しても変わる所なし。#320 は t221・t205・t212・t165、#317 は t220・t205・t212・t133 成功。どちらもぶつかりなし。残りは PM が本人に写真を見せて OK を待つこと
 - **12/3 定時の回（PM 12/3 23時17分の積み・本人 OK の画面2件）**：どちらも下書きの PR で止まっている。**出す前に PM が本人に写真を見せる**。2つは src/index.html では自動で重なる（試した）。ぶつかるのは組み立てた web/index.html・web/sw.js だけなので、あとから入る方で main を取り込み `node tools/build.mjs` で作り直す
   - **PR #317 checkin/dep-timetable**（dbd076d5・報告 docs/pm/report-dep-timetable.md・写真 docs/pm/shots-dep-timetable/）：#277 出発も案A。出発も到着と同じ紺の時刻表。状況に搭乗中（サーバーが boarding を返したときだけ）・出発済み（変更の時刻は5分以上ちがうときだけ）。出発の欠航は bad から足す。頭の「今日 出発 ○便」は dep_today が来たら出る。時刻表の中の海外の空港の札（.wobtn）に押せる所 44px とボタンの枠消し（到着にもなかった）。変えた関数：ttRow・ttList（引数 dir）・boardArrTT → boardTT(d, now, dir)・boardHTML。テスト t220 を足し、t212・t59・t133 を合わせた
