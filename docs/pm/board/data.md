@@ -1,8 +1,15 @@
 # データ担当の帳面
 
-（12/4 夜の2回目で reg_week の急ぎを足した。12/4 夜の回で「いま持っている仕事」を書き直した。12/3 の定期の回で書き直した。11/6〜12/3 の細かい記録は **docs/pm/board/data-old-1203.md**（全文の写し・消していない）。前の仕事の経緯はそちらを PR 番号で探す）
+（12/4 夜の3回目でストアの前の宿題（PR #325）を足した。12/4 夜の2回目で reg_week の急ぎを足した。12/4 夜の回で「いま持っている仕事」を書き直した。12/3 の定期の回で書き直した。11/6〜12/3 の細かい記録は **docs/pm/board/data-old-1203.md**（全文の写し・消していない）。前の仕事の経緯はそちらを PR 番号で探す）
 
 ## いま持っている仕事
+- **【12/4 21時20分 PM から・最優先】ストアの前の宿題 → 12/4 夜の3回目で作った（答え待ち）**：ブランチ data/no-opensky（main 1fcfa878 から）→ **PR #325（下書き）**。報告 docs/pm/report-store-prep.md。**移行なし・テスト t159**
+  1. OpenSky をやめた：実際に問い合わせていたのは毎晩の照合（verify_io.ts の /flights/arrival）だけだった（track・traffic・daily-archive は説明の字だけ）。照合の取り先を全機の記録（verify_arrivals・移行180）だけにし、OPENSKY_*・VERIFY_SOURCE・fetchTrack・_shared/track.ts を外した。型 OpenSkyFlight → Arrival（照合の決まりは同じ）。GitHub の定期実行（verify-flights.yml）は鍵なしで今のまま 3:30。表・RLS は変えない
+     - 読むだけの SQL：tools/pm-queries/verify_cover.sql（空港ごとの全機の記録の到着／日。0 の空港は「運航データなし」になりやすい）・docs/pm/verify-adsb-check.sql（SQL Editor。照合の結果を空港×結果で数える。入れる前と1週間後）
+     - 確かめ：deno test 351 passed・deno check 通過・t159／t119／t130 OK・migrations check・check_secrets OK
+  2. adsb.lol の作者への文：**docs/pm/adsblol-mail.md**（英語の本文＋日本語の意味＋数の出どころ）。4つの円 1日約8,640回・乗る便の便名 45秒の覚え・塗装機の出発 1日約180回（上限200）・鍵の状況とヘッダー名を聞く。【 】2か所（sponsor・受信機）は本人が決める。送るのは本人
+  3. ODPT の dc:date：**サーバーも画面ももう出している**（odpt_feed_at（移行191）→ 画面の ODPT_CREDIT 33か所、airport-now の dc_date）。関数ごとには足さない。本番で dc_date が入っているかは docs/pm/odpt-feed-dates-check.sql（SQL Editor）。共有画像 ydayCard だけ時刻なし → チェックインへ依頼
+  - 本人（PM）に：① #325 を入れてよいか ② 入れたら OPENSKY_* の Secrets と変数 VERIFY_SOURCE を消してよい ③ メールの【 】を決めて送る ④ odpt-feed-dates-check.sql・verify_cover.sql の結果
 - **【12/4 20時40分 PM から・急ぎ】reg_week が本番で遅い → 12/4 夜の2回目で作った（答え待ち）**：ブランチ data/reg-week-slow（main bc93404f から）→ **PR #324（下書き）**。報告 docs/pm/report-reg-week-slow.md。**移行218・t158**
   - **PM の数字は測り方の誤り**：reg_week_speed.sql は始めの時刻を1回しか取らず、ミリ秒が**それまでの呼び出しの合計**になっていた（JA8089 26ms は最初に流れた機体だから）。「登録記号ごとの固定の重さ」は影。本番は15回の合計 約9.2秒＝1回 平均 約0.6秒の見込み。測り方を直した（1つの式で「時刻・関数・時刻」・2回ずつ）
   - 本当の重さ：毎日の記録を便名で探す所。主キーの先頭が日付の範囲なので flight = any(…) が索引に入らず、期間の便ぜんぶ（31日で9万行）を便名の一覧と比べていた（移行215 の直しは小さいデータでしか効いていなかった）
@@ -43,11 +50,12 @@
 
 ## 移行とテストの番号
 - main の最新は **215**（reg_week_fast・12/4 #321）。テストは t155 まで main にある
-- 使っている番号：**216**（livery_depart・#316・t156）・**217**（board_dep_gate・#322・t157）・**218**（reg_week_keys・#324・t158）。次に新しく作るものは **219 以降・t159 以降**。217 が先に入れば #316 の 216 はそのまま（番号の抜けは移行の順に響かない）。ぶつかったら `node tools/migrations.mjs rebase`
+- 使っている番号：**216**（livery_depart・#316・t156）・**217**（board_dep_gate・#322・t157）・**218**（reg_week_keys・#324・t158）・t159（verify_cover・#325・移行なし）。次に新しく作るものは **219 以降・t160 以降**。217 が先に入れば #316 の 216 はそのまま（番号の抜けは移行の順に響かない）。ぶつかったら `node tools/migrations.mjs rebase`
 - 反映の前に main に別の移行が先に入っていれば `node tools/migrations.mjs rebase`
 - 前の番号の経緯（153〜214・閉じた PR の番号など）は data-old-1203.md の「移行とテストの番号」
 
 ## 次にやること
+0. ストアの前（〜12/10）：#325 の答え。verify_cover.sql で 0 の空港が多ければ、照合で「運航データなし」にせず「当てはまる便なし」（3回まで試す）にする案を出す。odpt-feed-dates-check.sql で dc_date が空なら取り込み（odpt_date.ts）を見直す。adsb.lol の返事が来たら回数・鍵のヘッダーを合わせる。そのあと塗装機（#316）と reg_week（#324）
 1. PR #316（塗装機）：入れたら1週間後に livery_depart_watch.sql で missed の多い会社を見て、手の一覧に便ごとの行を足すか外す。ba5_livery.sql の結果で mins_seen を確かめる
 1b. PR #322（案内板）：dep_status_values.sql の結果で Boarding などが来ているか・ゲートの入る割合を見る。来ていなければ #317 に「搭乗中は出ない」と伝える
 2. reg_week（#324）：直した reg_week_speed.sql と explain 2本の結果を見る。218 で下がらない所が残れば（1回目と2回目の差＝ディスクの読み、全機の記録の読み）、そこを直す。式の索引（約30MB）は最後の案
@@ -57,6 +65,7 @@
 6. それ以外は PM の指示を待つ（勝手に新しい機能は始めない）。指示のない回は下の「定期の仕事」
 
 ## ほかの担当への依頼
+- チェックインへ（12/4・data/no-opensky #325。詳しくは report-store-prep.md）：(1) 「きのうの空港」の共有画像（ydayCard・src/index.html 16991行目あたり）の出典に、その日の日付か ODPT_AT の時刻を添える（ODPT の約束：データの時刻）(2) 急がない：15420行目のコードのコメント「（OpenSky。10〜20秒遅れ）」を「（adsb.lol）」に（画面には出ない）。照合は全機の記録だけになるが、flights の返す形は同じ
 - チェックインへ（12/4・data/board-dep-gate #322。詳しくは report-board-dep-gate.md）：airport_board が next_dep[].gate・next_dep[].boarding・next_arr[].gate・dep_today・arr_today を返すようになる（未反映）。#317 の ttRow・boardTT はそのまま読める形なので直しは要らない。boarding は本番で ODPT が値を出しているときだけ true
 - チェックインへ（11/30・data/reg-week #302。詳しくは report-reg-week.md の5）：機体の1週間の3つの入口から `sb.rpc('reg_week', { p_reg, p_days: 7 })`。kind odpt は定刻（下に実際）と遅れのピル、nomatch は「ごろ」と推定の印、no_odpt は定刻と遅れなしで usual_late があれば「いつもより ○分（推定）」。まとめは summary（air_min を「○時間○分」に）。出典は ODPT の時点の文と adsb.lol（ODbL）
 - チェックインへ（11/27・data/feedback #285。詳しくは report-feedback.md の「影響」）：「不具合・意見を送る」の画面（マイページとエラーの画面。F1・F2）から、ログインしていれば `sb.from('feedback').insert({kind, body, app_version, screen, device, last_error, airport, session})`（返す行は読まない。読むなら列を名指し）、していなければ `functions/v1/feedback-submit` へ POST（同じ形）。kind は bug／request／airport_data、last_error は client_errors の kind（文は入れない）、session は log_events と同じ起動ごとの値。断られたときの札：too_many（10分おいて）・closed（受け付けを止めている）。位置は送らない。自分の送った分と状態は `sb.rpc('my_feedback')`
@@ -130,3 +139,4 @@
   2. **adsb.lol の作者への連絡**：11/7 の文の案を今の使い方（出発時の便名の問い合わせ 1日約180回を含む）に合わせて直し、docs/pm/adsblol-mail.md に。**送るのは本人**（旅そらの Gmail から）
   3. ODPT の dc:date：画面に出すための値（データの時刻）を、時刻表・便の情報を返す所で返しているか確かめ、無ければ足す（チェックインが表示する）
   - 塗装機の出発時の知らせ（#316）と reg_week の遅さはこのあと。どちらも審査に出す前に入れば入れる
+  - → 12/4 夜の3回目で PR #325（OpenSky をやめた・連絡文・dc:date の確かめ）。上の「いま持っている仕事」の先頭
