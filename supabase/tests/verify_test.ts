@@ -1,12 +1,12 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { callsignFor, match, type OpenSkyFlight } from "../functions/_shared/verify.ts";
+import { callsignFor, match, type Arrival } from "../functions/_shared/verify.ts";
 
 const t = (s: string) => Date.parse(s);
 const sec = (s: string) => Math.floor(Date.parse(s) / 1000);
 // 羽田 → 新千歳：羽田で 08:10 にチェックイン、新千歳で 10:05 にチェックイン
 const f = { fromIcao: "RJTT", toIcao: "RJCC", dep: t("2026-10-03T08:10:00+09:00"), arr: t("2026-10-03T10:05:00+09:00"), flightNo: "JL501" };
-const ok: OpenSkyFlight = { icao24: "86e1a0", callsign: "JAL501  ", estDepartureAirport: "RJTT", estArrivalAirport: "RJCC", firstSeen: sec("2026-10-03T08:32:00+09:00"), lastSeen: sec("2026-10-03T09:58:00+09:00") };
-const other: OpenSkyFlight = { ...ok, icao24: "86e2b1", callsign: "ANA61   " };
+const ok: Arrival = { icao24: "86e1a0", callsign: "JAL501  ", estDepartureAirport: "RJTT", estArrivalAirport: "RJCC", firstSeen: sec("2026-10-03T08:32:00+09:00"), lastSeen: sec("2026-10-03T09:58:00+09:00") };
+const other: Arrival = { ...ok, icao24: "86e2b1", callsign: "ANA61   " };
 
 Deno.test("便名→コールサイン", () => {
   assertEquals(callsignFor("JL501"), "JAL501"); assertEquals(callsignFor("NH0061"), "ANA61"); assertEquals(callsignFor("6J21"), "SNJ21");
