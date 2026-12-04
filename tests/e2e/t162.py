@@ -90,7 +90,7 @@ async def main():
         r = await pg.evaluate("(() => { const b = document.querySelector('#dViews [data-vs-a3]'); return { has: !!b, on: b && b.getAttribute('aria-checked'), txt: $('dViewsBody').innerText }; })()")
         check('5 鉛筆のシートに「「3D」のカード」の ON／OFF（はじめ ON）', r['has'] and r['on'] == 'true' and '「3D」のカード' in r['txt'], r['txt'][-200:])
         m = await pg.evaluate(MEASURE, '#dViews')
-        m['small'] = [x for x in m['small'] if x != 'B:ON:11.5' and x != 'B:OFF:11.5']   # スイッチの中の「ON／OFF」の札は今の部品のまま（11/9 の決定の形）
+        m['small'] = [x for x in m['small'] if x not in ('B:ON:11.5', 'B:OFF:11.5', 'B:ON:12', 'B:OFF:12')]   # 12/3 基準表で 12px に。スイッチの中の「ON／OFF」の札は今の部品のまま（11/9 の決定の形）
         check('4 鉛筆のシート：字13px以上（スイッチの札は除く）・はみ出しなし', not m['small'] and not m['wide'], m)
         await pg.evaluate("document.querySelector('#dViews [data-vs-a3]').scrollIntoView({ block: 'center' })"); await pg.wait_for_timeout(150)
         await pg.screenshot(path=os.path.join(SHOTS, '03_sheet_390.png'))

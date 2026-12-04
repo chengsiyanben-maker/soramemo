@@ -2,7 +2,7 @@ import os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
 # 案内板の「これから着く便」を時刻表に（11/26 本人の指示・design/board-timetable 案A 到着）
 #   列（定刻／変更・便名・出発地（経由）・機材・ゲート・状況）、状況（定刻・遅れ・到着済み・欠航・推定）、「いま」の線、遅れの黄色、欠航の札、
-#   状況が変わったときだけパタパタ、動きを減らす設定では動かさない、出発の欄は今のまま。写真は 390・375（昼・暗い色）を docs/pm/shots-arr-timetable へ
+#   状況が変わったときだけパタパタ、動きを減らす設定では動かさない。12/3 から出発も時刻表（くわしくは t220）。写真は 390・375（昼・暗い色）を docs/pm/shots-arr-timetable へ
 import asyncio, json, shutil
 from datetime import datetime, timedelta, timezone
 from playwright.async_api import async_playwright
@@ -92,9 +92,9 @@ async def main():
         t = await pg.inner_text('#opsBoard .bdtt')
         check('16 国内線だけ：国際線の便は出さない', 'ロサンゼルス' not in t and '松山' in t)
         await pg.click('#opsBoard [data-board-kind="all"]'); await pg.wait_for_timeout(500)
-        # 出発の欄は今のまま
+        # 出発も時刻表（12/3 #277 出発も案A。くわしくは t220）
         await pg.click('#opsBoard [data-board-dir="dep"]'); await pg.wait_for_timeout(200)
-        check('17 出発の欄は今のまま（時刻表にしない）', await pg.locator('#opsBoard .bdtt').count() == 0 and '関西へ' in await pg.inner_text('#opsBoard .bdseq'))
+        check('17 出発も時刻表（行き先の列・到着の便は混ぜない）', await pg.locator('#opsBoard .bdtt.dep .tt').count() == 2 and '関西' in await pg.inner_text('#opsBoard .bdtt.dep') and await pg.locator('#opsBoard .bdseq').count() == 0)
         await pg.click('#opsBoard [data-board-dir="arr"]'); await pg.wait_for_timeout(200)
         check('18 到着に戻すと時刻表', await pg.locator('#opsBoard .bdtt .tt').count() == 9)
         STATE['nh52_late'] = False
