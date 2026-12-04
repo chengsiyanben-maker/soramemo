@@ -133,6 +133,11 @@ const ALLIANCE: [string, string, string, string, string?][] = [   // 登録記�
   //   今の塗装でのワンワールド機は airportspotting の一覧で確かめた。同じ一覧の 737-800（N837NN・N919NN・N973AN）は日本に来ないので入れない
   ["N791AN", "アメリカン航空", "777-200ER", "https://airportspotting.com/a-guide-to-american-airlines-special-aircraft-liveries"],
   ["N796AN", "アメリカン航空", "777-200ER", "https://airportspotting.com/a-guide-to-american-airlines-special-aircraft-liveries"],
+  // 2026-12-03：BA のワンワールド塗装の 777-200ER をあと2機（本人 OK。撮る人の写真の記録 AirHistory.net を出典に認める。アメリカン航空と同じ扱い）。
+  //   G-YMMU は 2023-01「Newly painted oneworld livery」から 2025-11 まで複数の記録、G-YMME は 2024-04「re-painted ... Oneworld」。
+  //   G-YMMT は Flightradar24 の画面で見ただけなので入れない（docs/pm/report-g-ymmt.md）
+  ["G-YMMU", "ブリティッシュ・エアウェイズ", "777-200ER", "https://www.airhistory.net/registration/G-YMMU"],
+  ["G-YMME", "ブリティッシュ・エアウェイズ", "777-200ER", "https://www.airhistory.net/photo/674618/G-YMME"],
 ];
 const ONEWORLD = new Set(["JAL", "北海道エアシステム", "ブリティッシュ・エアウェイズ", "アメリカン航空", "キャセイパシフィック航空", "カンタス航空", "カタール航空", "マレーシア航空", "スリランカ航空", "ハワイアン航空"]);
 const SKYTEAM = new Set(["ベトナム航空", "大韓航空", "中国東方航空", "デルタ航空", "エールフランス", "KLM"]);
