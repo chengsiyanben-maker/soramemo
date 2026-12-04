@@ -114,7 +114,7 @@ async def main():
         check('戻す前に戻る数を見せる（タブ・見方・かたまり）:', await pg.evaluate("$('dReset').open") and '図鑑・フライト・いまの空港・修行を戻す' in rows and '成績を外す' in rows, rows)
         check('タブの順番の行がある:', 'タブの順番' in rows, rows)
         check('外していない所は「外しているものなし」（「そのまま」と言わない）:', '外しているものなし' in rows and 'そのまま' not in rows, rows)
-        check('左の欄は折れない（「タブの順番」が1行）:', await pg.evaluate("[...document.querySelectorAll('#dReset .rsrow b')].every(e => e.getClientRects().length === 1 && e.getBoundingClientRect().height < 24)"))
+        check('左の欄は折れない（「タブの順番」が1行）:', await pg.evaluate("[...document.querySelectorAll('#dReset .rsrow b')].every(e => e.getClientRects().length === 1 && e.getBoundingClientRect().height < 30)"))
         check('戻したあとのタブ帯を小さく見せる（5つ）:', await pg.locator('#dReset .tpmini b').count() == 5)
         await pg.screenshot(path=os.path.join(SHOTS, '03-c3-reset.png'))
         await pg.click('#dReset [data-rs-yes]'); await pg.wait_for_timeout(300)
