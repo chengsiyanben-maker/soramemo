@@ -93,6 +93,15 @@ export const LIVERIES: Livery[] = [
   { reg: "B-7882", name: "中国国家博物館塗装（777-300ER）", airline: "中国東方航空", src: "https://www.planespotters.net/photo/news/archive/2025/09" },
   { reg: "B-6520", name: "アジアビーチゲームズ塗装（A330）", airline: "海南航空", src: "https://www.planespotters.net/photo/news/archive/2026/01" },
   { reg: "B-16740", name: "ハローキティ Lolly Jet（777）", airline: "エバー航空", src: "https://www.planespotters.net/photo/news/archive/2024/12" },
+  // 2026-12-04：日本に就航する会社の調べ（本人の指示）で足した。出典は公式・航空の報道
+  { reg: "JA871A", name: "ANA Future Promise（787-9・水と緑）", airline: "ANA", src: "https://www.aviationwire.jp/archives/261191" },
+  { reg: "JA874A", name: "ANA Green Jet（787-8）", airline: "ANA", src: "https://travel.watch.impress.co.jp/docs/news/1455560.html" },
+  { reg: "JA868J", name: "CONTRAIL 大気観測機", airline: "JAL", src: "https://press.jal.co.jp/ja/release/202512/009167.html" },
+  { reg: "JA17FJ", name: "FDA ブラックレッド（17号機）", airline: "FDA", src: "https://worldairlinenews.com/2026/11/28/fuji-dream-unveils-its-17th-embraer-e175-registration-ja17fj-in-a-striking-black-and-red-special-livery-known-as-black-red/" },
+  { reg: "B-16217", name: "ハローキティ 粉萌機（A321）", airline: "エバー航空", src: "https://www.evaair.com/zh-tw/fly-prepare/our-fleets/eva-special-livery-jets/" },
+  { reg: "B-16332", name: "ハローキティ 夢想機（A330）", airline: "エバー航空", src: "https://www.evaair.com/zh-tw/fly-prepare/our-fleets/eva-special-livery-jets/" },
+  { reg: "B-16333", name: "ハローキティ 派對機（A330）", airline: "エバー航空", src: "https://www.evaair.com/zh-tw/fly-prepare/our-fleets/eva-special-livery-jets/" },
+  { reg: "LX-VCM", name: "Cutaway（747-8F 貨物機）", airline: "カーゴルックス", src: "https://worldairlinenews.com/tag/747-800/" },
   { reg: "B-16722", name: "ハローキティ Besties Jet（777）", airline: "エバー航空", src: "https://www.planespotters.net/photo/news/archive/2024/08" },
   { reg: "B-LHR", name: "大公報塗装（A330）", airline: "香港航空", src: "https://www.planespotters.net/photo/news/archive/2024/12" },
   { reg: "B-LPP", name: "オーシャンパーク・パンダ塗装（A320）", airline: "香港航空", src: "https://www.planespotters.net/photo/news/archive/2026/03" },
@@ -138,9 +147,12 @@ const ALLIANCE: [string, string, string, string, string?][] = [   // 登録記�
   //   G-YMMT は Flightradar24 の画面で見ただけなので入れない（docs/pm/report-g-ymmt.md）
   ["G-YMMU", "ブリティッシュ・エアウェイズ", "777-200ER", "https://www.airhistory.net/registration/G-YMMU"],
   ["G-YMME", "ブリティッシュ・エアウェイズ", "777-200ER", "https://www.airhistory.net/photo/674618/G-YMME"],
+  // 2026-12-04：日本に就航する会社の調べで足した（アライアンス塗装は撮る人の記録も出典に認める）
+  ["JA880A", "ANA", "787-9", "https://flyteam.jp/registration/JA880A"], ["JA869J", "JAL", "787-9", "https://flyteam.jp/airline/jal"],
+  ["B-18311", "チャイナエアライン", "A330-300", "https://zh.flightaware.com/photos/view/4806158-3ce8cd6871cd308bc860a8b2d4f0f02ec344f930"],
 ];
 const ONEWORLD = new Set(["JAL", "北海道エアシステム", "ブリティッシュ・エアウェイズ", "アメリカン航空", "キャセイパシフィック航空", "カンタス航空", "カタール航空", "マレーシア航空", "スリランカ航空", "ハワイアン航空"]);
-const SKYTEAM = new Set(["ベトナム航空", "大韓航空", "中国東方航空", "デルタ航空", "エールフランス", "KLM"]);
+const SKYTEAM = new Set(["ベトナム航空", "チャイナエアライン", "大韓航空", "中国東方航空", "デルタ航空", "エールフランス", "KLM"]);
 for (const [reg, airline, type, src, until] of ALLIANCE) {
   if (LIVERIES.some((l) => l.reg === reg)) continue;
   const name = `${ONEWORLD.has(airline) ? "ワンワールド" : SKYTEAM.has(airline) ? "スカイチーム" : "スターアライアンス"}塗装（${type}）`;
