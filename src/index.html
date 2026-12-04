@@ -1225,6 +1225,7 @@ dialog.tpsheet .dlg{display:flex;flex-direction:column;overflow:hidden;padding-b
 @keyframes ohUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#v-ops.ohup #opsAside>*,#v-ops.ohup #opsPside>*{animation:none}}
 dialog.ohsrc h3{font-size:22px;font-weight:900;margin:0}
+dialog.ohsrc dd .odptat{display:block;margin-top:2px;font-size:13px;color:var(--t-mute2)}   /* 12/4 store-ready：ODPT のデータの時刻は小さく薄いグレーで */
 dialog.ohsrc .ohsh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 dialog.ohsrc .ohsh button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#16233A;color:#fff;font:800 15px var(--gothic);cursor:pointer}
 dialog.ohsrc dl{margin:12px 0 0}dialog.ohsrc dt{font-size:15px;font-weight:800;margin-top:12px}dialog.ohsrc dd{margin:2px 0 0;font-size:15px;color:#374151;line-height:1.6}
@@ -5705,9 +5706,13 @@ function odptAtText(at, dateOnly){
   const hm = `${d.getUTCHours()}時${String(d.getUTCMinutes()).padStart(2, "0")}分`;
   return d.toISOString().slice(0, 10) === today.toISOString().slice(0, 10) ? hm : `${d.getUTCMonth() + 1}月${d.getUTCDate()}日${dateOnly ? "" : " " + hm}`;
 }
-function odptCredit(){
+// 「運航情報 ○時○分・時刻表 ○月○日」（取れないあいだは空）。出典の文と、運用の「出典と注意」のシートで使う
+function odptAtLine(){
   const st = odptAtText(ODPT_AT.status), tt = odptAtText(ODPT_AT.timetable, true);
-  const at = [st && `運航情報 ${st}`, tt && `時刻表 ${tt}`].filter(Boolean).join("・");
+  return [st && `運航情報 ${st}`, tt && `時刻表 ${tt}`].filter(Boolean).join("・");
+}
+function odptCredit(){
+  const at = odptAtLine();
   return `出典：公共交通オープンデータセンター（${at ? `<span class="odptat">${at}時点</span>。` : ""}正確・完全とは限りません。表示について航空会社へ直接問い合わせないでください。<a href="terms.html#data" target="_blank" rel="noopener">くわしく</a>）`;
 }
 let ODPT_CREDIT = odptCredit();
@@ -8360,6 +8365,7 @@ async function initServer(){
   try{ await loadScript(SUPABASE_JS); if(!window.supabase || !window.supabase.createClient) throw new Error("supabase-js missing"); }catch(e){ say("サーバーにつながりませんでした。電波のよい場所で開き直してください。", true); return; }
   sb = window.supabase.createClient(SORAMEMO_CONFIG.supabaseUrl, SORAMEMO_CONFIG.supabaseAnonKey);
   loadAppStatus(); loadNotices(); loadEvents();   // 3つは待たずに並べて呼ぶ（どれもログインの確かめより先）
+  loadOdptAtSoon();   // 12/4 store-ready：ODPT の出典の「○時○分時点」を、運用タブを開かなくても入れる（フライトの記録・修行・ホームのいまの空港も ODPT_CREDIT を使う。8秒あとに1回・3分に1回まで）
   const { data } = await sb.auth.getSession(); user = data.session ? data.session.user : null;
   sb.auth.onAuthStateChange((_ev, session) => { const u = session ? session.user : null; if((u&&u.id) !== (user&&user.id)){ user = u; CO = null; reload().then(() => flushQueue(true)); } });
   await reload(); flushQueue(true); afterCheckout();
@@ -15172,7 +15178,7 @@ function opsHubBack(){
 // i：出典と注意をまとめたシート（H6）
 function opsHubSrc(){
   $("dOpsSrcBody").innerHTML = `<div class="sph"><span class="grab" aria-hidden="true"></span></div><div class="ohsh"><h3 id="ohSrcT">出典と注意</h3><button type="button" data-close>閉じる</button></div>
-    <dl><dt>滑走路・機体の位置</dt><dd><a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>（ODbL）から判定</dd><dt>便・遅れ</dt><dd>公共交通オープンデータ（ODPT）・JAL・ANA の時刻表と運航情報</dd><dt>風・視程</dt><dd>気象通報（METAR）</dd><dt>滑走路の位置・運用時間</dt><dd>AIP JAPAN</dd></dl>
+    <dl><dt>滑走路・機体の位置</dt><dd><a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>（ODbL）から判定</dd><dt>便・遅れ</dt><dd>公共交通オープンデータ（ODPT）・JAL・ANA の時刻表と運航情報${odptAtLine() ? `<span class="odptat">${odptAtLine()}時点</span>` : ""}</dd><dt>風・視程</dt><dd>気象通報（METAR）</dd><dt>滑走路の位置・運用時間</dt><dd>AIP JAPAN</dd></dl>
     <p class="ohwarn"><b>推定と予想は保証しません。</b>運航の判断には使えません。</p>
     <button type="button" class="ohmore" data-oh-about>くわしい説明を読む</button>`;
   $("dOpsSrc").showModal();
