@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- 【12/4 定時の回・PM 12/4 21時20分の最優先（iPhone 版をストアに）】**下書き PR #327 checkin/store-ready**（報告 docs/pm/report-store-ready.md・写真 docs/pm/shots-store-ready/）。①ios-app を今の main で組み直し（build → build_www → cap sync が通る・README を main 前提＋Archive の手順）②CDN の部品（supabase-js・three・meshopt・leaflet・maplibre・maplibre-gl-leaflet・zxing）を build_www で www/vendor に入れ、CSP の sha256 を付け直す（transformers だけ CDN のまま。ios-app の devDependencies に同じ版。版を上げたら両方そろえる）③Info.plist arm64・写真の保存の理由の文・PrivacyInfo.xcprivacy（Resources に登録）・iPhone だけ（TARGETED_DEVICE_FAMILY 1）④web/support.html（サイトマップにも）⑤ODPT の時刻を initServer から loadOdptAtSoon・運用の「出典と注意」にも（変えた関数 odptAtLine 新・odptCredit・opsHubSrc・initServer、CSS dialog.ohsrc dd .odptat）⑥1月の予定のものが動く一覧。テスト t222。Xcode の Archive は本人の Mac で確かめが要る。答え待ち：報告の1〜4（iPhone だけ・プライバシーポリシーの直し・サポートのページの中身・振り返りの共有画像の出典の時刻）
 - 【12/4 20時25分ごろ】**#317（dep-timetable）と #320（tokens）が main に入った**。見張りは外れた。いま見張っている PR はない。残りは本人の答え（report-dep-timetable.md の1〜3・report-tokens-app.md の1〜3）。答えが来たら main から新しいブランチで直す
 - 【12/4 手動の回（PM「12/3 23時17分の #277・#268 をやって」）】前の回で PR #317・#320 に出し済みなので、重ねて作らなかった。main に #318（a3-reg）が入ってどちらもぶつかっていた（web/ だけ）→ 両方に main を取り込み web/ を組み立て直した（#317 630d866a・#320 f865fc0e）。apply_tokens.py を流し直しても変わる所なし。#320 は t221・t205・t212・t165、#317 は t220・t205・t212・t133 成功。どちらもぶつかりなし。残りは PM が本人に写真を見せて OK を待つこと
 - **12/3 定時の回（PM 12/3 23時17分の積み・本人 OK の画面2件）**：どちらも下書きの PR で止まっている。**出す前に PM が本人に写真を見せる**。2つは src/index.html では自動で重なる（試した）。ぶつかるのは組み立てた web/index.html・web/sw.js だけなので、あとから入る方で main を取り込み `node tools/build.mjs` で作り直す
@@ -813,6 +814,9 @@
 - 確認コードは6けた。メールは Gmail、Supabase の送信上限は1時間100通
 
 ## 次にやること
+- 【12/4 store-ready】PR #327：PM が見て本人の答え（報告の1〜4）を待つ。入る前に t222・t129・t130・t136・t146・t212・t221 を流す。プライバシーポリシーの直しは本人 OK のあと（個人情報の扱いなので自動の反映に入れない）。残り：アプリの通知（APNs）はまだ（「準備中」）。ストアの写真はデザイン担当の design/store-shots。本人の Mac で Archive が通らなければ README の手順を直す
+- 【テストの番号】次は t223（t222 store-ready）
+- 【手元の道具】build.mjs のフォントの組み立てに python の brotli が要る（pip install --break-system-packages brotli）。www を http で配ってテストするときは、本物の capacitor.js を偽物に差し替える（ブラウザでは「アプリでない」と答えるため）。CSP（eval なし）のページでは wait_for_function が使えないことがあるので evaluate で待つ
 - 【12/3 dep-timetable】PR #317：PM が本人に写真を見せて OK を待つ。入る前に t220・t212・t59・t130・t133・t139・t148・t162・t209・tests/ops を流す。本人の答え（報告の1〜3：搭乗中のデータ・dep_today と出発のゲート・出発済みの時刻を出すか）で直す。データ担当に boarding・dep_today・出発の gate を足してもらうなら PM から依頼
 - 【12/3 tokens】PR #320：PM が本人に並べた写真を見せて OK を待つ。入る前に全体（少なくとも t221・t119・t162・t165・t140・t212・t220・t24・t118・t124・t183・t195・t196・tests/ops）を流す。#317 と両方入れるときは、あとの方で web/ を作り直し t220 と t221 を両方流す。本人の答え（報告の1〜3：14→15px・札を日誌と半券にも・線の小箱を面に）で直す
 - 【テストの番号】次は t222（t220 dep-timetable・t221 tokens。t250 はどこかのブランチが使っている）
@@ -1718,7 +1722,7 @@ review-c4：見せてよい。本人の答え（ON／OFF か −／＋ か）を
   2. #268（design/tokens）：見た目の基準表を入れる。表の9項目（枠の色・小箱・灰の字の色・字の大きさ7段・角丸など）をそろえる／下のタブの名前を 10.5px→12px／便の会社コードの札は**淡い色の案2**。一度にまとめて1つの PR。今の画面の写真と並べて見せる
   - #263（checkin/a3-reg）は PM が今の main に合わせてテストし、公開する（触らなくてよい）
 
-- **【12/4 21時20分 PM から・最優先・本人 OK：年内に iPhone 版をストアに出す（〜12/10 確かめ・12/15 TestFlight・12/18ごろ審査・12/25ごろ公開）】**
+- **【→ 1〜4 は PR #327（checkin/store-ready・報告 report-store-ready.md）】【12/4 21時20分 PM から・最優先・本人 OK：年内に iPhone 版をストアに出す（〜12/10 確かめ・12/15 TestFlight・12/18ごろ審査・12/25ごろ公開）】**
   1. ios-app（Capacitor）を今の main に合わせ直し、build_www で組んで動くか（シミュレーターで撮れなければ、本人が Mac で貼る手順を最新に）。今の main の web と違う所（サービスワーカー・CSP の wasm-unsafe-eval・3D の glb の読み込み・位置・通知）を確かめる
   2. **ストアに出すのに足りないもの一覧**を docs/pm/report-store-ready.md に：位置情報の使う理由の文（Info.plist）・プライバシーの申告（Privacy manifest・App Store Connect の「データの扱い」の答えの案）・アカウント削除の道すじ・ログインなしで試せる道（審査用）・サポートの URL とプライバシーポリシーの URL・年齢区分・スクリーンショットの大きさ（6.9 インチなど）・アイコン。足りないものは作る（画面が変わるものは写真を PM へ）
   3. ODPT の dc:date（データの時刻）の表示がまだの所に出す（文は小さく薄いグレー。データ担当が値を返す）
