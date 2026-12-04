@@ -44,7 +44,7 @@
 - t158 35項目：UTC・日本時間とも NG 0（前と同じ答え・鍵で引く形・期間の便ぜんぶを比べる形がない・計画に flight = ANY の Filter が出ない・時刻表の日の確かめは主キーの端・権限・索引や上限を足していない・pm:explain の包みは read only・60秒・rollback・2本の問い合わせが pm_reader で計画を出せる・測る問い合わせは1回ずつの時間）
 - わざと壊した確かめ：reg_week_speed.sql を前の形に戻すと t158 が3項目落ちる
 - t155（移行214 と同じ答え。218 を当てた後でも通る）・t153・t151・t152・t154：UTC・日本時間とも NG 0
-- SQL のテスト全部（157本）：UTC で NG 0（t92 は並べると重いので1本で流した。結果は下の帳面）
+- SQL のテスト全部（157本）：UTC で NG 0（t92 は並べると重いので1本で流し、NG 0）
 - migrations check（206件・重なりなし）・check_secrets OK
 - 手元の Postgres 16（本番に近い量）で、pm_query.mjs を pm_reader でつないで3本とも流せた（explain は約0.3秒）
 
