@@ -148,7 +148,8 @@ check(`だめな文 ${badSql.length}本はどれも断る（理由も合う）`,
 check('末尾の ; とコメントを外す', checkSql('select 1;\n-- おわり\n').sql === 'select 1' && checkSql("select ';'").sql === "select ';'", [checkSql('select 1;\n-- おわり\n').sql]);
 const pOk = parseParams('airline=JL day=2026-11-20');
 check('変数：名前=値 を読む', pOk.ok && JSON.stringify(pOk.params) === '[["airline","JL"],["day","2026-11-20"]]', pOk);
-const pBad = ["day=2026'--", 'a=b;c', 'A=1', 'x=' + 'a'.repeat(41), 'x', 'x=a\\b', 'x=$(id)'].filter(s => parseParams(s).ok);
+const pBad = ["day=2026'--", 'a=b;c', 'A=1', 'x=' + 'a'.repeat(81), 'x', 'x=a\\b', 'x=$(id)'].filter(s => parseParams(s).ok);
+const pList = parseParams('prefixes=BAW,AAL,EVA'); check('変数：カンマで区切った一覧は通る', pList.ok, pList);
 check('変数：引用・; ・大文字の名前・長すぎ・= なし・\\・$ は断る', pBad.length === 0, pBad);
 check('変数：空なら0個', parseParams('').ok && parseParams('').params.length === 0);
 const nBad = ['../x.sql', 'x.txt', 'X.sql', '/etc/p.sql', 'a/b.sql', 'nai.sql', '.sql'].filter(s => !checkName(s));

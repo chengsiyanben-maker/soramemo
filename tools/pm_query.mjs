@@ -88,8 +88,8 @@ export function checkSql(sql) {
 export function parseParams(text) {
   const out = [];
   for (const part of String(text || "").trim().split(/\s+/).filter(Boolean)) {
-    const m = /^([a-z][a-z0-9_]{0,30})=([A-Za-z0-9_.:+-]{1,40})$/.exec(part);
-    if (!m) return { ok: false, why: `変数の形がちがう：${part.slice(0, 50)}（名前=値。値は英数字と _ . : + - だけ・40字まで）` };
+    const m = /^([a-z][a-z0-9_]{0,30})=([A-Za-z0-9_.:+,-]{1,80})$/.exec(part);
+    if (!m) return { ok: false, why: `変数の形がちがう：${part.slice(0, 50)}（名前=値。値は英数字と _ . : + - , だけ・80字まで）` };
     out.push([m[1], m[2]]);
   }
   if (out.length > 10) return { ok: false, why: "変数は10個まで" };
