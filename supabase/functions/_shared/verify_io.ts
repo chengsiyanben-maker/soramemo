@@ -1,48 +1,23 @@
-// 照合（運航確認）の読み書きと、到着の一覧の取り先（OpenSky か、私たちの全機の記録 reg_legs）。
+// 照合（運航確認）の読み書きと、到着の一覧の取り先（私たちの全機の記録 reg_legs。adsb.lol・ODbL）。
 // Supabase の関数（verify-flights）と、GitHub の定期実行（tools/verify_flights.ts）の両方から使う。
-// OpenSky は Supabase のサーバーからは届かないため、毎晩の照合は GitHub の定期実行で動かす。
+// 12/4（ストアの前の宿題）：OpenSky はやめた。研究・非商用向けの条件で、ストアで配るアプリには使えないため。
+//   外へは問い合わせない（Supabase の中の関数 verify_arrivals を呼ぶだけ）ので、OpenSky の鍵も要らない。
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.117.2";
 import { type Deps, JOB, type Row } from "./verify_job.ts";
-import type { OpenSkyFlight } from "./verify.ts";
+import type { Arrival } from "./verify.ts";
 
-const API = "https://opensky-network.org/api";
-const TOKEN_URL = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
-
-// 照合で「その空港・時間帯に着いた機体」をどこから取るか。VERIFY_SOURCE=adsb なら私たちの全機の記録（reg_legs。adsb.lol・ODbL）、
-// それ以外は今までどおり OpenSky（研究・非商用向けなので、ストアの前に adsb に切り替える案。11/16 data/redo-1116）
-export type VerifySource = "opensky" | "adsb";
-export const verifySource = (v: string | undefined | null): VerifySource => (v ?? "").trim().toLowerCase() === "adsb" ? "adsb" : "opensky";
-
-// reg_legs から OpenSky と同じ形の到着の一覧を返す（関数 verify_arrivals。窓は2日まで）
+// reg_legs から到着の一覧を返す（関数 verify_arrivals。窓は2日まで）
 export function adsbArrivals(admin: Pick<SupabaseClient, "rpc">) {
-  return async (icao: string, begin: number, end: number): Promise<OpenSkyFlight[]> => {
+  return async (icao: string, begin: number, end: number): Promise<Arrival[]> => {
     const { data, error } = await admin.rpc("verify_arrivals", { p_arr_icao: icao, p_begin: new Date(begin * 1000).toISOString(), p_end: new Date(end * 1000).toISOString() });
     if (error) throw new Error("verify_arrivals " + error.message);
-    return Array.isArray(data) ? data as OpenSkyFlight[] : [];
+    return Array.isArray(data) ? data as Arrival[] : [];
   };
 }
 
-export function makeDeps(admin: SupabaseClient, opensky: { clientId: string; clientSecret: string; tokenUrl?: string }, source: VerifySource = "opensky"): Deps {
-  let token: { value: string; until: number } | null = null;
-  async function bearer(): Promise<string> {
-    if (token && Date.now() < token.until) return token.value;
-    const res = await fetch(opensky.tokenUrl || TOKEN_URL, { method: "POST", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "client_credentials", client_id: opensky.clientId, client_secret: opensky.clientSecret }) });
-    if (!res.ok) throw new Error(`token ${res.status}`);
-    const j = await res.json();
-    token = { value: j.access_token, until: Date.now() + Math.max(60, (j.expires_in ?? 1800) - 60) * 1000 };
-    return token.value;
-  }
-
-  async function fetchArrivals(icao: string, begin: number, end: number): Promise<OpenSkyFlight[]> {
-    const res = await fetch(`${API}/flights/arrival?airport=${icao}&begin=${begin}&end=${end}`, { headers: { Authorization: `Bearer ${await bearer()}` }, signal: AbortSignal.timeout(30000) });
-    if (res.status === 404) return [];          // その時間帯の記録なし
-    if (!res.ok) throw new Error(`arrival ${res.status}`);
-    return await res.json();
-  }
-
+export function makeDeps(admin: SupabaseClient): Deps {
   async function loadFlights(): Promise<Row[]> {
-    const today = new Date(); today.setUTCHours(0, 0, 0, 0);       // 到着記録は夜間にまとめて更新されるため、前日以前の分だけ
+    const today = new Date(); today.setUTCHours(0, 0, 0, 0);       // 前日以前の分だけ（全機の記録は毎晩まとめて整う）
     const { data, error } = await admin.from("flights")
       .select("id, dep_at, arr_at, flight_no, verify_attempts, from:airports!flights_from_airport_fkey(icao, iata), to:airports!flights_to_airport_fkey(icao, iata)")
       .in("status", ["provisional", "with_flight_no"]).lt("verify_attempts", JOB.maxAttempts)
@@ -55,9 +30,8 @@ export function makeDeps(admin: SupabaseClient, opensky: { clientId: string; cli
       fromIata: r.from?.iata || null, toIata: r.to?.iata || null }));
   }
 
-  async function save(id: number, status: "verified" | "no_data" | null, note: string, attempts: number, track?: [number, number][] | null) {
+  async function save(id: number, status: "verified" | "no_data" | null, note: string, attempts: number) {
     const patch: Record<string, unknown> = { verify_attempts: attempts, verify_note: note };
-    if (track) patch.track = track;
     if (status) patch.status = status;
     if (status === "verified") patch.verified_at = new Date().toISOString();
     const { error } = await admin.from("flights").update(patch).eq("id", id);
@@ -84,7 +58,6 @@ export function makeDeps(admin: SupabaseClient, opensky: { clientId: string; cli
     return data;
   }
 
-  // 航跡は OpenSky から取らない（研究・非商用だけの条件のため。11/20）。毎晩の daily-archive が全機の記録（adsb.lol・ODbL）から付ける
-  if (source === "adsb") return { loadFlights, fetchArrivals: adsbArrivals(admin), save, officialCheck, fillActual };
-  return { loadFlights, fetchArrivals, save, officialCheck, fillActual };
+  // 航跡は照合では付けない。毎晩の daily-archive が全機の記録（adsb.lol・ODbL）から付ける（11/20 から）
+  return { loadFlights, fetchArrivals: adsbArrivals(admin), save, officialCheck, fillActual };
 }

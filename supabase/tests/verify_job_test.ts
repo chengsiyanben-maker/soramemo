@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { runVerification, type Row } from "../functions/_shared/verify_job.ts";
-import type { OpenSkyFlight } from "../functions/_shared/verify.ts";
+import type { Arrival } from "../functions/_shared/verify.ts";
 
 const t = (s: string) => Date.parse(s), sec = (s: string) => Math.floor(Date.parse(s) / 1000);
 const rows: Row[] = [
@@ -10,7 +10,7 @@ const rows: Row[] = [
   { id: 4, fromIcao: "RJTT", toIcao: null, dep: 0, arr: 1, flightNo: null, attempts: 0 },                                                            // ICAOなし
   { id: 5, fromIcao: "RJTT", toIcao: "RJFF", dep: t("2026-10-03T07:00:00+09:00"), arr: t("2026-10-03T09:10:00+09:00"), flightNo: "JL305", attempts: 2 }, // 通信エラー
 ];
-const arrivals: Record<string, OpenSkyFlight[]> = {
+const arrivals: Record<string, Arrival[]> = {
   RJCC: [{ icao24: "a", callsign: "JAL501 ", estDepartureAirport: "RJTT", estArrivalAirport: "RJCC", firstSeen: sec("2026-10-03T08:32:00+09:00"), lastSeen: sec("2026-10-03T09:58:00+09:00") }],
   ROIG: [],
 };
@@ -32,7 +32,7 @@ Deno.test("照合の実行：確認・便名違い・記録なし・ICAOなし�
   assertEquals(calls, 3);                     // 同じ空港・同じ時間帯（1と2）は1回の問い合わせで済む
 });
 
-Deno.test("OpenSky で確かめられなかった便は、航空会社の運航情報で確かめる（通信エラーのときも）", async () => {
+Deno.test("全機の記録で確かめられなかった便は、航空会社の運航情報で確かめる（通信エラーのときも）", async () => {
   const saved: Record<number, [string | null, string, number]> = {};
   const sum = await runVerification({
     loadFlights: async () => rows,

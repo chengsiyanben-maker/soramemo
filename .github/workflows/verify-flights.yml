@@ -1,7 +1,7 @@
-# 毎晩の照合（運航確認）と、実際に飛んだ航路の取り込み。
-# OpenSky は Supabase のサーバーから届かないため、GitHub の実行環境で動かす（日本時間 3:30）。
+# 毎晩の照合（運航確認）と、実際の出発・到着の時刻の書き込み（日本時間 3:30）。
+# 照合は全機の記録（reg_legs。adsb.lol・ODbL）だけで行う。12/4 に OpenSky をやめたので、OpenSky の鍵は要らない。
 # 必要な設定（リポジトリの Settings → Secrets and variables → Actions）：
-#   Secrets  ：SUPABASE_SERVICE_ROLE_KEY、OPENSKY_CLIENT_ID、OPENSKY_CLIENT_SECRET
+#   Secrets  ：SUPABASE_SERVICE_ROLE_KEY
 #   Variables：SUPABASE_PROJECT_REF（反映の仕組みと同じもの）
 name: 毎晩の照合
 on:
@@ -20,10 +20,6 @@ jobs:
     env:
       SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
-      OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
-      # adsb にすると OpenSky を使わず全機の記録（reg_legs）で照合する（リポジトリの変数。未設定なら今までどおり OpenSky）
-      VERIFY_SOURCE: ${{ vars.VERIFY_SOURCE }}
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
