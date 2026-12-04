@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- 【12/4 本人「すべてok プライバシーポリシーは治して」】PR #327 に足した（14f985a8）：報告の1〜4は本人 OK。privacy.html を直した（確認コード・iPhone のアプリの部品・通知は準備中・画像の保存・改定日 12/4）。振り返りの共有画像の出典に「（時刻表 ○月○日時点）」（ydayOdptAt 新・ydayCard）。t222 全部成功。答え待ち：同意の版 PRIVACY_VER は上げていない（上げると全員に再同意。上げないのをおすすめ）。main を取り込み済み（#329 まで）
 - 【12/4 手動の回（「12/4 21時20分の最優先をやって」）】同じ仕事は PR #327（checkin/store-ready）に出し済みなので、重ねて作らなかった。main は #323 のまま変わらず、#327 はぶつかりなし（clean）・コメントなし。残りは報告の1〜4の答えと、本人の Mac での Archive の確かめ
 - 【12/4 定時の回・PM 12/4 21時20分の最優先（iPhone 版をストアに）】**下書き PR #327 checkin/store-ready**（報告 docs/pm/report-store-ready.md・写真 docs/pm/shots-store-ready/）。①ios-app を今の main で組み直し（build → build_www → cap sync が通る・README を main 前提＋Archive の手順）②CDN の部品（supabase-js・three・meshopt・leaflet・maplibre・maplibre-gl-leaflet・zxing）を build_www で www/vendor に入れ、CSP の sha256 を付け直す（transformers だけ CDN のまま。ios-app の devDependencies に同じ版。版を上げたら両方そろえる）③Info.plist arm64・写真の保存の理由の文・PrivacyInfo.xcprivacy（Resources に登録）・iPhone だけ（TARGETED_DEVICE_FAMILY 1）④web/support.html（サイトマップにも）⑤ODPT の時刻を initServer から loadOdptAtSoon・運用の「出典と注意」にも（変えた関数 odptAtLine 新・odptCredit・opsHubSrc・initServer、CSS dialog.ohsrc dd .odptat）⑥1月の予定のものが動く一覧。テスト t222。Xcode の Archive は本人の Mac で確かめが要る。答え待ち：報告の1〜4（iPhone だけ・プライバシーポリシーの直し・サポートのページの中身・振り返りの共有画像の出典の時刻）
 - 【12/4 20時25分ごろ】**#317（dep-timetable）と #320（tokens）が main に入った**。見張りは外れた。いま見張っている PR はない。残りは本人の答え（report-dep-timetable.md の1〜3・report-tokens-app.md の1〜3）。答えが来たら main から新しいブランチで直す
