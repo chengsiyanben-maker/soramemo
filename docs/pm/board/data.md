@@ -1,23 +1,29 @@
 # データ担当の帳面
 
-（12/3 の定期の回で書き直した。11/6〜12/3 の細かい記録は **docs/pm/board/data-old-1203.md**（全文の写し・消していない）。前の仕事の経緯はそちらを PR 番号で探す）
+（12/4 夜の回で「いま持っている仕事」を書き直した。12/3 の定期の回で書き直した。11/6〜12/3 の細かい記録は **docs/pm/board/data-old-1203.md**（全文の写し・消していない）。前の仕事の経緯はそちらを PR 番号で探す）
 
 ## いま持っている仕事
-- **【12/3 23時17分 PM から・本人 OK】海外の塗装機を「出発したとき」に知らせる：1・4 は作った、2 は設計、3 は文の見本まで**：ブランチ data/g-ymmt-livery → **PR #316（下書き）**。報告 docs/pm/report-livery-depart.md（と report-g-ymmt.md）。表・移行・RLS なし
-  - 1 作った：liveries.ts の ALLIANCE に G-YMMU・G-YMME（BA・777-200ER・ワンワールド・出典 AirHistory.net）。G-YMMT は足さない。liveries_test.ts を直した（11/16 の「G-YMMU は入っていない」を外し、12/3 の項目を足した）。**deno test はこの回の環境で動かせなかった**（入れて動かす操作が許されなかった）ので、node で一覧の中身だけ確かめた。反映の Actions の deno test で確かめてほしい。前の docs/pm/g-ymmt-livery-extra.sql は消した
-  - 4 作った：ba5_livery.sql の mins_seen は「着陸の前後30分に最後に見えた区間1つ」に結ぶ形に（前の日の区間を混ぜない。作り物で 70・67分）。sec4 が空だったのは G-YMMR が本番の一覧に入ったのが 11/19（#131）だったため
-  - 2 設計：対象は一覧に海外の塗装機を持つ会社の日本行きの便。出発地は記録にないので「いつもの着陸 −（大圏÷850km/h×1.1＋25分）」で出発を逆算。出発地は案A（adsb.im routeset を1週間とっておく・条件は未確認）か案B（手の一覧）。15・30・60分後に /v2/callsign、見つかったら残りは引かない、1日200回で止める。二重防止は livery_notified に D:<呼び出し符号>、notifyInbound は D: が20時間以内なら送らない。表 livery_depart_watch（RLS on・service_role だけ・pm_reader 読むだけ）
-  - 3 見本：「ブリティッシュ・エアウェイズ BA5 はワンワールド塗装（G-YMMU）でロンドン・ヒースローを出発しました。羽田に着くのは11時ごろの見込みです（推定）。」ほか（報告の表）
-  - 作ったもの（読むだけの SQL）：tools/pm-queries/livery_depart_count.sql（params=prefixes=BAW,AAL,…。1日に引く回数の見積もり）
-  - 本人（PM）に決めてほしいこと：① 文の見本 ② 出発地の案A／案B ③ ba5_livery.sql と livery_depart_count.sql を流す
-  - 12/3 夜にもう一度呼ばれた（同じ指示）：前の回で仕上がっていて、PR #316 にコメント・PM の返事はまだなかったので、作り直しはしていない。直したテスト liveries_test.ts の書き方の誤りがないことを node で確かめた（deno test はまだ）。見本と案の答え待ち
+- **【12/4 19時40分 PM から・本人「すべてOK」】の 1〜3 は 12/4 夜の回で作った（答え待ち）**
+  1. **海外の塗装機を「出発したとき」に知らせる**：ブランチ data/g-ymmt-livery（main bc93404f を取り込んだ）→ **PR #316（下書き）**。報告 docs/pm/report-livery-depart.md の「12/4 夜の回」。**移行216・t156・deno の livery_depart_test.ts**
+     - 表 livery_depart_watch（便ごとの見張り。消さない）・livery_depart_budget（日の回数。1日200回）。RLS 有効・service_role だけ書く・pm_reader 読むだけ（t151 の一覧に足した）。関数 livery_depart_cands・plan・due・mark（service_role だけ）。cron「livery-depart」5分ごと（statement_timeout 30s）
+     - 新しい Edge Function livery-depart（config.toml に足した）：1時間に1回 foreign_usual から見張りの行を作り、出発の15・30・60分後に /v2/callsign。海外の塗装機で日本まで1,500km より遠ければ1回知らせる（文は見本どおり・30分刻み「11時ごろ」）。出発地の名前は見つかった位置が出発地から飛べる範囲のときだけ
+     - 出発地の手の一覧（_shared/livery_depart.ts の ORIGINS）：BAW LHR・EVA TPE・THA BKK・AIC DEL・ACA YVR・HVN HAN・AAL DFW。UAL は便ごとに違うので入れていない
+     - airport-traffic の notifyInbound：D:呼び出し符号 が20時間以内なら送らない（I: の12時間は今のまま）
+     - 読むだけの SQL：livery_depart_watch.sql（params=days=7）。前の回の「区切り +」の直しは main の形（カンマ）に戻した
+     - **deno が入った**：npm の deno@2.5.6 を手元（/tmp/claude-0/denoinst）に入れれば `deno test --allow-read supabase/tests/` が動く（362 passed）。`DENO_CERT=/root/.ccr/ca-bundle.crt` を付ける
+  2. **出発の時刻表（#317）のための案内板の足し**：ブランチ data/board-dep-gate（main bc93404f から）→ **PR #322（下書き）**。報告 docs/pm/report-board-dep-gate.md。**移行217・t157**。表・RLS は変えない
+     - airport_board に next_dep[].gate・next_dep[].boarding・next_arr[].gate・dep_today・arr_today（今日の定刻の便数・欠航も入れる・p_kind に合わせる）
+     - ODPT の搭乗の状況は**ある**（Boarding・FinalCall・GateClosed。空港ページの kindOf が10月から使っている）。本番で来ているかは dep_status_values.sql（params=days=3）で数える
+     - 画面（checkin/dep-timetable）はもう gate・boarding・dep_today・arr_today を読む形なので、直しは要らない
+  3. 移行215（reg_week_fast）：後の値は PM が測って帳面に書く。下がらなければ固定の重さの元（最初の絞り込み）を見る
+  - 本人（PM）に：① 手の一覧の7社でよいか ② 移行217 を #317 と一緒に入れてよいか ③「今日 出発 ○便」に欠航を入れたままでよいか ④ 流す SQL：dep_status_values.sql（days=3）・入れて1週間後に livery_depart_watch.sql（days=7）
 - **定期の手入れ 12/3（定期の回・PM の指示なし）**：ブランチ maint/2026-12-03（main 5446d2c7 から）→ **PR #319（下書き）**。報告 docs/pm/maint/2026-12-03-report.md。**移行215・テスト t155**
   - 機体の1週間 reg_week を約3倍速く（関数の作り直しだけ）：便名のありうる書き方を並べる flight_no_forms（JL103 → JL103・JL0103）で主キー (svc_date, flight, dep) の2番目の列でも絞る・突き合わせの元 od を materialized。7日 36〜74ms → 11〜19ms、31日 110〜210ms → 38〜52ms（手元の Postgres 16・flight_history 100万行の作り物）。答えは前と同じ（作り物の25機×3期間・t155 の22機×3期間）
   - 新しい索引なし（式の索引なら 7日 5〜8ms だが 400日で約30MB 増える）。flight_lookup（1日・約9ms）とほかの便名の引き方（日付と空港で先に絞る）は直さない
   - 確かめ：t155 21項目 UTC・日本時間 NG 0（わざと壊すと6項目落ちる）。t153・t154・t152・t140 も両方 NG 0。SQL のテスト全部 156本 UTC NG 0（t92 は並べると5分を超えるので1本で流し直した）。migrations check（205件）・check_secrets OK
   - 12/4：PM が reg_week_speed.sql を流したら「変数の形がちがう」で断られた。区切りを + にする直し（521be9fa・#316 は b0e857b5）を出したが、PM は pm_query.mjs の方で「カンマを許す・80字まで」に直した（90ad0d02）。**main の SQL はカンマのままで正しい。+ の直しは使わない**
   - **12/4 公開 #321 で main に入った（移行215・t155・#316 の塗装機の一覧と SQL も一緒）。#319 は閉じられた**。反映の Actions は動いている途中だった
-  - 本人（PM）に：① 移行215 を入れてよいか ② 入れる前と後で reg_week_speed.sql（params=regs=JA8089,JA602J,JA73NX など）③ まだなら 11/30 の点検4本（role_timeouts・weekly_tables・cold_day_size・weekly_jobs）
+  - 本人（PM）に：入れた後の reg_week_speed.sql（params=regs=JA8089,JA602J,JA73NX など）の値・まだなら 11/30 の点検4本（role_timeouts・weekly_tables・cold_day_size・weekly_jobs）
 - **前の仕事の残り（main に入ったもの）**：移行211（feedback #285）・212（pm_reader #291→#292）・213（点検 #301）・214（機体の1週間 #302）と t154（#304）は main に入った。どれも本番の結果待ち（下の「次にやること」）
 
 ## 守る決定
@@ -29,19 +35,22 @@
 - （データ担当の手順・本人の決定ではない）帳面が大きくなったら（約50KB を超えたら）、定期の回で古い記録を data-old-<日付>.md に写してから短く書き直す（12/3 から。消さない）
 
 ## 移行とテストの番号
-- main の最新は **215**（reg_week_fast・12/4 #321）。テストは t155 まで main にある。次に新しく作るものは **216 以降・t156 以降**
+- main の最新は **215**（reg_week_fast・12/4 #321）。テストは t155 まで main にある
+- 使っている番号：**216**（livery_depart・#316・t156）・**217**（board_dep_gate・#322・t157）。次に新しく作るものは **218 以降・t158 以降**。217 が先に入れば #316 の 216 はそのまま（番号の抜けは移行の順に響かない）。ぶつかったら `node tools/migrations.mjs rebase`
 - 反映の前に main に別の移行が先に入っていれば `node tools/migrations.mjs rebase`
 - 前の番号の経緯（153〜214・閉じた PR の番号など）は data-old-1203.md の「移行とテストの番号」
 
 ## 次にやること
-1. PR #316（塗装機）：本人が文の見本と出発地の案を決めたら、移行216〜（livery_depart_watch と RLS）・裏の処理（airport-traffic か新しい関数・cron に statement_timeout）・テストを作る。ba5_livery.sql の結果で mins_seen を確かめる。deno test の結果を反映の Actions で見る
-2. PR #319（定期 12/3）：入れる前と後の reg_week_speed.sql の結果を見る。7日が下がっていなければ式の索引（約30MB）を案に
+1. PR #316（塗装機）：入れたら1週間後に livery_depart_watch.sql で missed の多い会社を見て、手の一覧に便ごとの行を足すか外す。ba5_livery.sql の結果で mins_seen を確かめる
+1b. PR #322（案内板）：dep_status_values.sql の結果で Boarding などが来ているか・ゲートの入る割合を見る。来ていなければ #317 に「搭乗中は出ない」と伝える
+2. 移行215（#321 で main に入った）：PM が測った後の値を見る。7日が下がっていなければ、固定の重さの元（最初の絞り込み）を見て、式の索引（約30MB）を案に
 3. 11/30 の点検（weekly_tables・cold_day_size・weekly_jobs・role_timeouts）の結果が来たら：死んだ行・使われていない索引（2週分で確かめてから）・時間のかかる cron・大きさの見込み・service_role の上限（11/30 の案A：値は weekly_jobs の最長の数倍・最大10分）
 4. 機体の1週間（#302・main）：reg_week_fn.sql の結果で推定（nomatch）の割合を見て、結ぶ幅や便名の直し方を見直す
 5. ほかの本番の結果待ち（どれも急がない。中身は data-old-1203.md の「次にやること」）：不具合・意見の報告（#285：本人の試し送り）・二重防止 idem-check（#240）・羽田成田の細かいデータ（#230）・印の速さ（#225）・運用予想 learn_hi の比べ直し（#85：12月中旬に42日そろったら rotation-eval-view.sql）・海外の便の見張り（#104 の foreign_watch のつなぎ）・時刻表 ANA_truncated（shugyo-timetable-check.sql）・管制の交信（#27 の案待ち）
 6. それ以外は PM の指示を待つ（勝手に新しい機能は始めない）。指示のない回は下の「定期の仕事」
 
 ## ほかの担当への依頼
+- チェックインへ（12/4・data/board-dep-gate #322。詳しくは report-board-dep-gate.md）：airport_board が next_dep[].gate・next_dep[].boarding・next_arr[].gate・dep_today・arr_today を返すようになる（未反映）。#317 の ttRow・boardTT はそのまま読める形なので直しは要らない。boarding は本番で ODPT が値を出しているときだけ true
 - チェックインへ（11/30・data/reg-week #302。詳しくは report-reg-week.md の5）：機体の1週間の3つの入口から `sb.rpc('reg_week', { p_reg, p_days: 7 })`。kind odpt は定刻（下に実際）と遅れのピル、nomatch は「ごろ」と推定の印、no_odpt は定刻と遅れなしで usual_late があれば「いつもより ○分（推定）」。まとめは summary（air_min を「○時間○分」に）。出典は ODPT の時点の文と adsb.lol（ODbL）
 - チェックインへ（11/27・data/feedback #285。詳しくは report-feedback.md の「影響」）：「不具合・意見を送る」の画面（マイページとエラーの画面。F1・F2）から、ログインしていれば `sb.from('feedback').insert({kind, body, app_version, screen, device, last_error, airport, session})`（返す行は読まない。読むなら列を名指し）、していなければ `functions/v1/feedback-submit` へ POST（同じ形）。kind は bug／request／airport_data、last_error は client_errors の kind（文は入れない）、session は log_events と同じ起動ごとの値。断られたときの札：too_many（10分おいて）・closed（受け付けを止めている）。位置は送らない。自分の送った分と状態は `sb.rpc('my_feedback')`
 - チェックインへ（11/26・#266）：src/index.html の TERMS に MSJ-T 40.6966,141.3878／IWK-T 34.1588,132.2351（範囲を広げるだけ。図鑑の「ターミナル ○/○」とターミナルの印の一覧からは外す：stamp_m 0 か tag「ビル」）。judge.ts 51行目を `(term.stamp_m ?? RULE.termStampM) > 0 &&` にすると 0m ちょうどでも印が出ない（任意）
@@ -106,9 +115,3 @@
 4. ブランチ maint/<日付> に移行（RLS もセット）とテストを置く。main と本番には入れない
 5. 報告は docs/pm/maint/<日付>-report.md：先週と比べた大きさ・遅い処理・直す案（効き目と危なさ）・本人に流してほしい SQL
 6. Supabase の無料枠・今のプランの上限まで、あとどのくらいで届くかの見込みも毎回書く
-
-- **【12/4 19時40分 PM から・本人「すべてOK」】**
-  1. PR #316 の続き：知らせの文は**見本どおり**（出発地が分からないときの文・特別塗装機の文も表どおり）。出発地は**案B（手の一覧）**で始める（livery_depart_count の本番の結果：EVA 18.6・UAL 14.4・HVN 9.9・THA 8.5・AAL 3.9・ACA 3.0・AIC 1.4・BAW 1.4 便/日 → 合計約61便・最大約180回）。adsb.im の条件の確認は急がない。移行216〜（livery_depart_watch と RLS）・裏の処理（statement_timeout）・テストを作って PR #316 に
-     - 1・4 と livery_depart_count.sql は公開 #321 で main に入った。main を取り込んでから続ける
-  2. 新しく：いまの空港の出発の時刻表（チェックイン #317）のために、サーバーの返す値に **dep_today（今日の出発便数）と出発のゲート（gate）** を足す。**ODPT に搭乗の状況（boarding）があるか**を調べ、あれば足す（なければ報告に「ない」と）。表を変えるなら移行と RLS をセットで
-  3. 移行215（#319）は公開 #321 に入れた。前の値（本番・12/4）：7日で JA306J 4,243ms・JA602J 1,048ms・JA73NX 3,825ms・JA781A 5,126ms・JA8089 49ms（31日もほぼ同じ＝日数でなく固定の重さ。0区間の JA781A でも5秒）。後の値は PM が測って帳面に書く。下がらなければ、固定の重さの元（最初の絞り込み）を見て
