@@ -1,8 +1,15 @@
 # データ担当の帳面
 
-（12/4 夜の回で「いま持っている仕事」を書き直した。12/3 の定期の回で書き直した。11/6〜12/3 の細かい記録は **docs/pm/board/data-old-1203.md**（全文の写し・消していない）。前の仕事の経緯はそちらを PR 番号で探す）
+（12/4 夜の2回目で reg_week の急ぎを足した。12/4 夜の回で「いま持っている仕事」を書き直した。12/3 の定期の回で書き直した。11/6〜12/3 の細かい記録は **docs/pm/board/data-old-1203.md**（全文の写し・消していない）。前の仕事の経緯はそちらを PR 番号で探す）
 
 ## いま持っている仕事
+- **【12/4 20時40分 PM から・急ぎ】reg_week が本番で遅い → 12/4 夜の2回目で作った（答え待ち）**：ブランチ data/reg-week-slow（main bc93404f から）→ **PR #324（下書き）**。報告 docs/pm/report-reg-week-slow.md。**移行218・t158**
+  - **PM の数字は測り方の誤り**：reg_week_speed.sql は始めの時刻を1回しか取らず、ミリ秒が**それまでの呼び出しの合計**になっていた（JA8089 26ms は最初に流れた機体だから）。「登録記号ごとの固定の重さ」は影。本番は15回の合計 約9.2秒＝1回 平均 約0.6秒の見込み。測り方を直した（1つの式で「時刻・関数・時刻」・2回ずつ）
+  - 本当の重さ：毎日の記録を便名で探す所。主キーの先頭が日付の範囲なので flight = any(…) が索引に入らず、期間の便ぜんぶ（31日で9万行）を便名の一覧と比べていた（移行215 の直しは小さいデータでしか効いていなかった）
+  - 移行218：鍵（区間の日の前後1日×便名の書き方）で主キーの先頭2列を「＝」で引く（offset 0）・時刻表の日の確かめは max で主キーの端・登録記号の所に reg is not null。手元（毎日の記録 3000便×60日・全機の記録 88万行）で 31日 270〜300ms → 17〜25ms、7日 16〜20ms → 約5ms。答えは 215 と同じ（180通り・t158）
+  - tools/pm_query.mjs：1行目が `-- pm:explain` なら explain (analyze, buffers, settings) で流す（read only・60秒）。問い合わせ reg_week_explain.sql（今の形）・reg_week_explain_new.sql（直す案。本番に関数がなくても中身の文で流せる）
+  - 手元の本番に近い Postgres 16：/usr/lib/postgresql/16/bin で postgres の利用者として initdb・pg_ctl（scratchpad の上のフォルダは 755 に。ときどき 700 に戻る）。役割 anon・authenticated・service_role・pm_reader、auth.uid/jwt/role、cron.job と cron.schedule/unschedule の作り物を先に作れば、移行は psql で全部通る
+  - 本人（PM）に：① reg_week_speed.sql（直した形・ブランチ data/reg-week-slow を選ぶ）で本当の時間 ② 遅い機体で reg_week_explain.sql と _new.sql を同じ変数で（Execution Time を比べる）③ 移行218 を入れてよいか ④ pm_query.mjs の pm:explain を足してよいか
 - **【12/4 19時40分 PM から・本人「すべてOK」】の 1〜3 は 12/4 夜の回で作った（答え待ち）**
   1. **海外の塗装機を「出発したとき」に知らせる**：ブランチ data/g-ymmt-livery（main bc93404f を取り込んだ）→ **PR #316（下書き）**。報告 docs/pm/report-livery-depart.md の「12/4 夜の回」。**移行216・t156・deno の livery_depart_test.ts**
      - 表 livery_depart_watch（便ごとの見張り。消さない）・livery_depart_budget（日の回数。1日200回）。RLS 有効・service_role だけ書く・pm_reader 読むだけ（t151 の一覧に足した）。関数 livery_depart_cands・plan・due・mark（service_role だけ）。cron「livery-depart」5分ごと（statement_timeout 30s）
@@ -36,14 +43,14 @@
 
 ## 移行とテストの番号
 - main の最新は **215**（reg_week_fast・12/4 #321）。テストは t155 まで main にある
-- 使っている番号：**216**（livery_depart・#316・t156）・**217**（board_dep_gate・#322・t157）。次に新しく作るものは **218 以降・t158 以降**。217 が先に入れば #316 の 216 はそのまま（番号の抜けは移行の順に響かない）。ぶつかったら `node tools/migrations.mjs rebase`
+- 使っている番号：**216**（livery_depart・#316・t156）・**217**（board_dep_gate・#322・t157）・**218**（reg_week_keys・#324・t158）。次に新しく作るものは **219 以降・t159 以降**。217 が先に入れば #316 の 216 はそのまま（番号の抜けは移行の順に響かない）。ぶつかったら `node tools/migrations.mjs rebase`
 - 反映の前に main に別の移行が先に入っていれば `node tools/migrations.mjs rebase`
 - 前の番号の経緯（153〜214・閉じた PR の番号など）は data-old-1203.md の「移行とテストの番号」
 
 ## 次にやること
 1. PR #316（塗装機）：入れたら1週間後に livery_depart_watch.sql で missed の多い会社を見て、手の一覧に便ごとの行を足すか外す。ba5_livery.sql の結果で mins_seen を確かめる
 1b. PR #322（案内板）：dep_status_values.sql の結果で Boarding などが来ているか・ゲートの入る割合を見る。来ていなければ #317 に「搭乗中は出ない」と伝える
-2. 移行215（#321 で main に入った）：PM が測った後の値を見る。7日が下がっていなければ、固定の重さの元（最初の絞り込み）を見て、式の索引（約30MB）を案に
+2. reg_week（#324）：直した reg_week_speed.sql と explain 2本の結果を見る。218 で下がらない所が残れば（1回目と2回目の差＝ディスクの読み、全機の記録の読み）、そこを直す。式の索引（約30MB）は最後の案
 3. 11/30 の点検（weekly_tables・cold_day_size・weekly_jobs・role_timeouts）の結果が来たら：死んだ行・使われていない索引（2週分で確かめてから）・時間のかかる cron・大きさの見込み・service_role の上限（11/30 の案A：値は weekly_jobs の最長の数倍・最大10分）
 4. 機体の1週間（#302・main）：reg_week_fn.sql の結果で推定（nomatch）の割合を見て、結ぶ幅や便名の直し方を見直す
 5. ほかの本番の結果待ち（どれも急がない。中身は data-old-1203.md の「次にやること」）：不具合・意見の報告（#285：本人の試し送り）・二重防止 idem-check（#240）・羽田成田の細かいデータ（#230）・印の速さ（#225）・運用予想 learn_hi の比べ直し（#85：12月中旬に42日そろったら rotation-eval-view.sql）・海外の便の見張り（#104 の foreign_watch のつなぎ）・時刻表 ANA_truncated（shugyo-timetable-check.sql）・管制の交信（#27 の案待ち）
@@ -116,3 +123,4 @@
 5. 報告は docs/pm/maint/<日付>-report.md：先週と比べた大きさ・遅い処理・直す案（効き目と危なさ）・本人に流してほしい SQL
 6. Supabase の無料枠・今のプランの上限まで、あとどのくらいで届くかの見込みも毎回書く
 - **【12/4 20時40分 PM から】移行215 の後の値（本番）：下がっていない**。7日で JA306J 4,414ms・JA602J 718ms・JA73NX 4,042ms・JA781A 9,192ms・JA8089 26ms（31日 JA306J 9,190ms）。0区間の JA781A が 9秒、JA8089 は 26ms。**登録記号ごとの固定の重さ**（日数によらない）が元。reg_week の最初の絞り込み（登録記号から全機の記録・reg_legs を探す所）を EXPLAIN で見る読むだけの SQL を tools/pm-queries に作って（PM が流す）、直す案を PR に。画面（機体の1週間）が数秒待つので急ぎ
+  - → 12/4 夜の2回目で PR #324（移行218・t158）。上の「いま持っている仕事」の先頭
