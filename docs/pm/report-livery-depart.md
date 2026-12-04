@@ -56,4 +56,4 @@
 
 ## 流してほしい SQL（読むだけ）
 - ba5_livery.sql（params=day=2026-12-03）：直した mins_seen と、候補4機が前の60日に来た日
-- livery_depart_count.sql（params=prefixes=BAW,AAL,EVA,AIC,ACA,THA,HAL,HVN,UAL）：1日に引く回数の見積もり
+- livery_depart_count.sql（params=prefixes=BAW+AAL+EVA+AIC+ACA+THA+HAL+HVN+UAL）：1日に引く回数の見積もり
