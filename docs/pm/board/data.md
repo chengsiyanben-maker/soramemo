@@ -9,7 +9,8 @@
      - 確かめ：deno test 351 passed・deno check 通過・t159／t119／t130 OK・migrations check・check_secrets OK
   2. adsb.lol の作者への文：**docs/pm/adsblol-mail.md**（英語の本文＋日本語の意味＋数の出どころ）。4つの円 1日約8,640回・乗る便の便名 45秒の覚え・塗装機の出発 1日約180回（上限200）・鍵の状況とヘッダー名を聞く。【 】2か所（sponsor・受信機）は本人が決める。送るのは本人
   3. ODPT の dc:date：**サーバーも画面ももう出している**（odpt_feed_at（移行191）→ 画面の ODPT_CREDIT 33か所、airport-now の dc_date）。関数ごとには足さない。本番で dc_date が入っているかは docs/pm/odpt-feed-dates-check.sql（SQL Editor）。共有画像 ydayCard だけ時刻なし → チェックインへ依頼
-  - 本人（PM）に：① #325 を入れてよいか ② 入れたら OPENSKY_* の Secrets と変数 VERIFY_SOURCE を消してよい ③ メールの【 】を決めて送る ④ odpt-feed-dates-check.sql・verify_cover.sql の結果
+  - **12/5 2時20分 公開 #332 で main に入った（#325 は閉じられた）**。その晩（日本時間 3:30）から照合は全機の記録だけ。t159 も main に
+  - 本人（PM）に：② OPENSKY_* の Secrets と変数 VERIFY_SOURCE を消してよい（もう読まない） ③ メールの【 】を決めて送る ④ odpt-feed-dates-check.sql・verify_cover.sql の結果
 - **【12/4 20時40分 PM から・急ぎ】reg_week が本番で遅い → 12/4 夜の2回目で作った（答え待ち）**：ブランチ data/reg-week-slow（main bc93404f から）→ **PR #324（下書き）**。報告 docs/pm/report-reg-week-slow.md。**移行218・t158**
   - **PM の数字は測り方の誤り**：reg_week_speed.sql は始めの時刻を1回しか取らず、ミリ秒が**それまでの呼び出しの合計**になっていた（JA8089 26ms は最初に流れた機体だから）。「登録記号ごとの固定の重さ」は影。本番は15回の合計 約9.2秒＝1回 平均 約0.6秒の見込み。測り方を直した（1つの式で「時刻・関数・時刻」・2回ずつ）
   - 本当の重さ：毎日の記録を便名で探す所。主キーの先頭が日付の範囲なので flight = any(…) が索引に入らず、期間の便ぜんぶ（31日で9万行）を便名の一覧と比べていた（移行215 の直しは小さいデータでしか効いていなかった）
@@ -49,7 +50,7 @@
 - （データ担当の手順・本人の決定ではない）帳面が大きくなったら（約50KB を超えたら）、定期の回で古い記録を data-old-<日付>.md に写してから短く書き直す（12/3 から。消さない）
 
 ## 移行とテストの番号
-- main の最新は **215**（reg_week_fast・12/4 #321）。テストは t155 まで main にある
+- main の最新は **215**（reg_week_fast・12/4 #321）。テストは t155 と t159（#325・12/5 #332）が main にある
 - 使っている番号：**216**（livery_depart・#316・t156）・**217**（board_dep_gate・#322・t157）・**218**（reg_week_keys・#324・t158）・t159（verify_cover・#325・移行なし）。次に新しく作るものは **219 以降・t160 以降**。217 が先に入れば #316 の 216 はそのまま（番号の抜けは移行の順に響かない）。ぶつかったら `node tools/migrations.mjs rebase`
 - 反映の前に main に別の移行が先に入っていれば `node tools/migrations.mjs rebase`
 - 前の番号の経緯（153〜214・閉じた PR の番号など）は data-old-1203.md の「移行とテストの番号」
