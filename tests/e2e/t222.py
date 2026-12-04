@@ -6,6 +6,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.abspath(os.path.jo
 #   3 書き換えた内側の script の sha256 が CSP と合っている（CSP の違反が出ない・本体の render が動く）
 #   4 CDN を全部止めても、サーバーの部品（supabase-js）・地図（leaflet・maplibre）・3D（three・meshopt）・バーコード（zxing）が読める
 #   5 ODPT のデータの時刻（odpt_feed_at）は、運用タブを開かなくても読み、運用の「出典と注意」にも「○時○分時点」が出る
+#   6 振り返りの共有画像の出典に「時刻表 ○月○日時点」（今日でも日付で書く）
 #   Supabase には接続しない（*.supabase.co への通信は止める）
 import asyncio
 from playwright.async_api import async_playwright
@@ -90,6 +91,12 @@ async def main():
             check('5 出典の文に「○時○分時点」', await pg.evaluate("/運航情報 \\d+時\\d\\d分・時刻表 \\d+月\\d+日時点/.test(ODPT_CREDIT)"), await pg.evaluate('ODPT_CREDIT.slice(0, 80)'))
             hub = await pg.evaluate("(() => { opsHubSrc(); const t = document.getElementById('dOpsSrcBody').textContent; document.getElementById('dOpsSrc').close(); return t; })()")
             check('5 運用の「出典と注意」にも時刻', '運航情報' in hub and '時点' in hub, hub[hub.find('便・遅れ'):hub.find('便・遅れ') + 70])
+            yd = await pg.evaluate("""async () => { const at = ydayOdptAt(); let ok = false;
+              try{ const cv = await ydayCard({ day:'2026-12-03', flights:420, late:31, cancelled:2, avg_delay:24, modes:{} }, 'HND'); ok = !!(cv && cv.width); }catch(e){ ok = 'NG ' + e.message; }
+              return { at, ok }; }""")
+            import re as _re
+            check('6 共有画像の出典に時刻表の日付', bool(_re.fullmatch(r'（時刻表 \d+月\d+日時点）', yd['at'])), yd['at'])
+            check('6 共有画像が描ける', yd['ok'] is True, yd['ok'])
             csp = await pg.evaluate('window.__csp')
             check('3 CSP の違反がない', not [x for x in csp if 'supabase' not in x and 'gsi' not in x], csp[:4])
             check('3 ページのエラーがない', not [e for e in errs if 'fetch' not in e.lower() and 'network' not in e.lower()], errs[:3])
