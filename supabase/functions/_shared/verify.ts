@@ -1,7 +1,8 @@
 // 便の照合（運航確認）のルール。ネットワークに触れない純粋な関数だけを置く。
-// OpenSky Network の /flights/arrival が返す1件（主な項目のみ）
-export type OpenSkyFlight = {
-  icao24: string;
+// 到着の一覧の1件。全機の記録（reg_legs。adsb.lol・ODbL）から関数 verify_arrivals が返す。
+// 項目の名前は、前に使っていた OpenSky の /flights/arrival と同じ形のまま（照合の決まりを変えないため。12/4 で OpenSky はやめた）
+export type Arrival = {
+  icao24: string;                   // 機体の目印（verify_arrivals では登録記号）
   callsign: string | null;          // 例 "JAL501  "（後ろに空白が入ることがある）
   estDepartureAirport: string | null; // 例 "RJTT"（推定なので null や別の空港のこともある）
   estArrivalAirport: string | null;
@@ -32,17 +33,17 @@ export const VERIFY = {
   afterArrMin: 20,    // 機体の最後の電波は駐機まで続くので、到着チェックインより少し後の記録も認める
 };
 
-// 照合の窓（OpenSky に問い合わせる範囲、UNIX秒）
+// 照合の窓（全機の記録を探す範囲、UNIX秒）
 export function windowFor(f: RecordedFlight) {
   return { begin: Math.floor((f.dep - VERIFY.beforeDepMin * 60e3) / 1000), end: Math.ceil((f.arr + VERIFY.afterArrMin * 60e3) / 1000) };
 }
 
 export type Verdict =
-  | { status: "verified"; matched: OpenSkyFlight; byCallsign: boolean }
+  | { status: "verified"; matched: Arrival; byCallsign: boolean }
   | { status: "no_data" }       // その空港・時間帯の到着記録が1件もない（受信範囲の外など）
   | { status: "unmatched" };    // 記録はあるが、当てはまる便がない
 
-export function match(f: RecordedFlight, arrivals: OpenSkyFlight[]): Verdict {
+export function match(f: RecordedFlight, arrivals: Arrival[]): Verdict {
   if (!arrivals.length) return { status: "no_data" };
   const { begin, end } = windowFor(f);
   const want = callsignFor(f.flightNo);
