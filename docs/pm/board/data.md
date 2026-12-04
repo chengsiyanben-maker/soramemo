@@ -8,14 +8,15 @@
   - 4 作った：ba5_livery.sql の mins_seen は「着陸の前後30分に最後に見えた区間1つ」に結ぶ形に（前の日の区間を混ぜない。作り物で 70・67分）。sec4 が空だったのは G-YMMR が本番の一覧に入ったのが 11/19（#131）だったため
   - 2 設計：対象は一覧に海外の塗装機を持つ会社の日本行きの便。出発地は記録にないので「いつもの着陸 −（大圏÷850km/h×1.1＋25分）」で出発を逆算。出発地は案A（adsb.im routeset を1週間とっておく・条件は未確認）か案B（手の一覧）。15・30・60分後に /v2/callsign、見つかったら残りは引かない、1日200回で止める。二重防止は livery_notified に D:<呼び出し符号>、notifyInbound は D: が20時間以内なら送らない。表 livery_depart_watch（RLS on・service_role だけ・pm_reader 読むだけ）
   - 3 見本：「ブリティッシュ・エアウェイズ BA5 はワンワールド塗装（G-YMMU）でロンドン・ヒースローを出発しました。羽田に着くのは11時ごろの見込みです（推定）。」ほか（報告の表）
-  - 作ったもの（読むだけの SQL）：tools/pm-queries/livery_depart_count.sql（params=prefixes=BAW,AAL,…。1日に引く回数の見積もり）
+  - 作ったもの（読むだけの SQL）：tools/pm-queries/livery_depart_count.sql（params=prefixes=BAW+AAL+…。1日に引く回数の見積もり）
   - 本人（PM）に決めてほしいこと：① 文の見本 ② 出発地の案A／案B ③ ba5_livery.sql と livery_depart_count.sql を流す
   - 12/3 夜にもう一度呼ばれた（同じ指示）：前の回で仕上がっていて、PR #316 にコメント・PM の返事はまだなかったので、作り直しはしていない。直したテスト liveries_test.ts の書き方の誤りがないことを node で確かめた（deno test はまだ）。見本と案の答え待ち
 - **定期の手入れ 12/3（定期の回・PM の指示なし）**：ブランチ maint/2026-12-03（main 5446d2c7 から）→ **PR #319（下書き）**。報告 docs/pm/maint/2026-12-03-report.md。**移行215・テスト t155**
   - 機体の1週間 reg_week を約3倍速く（関数の作り直しだけ）：便名のありうる書き方を並べる flight_no_forms（JL103 → JL103・JL0103）で主キー (svc_date, flight, dep) の2番目の列でも絞る・突き合わせの元 od を materialized。7日 36〜74ms → 11〜19ms、31日 110〜210ms → 38〜52ms（手元の Postgres 16・flight_history 100万行の作り物）。答えは前と同じ（作り物の25機×3期間・t155 の22機×3期間）
   - 新しい索引なし（式の索引なら 7日 5〜8ms だが 400日で約30MB 増える）。flight_lookup（1日・約9ms）とほかの便名の引き方（日付と空港で先に絞る）は直さない
   - 確かめ：t155 21項目 UTC・日本時間 NG 0（わざと壊すと6項目落ちる）。t153・t154・t152・t140 も両方 NG 0。SQL のテスト全部 156本 UTC NG 0（t92 は並べると5分を超えるので1本で流し直した）。migrations check（205件）・check_secrets OK
-  - 本人（PM）に：① 移行215 を入れてよいか ② 入れる前と後で reg_week_speed.sql（params=regs=JA8089,JA602J,JA73NX など）③ まだなら 11/30 の点検4本（role_timeouts・weekly_tables・cold_day_size・weekly_jobs）
+  - 12/4：PM が reg_week_speed.sql を流したら「変数の形がちがう」で断られた（値にカンマは使えない）。区切りを + に直した（521be9fa・#316 の livery_depart_count.sql も b0e857b5）。#319 に原因と流し直し方を1回コメントした
+  - 本人（PM）に：① 移行215 を入れてよいか ② 入れる前と後で reg_week_speed.sql（params=regs=JA8089+JA602J+JA73NX など）③ まだなら 11/30 の点検4本（role_timeouts・weekly_tables・cold_day_size・weekly_jobs）
 - **前の仕事の残り（main に入ったもの）**：移行211（feedback #285）・212（pm_reader #291→#292）・213（点検 #301）・214（機体の1週間 #302）と t154（#304）は main に入った。どれも本番の結果待ち（下の「次にやること」）
 
 ## 守る決定
