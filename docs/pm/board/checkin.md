@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- **【12/5 定時の回・PM 12/5 10時50分の積み（#327 の続き）】PR #327 に足した（e1d646d3）**：①②は前の回で済み。③紺の時刻表の機材の列で長い機材名（「781/32G」）が切れるのを直した：列 34→40px（行き先から）・「/」のあとで折り返す（ttEq を足した・boardTT で使う・CSS .c-eq／.c-eq .eqp）・短い機材名は1行のまま・行の高さはそのまま。t223 を足した（390・440 の出発と到着 18/18）。t212・t220・t221・t222・t130・t133・t139・t148・t162・t209・t59・t24・t118・t124 成功。写真 docs/pm/shots-store-ready/eq-*.png。④年齢区分 4+・iPhone だけ を report-store-ready.md の一覧に。main（a77fdae1）を取り込み済み・ぶつかりなし。デザイン担当は S2 を撮り直してよい（PM から design.md へ）。決めてほしいことは前の回の PRIVACY_VER（上げないのがおすすめ）だけ
 - 【12/4 本人「すべてok プライバシーポリシーは治して」】PR #327 に足した（14f985a8）：報告の1〜4は本人 OK。privacy.html を直した（確認コード・iPhone のアプリの部品・通知は準備中・画像の保存・改定日 12/4）。振り返りの共有画像の出典に「（時刻表 ○月○日時点）」（ydayOdptAt 新・ydayCard）。t222 全部成功。答え待ち：同意の版 PRIVACY_VER は上げていない（上げると全員に再同意。上げないのをおすすめ）。main を取り込み済み（#329 まで）
 - 【12/4 手動の回（「12/4 21時20分の最優先をやって」）】同じ仕事は PR #327（checkin/store-ready）に出し済みなので、重ねて作らなかった。main は #323 のまま変わらず、#327 はぶつかりなし（clean）・コメントなし。残りは報告の1〜4の答えと、本人の Mac での Archive の確かめ
 - 【12/4 定時の回・PM 12/4 21時20分の最優先（iPhone 版をストアに）】**下書き PR #327 checkin/store-ready**（報告 docs/pm/report-store-ready.md・写真 docs/pm/shots-store-ready/）。①ios-app を今の main で組み直し（build → build_www → cap sync が通る・README を main 前提＋Archive の手順）②CDN の部品（supabase-js・three・meshopt・leaflet・maplibre・maplibre-gl-leaflet・zxing）を build_www で www/vendor に入れ、CSP の sha256 を付け直す（transformers だけ CDN のまま。ios-app の devDependencies に同じ版。版を上げたら両方そろえる）③Info.plist arm64・写真の保存の理由の文・PrivacyInfo.xcprivacy（Resources に登録）・iPhone だけ（TARGETED_DEVICE_FAMILY 1）④web/support.html（サイトマップにも）⑤ODPT の時刻を initServer から loadOdptAtSoon・運用の「出典と注意」にも（変えた関数 odptAtLine 新・odptCredit・opsHubSrc・initServer、CSS dialog.ohsrc dd .odptat）⑥1月の予定のものが動く一覧。テスト t222。Xcode の Archive は本人の Mac で確かめが要る。答え待ち：報告の1〜4（iPhone だけ・プライバシーポリシーの直し・サポートのページの中身・振り返りの共有画像の出典の時刻）
@@ -816,6 +817,9 @@
 - 確認コードは6けた。メールは Gmail、Supabase の送信上限は1時間100通
 
 ## 次にやること
+- 【12/5 store-ready】PR #327：PM が見て入れるのを待つ（3回目まで済み）。入る前に t223・t222・t220・t212・t129・t130・t136・t146・t221 を流す。プライバシーポリシーは本人 OK 済み。PRIVACY_VER の答えが来たら直す。残り：アプリの通知（APNs）は準備中・本人の Mac での Archive の確かめ
+- 【テストの番号】次は t224（t223 機材の列）
+- 【手元の道具】build.mjs は tools/ で npm ci してから（根の package-lock.json は消さない）。テストで前の回の写真（shots-hnd-fix など）が撮り直されたら戻す
 - 【12/4 store-ready】PR #327：PM が見て本人の答え（報告の1〜4）を待つ。入る前に t222・t129・t130・t136・t146・t212・t221 を流す。プライバシーポリシーの直しは本人 OK のあと（個人情報の扱いなので自動の反映に入れない）。残り：アプリの通知（APNs）はまだ（「準備中」）。ストアの写真はデザイン担当の design/store-shots。本人の Mac で Archive が通らなければ README の手順を直す
 - 【テストの番号】次は t223（t222 store-ready）
 - 【手元の道具】build.mjs のフォントの組み立てに python の brotli が要る（pip install --break-system-packages brotli）。www を http で配ってテストするときは、本物の capacitor.js を偽物に差し替える（ブラウザでは「アプリでない」と答えるため）。CSP（eval なし）のページでは wait_for_function が使えないことがあるので evaluate で待つ
@@ -1731,4 +1735,4 @@ review-c4：見せてよい。本人の答え（ON／OFF か −／＋ か）を
   4. 1月の公開に入れる予定だったもの（夜の画面・タブから選ぶ・印の振動など）が今の main で動いているかの一覧
   - ほかの仕事より先に。終わったら PM へ
 
-- **【12/5 10時50分 PM から・本人 OK】#327（checkin/store-ready）の続き**：①プライバシーポリシーの直し（確認コード・iPhone 版は部品をアプリの中に）②きのうの振り返りの共有画像の出典に「時刻表 ○月○日時点」③紺の時刻表の機材の列で「781/3…」のように長い機材名が切れる（390／440 幅）のを直す（デザイン担当の指摘）④年齢区分 4+・iPhone だけ を report-store-ready.md に。同じ PR に足して PM へ。終わったらデザイン担当が紹介画像を撮り直す
+- **【→ 済み PR #327 の e1d646d3（報告 report-store-ready.md の3回目）】【12/5 10時50分 PM から・本人 OK】#327（checkin/store-ready）の続き**：①プライバシーポリシーの直し（確認コード・iPhone 版は部品をアプリの中に）②きのうの振り返りの共有画像の出典に「時刻表 ○月○日時点」③紺の時刻表の機材の列で「781/3…」のように長い機材名が切れる（390／440 幅）のを直す（デザイン担当の指摘）④年齢区分 4+・iPhone だけ を report-store-ready.md に。同じ PR に足して PM へ。終わったらデザイン担当が紹介画像を撮り直す
