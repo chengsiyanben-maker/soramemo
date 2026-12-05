@@ -2090,7 +2090,7 @@ dialog.mypage .mp-back{white-space:nowrap;min-height:44px}
 #v-ops .bdtt .bcap b{font-size:18px;font-weight:800;letter-spacing:.08em;color:#fff}
 #v-ops .bdtt .bcap>span{font-size:12px;font-weight:700;color:var(--lab);text-align:right}
 #v-ops .bdtt .bcap .num{font-size:13px;color:#fff}
-#v-ops .bdtt .cols,#v-ops .bdtt .tt{display:grid;grid-template-columns:46px 36px minmax(0,1fr) 34px 34px 58px;column-gap:5px;align-items:center}
+#v-ops .bdtt .cols,#v-ops .bdtt .tt{display:grid;grid-template-columns:46px 36px minmax(0,1fr) 40px 34px 58px;column-gap:5px;align-items:center}
 #v-ops .bdtt .cols{padding:6px;border-radius:12px;background:#162B4A;color:var(--lab);font-size:12px;font-weight:700;line-height:1.25}
 #v-ops .bdtt .cols .c-g,#v-ops .bdtt .cols .c-st{text-align:center;white-space:nowrap;letter-spacing:-.04em}
 #v-ops .bdtt .ttl{list-style:none;margin:0;padding:0}
@@ -2117,7 +2117,8 @@ dialog.mypage .mp-back{white-space:nowrap;min-height:44px}
 #v-ops .bdtt .c-dst b.xl{font-size:12.5px}
 #v-ops .bdtt .c-dst small{display:block;font-size:12px;font-weight:700;color:var(--lab);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v-ops .bdtt .c-dst .wobtn{margin-top:3px}
-#v-ops .bdtt .c-eq{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#C9D3E0;overflow:hidden}
+#v-ops .bdtt .c-eq{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#C9D3E0;min-width:0;line-height:1.2;overflow-wrap:anywhere;word-break:break-all}
+#v-ops .bdtt .c-eq .eqp{display:inline-block;max-width:100%}
 #v-ops .bdtt .c-g{text-align:center;font-size:17px;font-weight:800}
 #v-ops .bdtt .c-g .na{font-size:14px;font-weight:700;color:var(--lab)}
 #v-ops .bdtt .c-st{text-align:center;font-size:13px;font-weight:800;white-space:nowrap}
@@ -16752,6 +16753,9 @@ function boardRel(t, now){
 const TT_PREV = new Map();   // 空港|便名|定刻 → 前に出した状況と変更の時刻（変わったときだけ動かす）
 const ttReduce = () => { try{ return matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; } };
 const ttFlap = (text, go) => !go || !text ? esc(text) : Array.from(String(text)).map((c, i) => `<span class="fch go" style="animation-delay:${i * 45}ms">${esc(c)}</span>`).join("");
+// 機材の列：長い機材名（「781/32G」など）は切らずに「/」のあとで折り返す（12/5 デザイン担当の指摘・390／440 幅）。
+// 「/」で分けた1つずつは折り返さない（収まらないほど長い1つだけは字の途中で折る）
+const ttEq = a => String(a || "").split("/").map((x, i, xs) => `<span class="eqp">${esc(x)}${i < xs.length - 1 ? "/" : ""}</span>`).join("<wbr>");
 // 1便を時刻表の1行の形に
 function ttRow(f, now, dir){
   const dep = dir === "dep";
@@ -16801,7 +16805,7 @@ function boardTT(d, now, dir){
       <span class="c-t"><span class="sch num">${Number.isFinite(r.sched) ? jstHM(f.sched) : "—"}</span><span class="chg num${r.chgLate ? "" : " ok2"}" data-k="t2">${ttFlap(r.chg, goT)}</span></span>
       <span class="c-no">${r.al ? `<small class="cc" data-cc="${esc(ccKey(r.al))}">${esc(r.al)}</small>` : ""}<b class="num">${esc(r.num)}</b></span>
       <span class="c-dst"><b${place.length >= 6 ? ` class="xl"` : place.length >= 5 ? ` class="lg"` : ""}>${place}</b>${r.via ? `<small>${esc(r.via)}経由</small>` : f.intl ? `<small>国際線</small>` : ""}${woRowTag(f, now)}</span>
-      <span class="c-eq">${esc(f.aircraft || "")}</span>
+      <span class="c-eq">${ttEq(f.aircraft)}</span>
       <span class="c-g">${r.gate ? `<span class="num">${esc(r.gate)}</span>` : `<span class="na">—</span>`}</span>
       <span class="c-st"><span data-k="st">${ttFlap(r.label, goSt)}</span></span></li>`;
   });
