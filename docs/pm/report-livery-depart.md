@@ -1,4 +1,42 @@
-# 報告：海外の塗装機を「出発したとき」に知らせる（データ担当・12/3 夜・PR #316 の続き）
+# 報告：海外の塗装機を「出発したとき」に知らせる（データ担当・PR #316）
+
+## 12/4 夜の回：作った（PM の指示 12/4 19時40分・本人「すべてOK」：文は見本どおり・出発地は案B）
+ブランチ data/g-ymmt-livery（main bc93404f を取り込んだ）→ PR #316。**移行216・テスト t156・deno のテスト livery_depart_test.ts**
+
+### 作ったもの
+- 移行216（20261204000216_livery_depart.sql）
+  - 表 livery_depart_watch：見張る便（日本時間の着く日・呼び出し符号ごとに1行）。行き先・出発地（手の一覧）・ふだんの着く時刻・ふだんの出発（推定）・次に探す時刻・引いた回数・見つかった登録記号・結果（notified・normal・near・ground・missed）・出発地の名前を入れたか。**消さない**（1日60行ほど）
+  - 表 livery_depart_budget：日本時間の日ごとに adsb.lol を引いた回数（**1日200回で止める**）
+  - RLS：どちらも有効。anon・authenticated は何もできない。service_role だけ書く。pm_reader は読むだけ（t151 の一覧にも足した）
+  - 関数4つ（service_role だけ）：livery_depart_cands（foreign_usual から候補）・livery_depart_plan（行を入れる）・livery_depart_due（探す時刻になった行を取り、回数と次の時刻を進め、日の回数を数える。上限を超える分は取らない・同時に呼ばれても二重に取らない）・livery_depart_mark（結果を書く）
+  - cron「livery-depart」5分ごと（`set statement_timeout = '30s'; set lock_timeout = '5s';` ＋ net.http_get）
+- 裏の処理（新しい Edge Function livery-depart・config.toml に verify_jwt = false）
+  1. 1時間に1回、見張りの行を作る：手の一覧の会社の、日本に着く便のふだんの着く時刻（foreign_usual・前の60日・曜日の行が先）から、ふだんの出発＝着く時刻 −（大圏の距離÷850km/h×1.1＋25分）
+  2. 5分ごとに、出発の15・30・60分後になった便を最大10件、adsb.lol の /v2/callsign で探す（1秒あける・1件10秒まで・429 なら Retry-After まで止める・呼び出し全体35秒まで）
+  3. 見つかった機体が一覧の海外の塗装機で、飛んでいて、行き先まで1,500km より遠ければ、行き先の空港を選んでいる人に1回知らせる（夜の静かな時間を選んだ人には送らない）。1,500km 以内なら今の「日本のまわりで見えたとき」の知らせに任せる。普通の機体ならその便はもう引かない
+  4. 文は見本どおり：「ブリティッシュ・エアウェイズ BA5 はワンワールド塗装（G-YMMU）でロンドン・ヒースローを出発しました。羽田に着くのは11時ごろの見込みです（推定）。」（題は「★ワンワールド塗装（777-200ER）」・時刻は30分刻み・押すと #ops-HND）
+  5. **出発地の名前は、見つかった位置が出発地から飛べる範囲（出発からの分×時速950km＋300km 以内）のときだけ入れる**。手の一覧と違う所から出た便は「…（G-YMMU）で出発しました。」の文（見本の「出発地が分からない」の文）になる
+- 出発地の手の一覧（_shared/livery_depart.ts の ORIGINS。会社のふだんの出発地）：BAW ロンドン・ヒースロー／EVA 台北・桃園／THA バンコク・スワンナプーム／AIC デリー／ACA バンクーバー／HVN ハノイ／AAL ダラス・フォートワース。**ユナイテッドは出発地が便ごとに違う（グアム・アメリカの各地）ので入れていない**（便ごとの行が入るまで見張らない）。便ごとの直しは呼び出し符号のキーで足せる
+- 二重にしない：出発で送った便は livery_notified に「D:呼び出し符号」を残し、airport-traffic の notifyInbound は20時間以内にこれがあれば送らない（I: の12時間は今のまま）。着陸の数分前の空港の知らせは今のまま別に出る
+- 読むだけの SQL：tools/pm-queries/livery_depart_watch.sql（params=days=7）。会社ごとの見張った便・見つかった・知らせた・見つからない・出発地の名前を入れた数と、日の回数の最大
+- 前の回の「区切りを + にする直し」（b0e857b5）は main の形（カンマ）に戻した
+
+### 確かめた結果
+- deno のテスト：今回は deno を入れて動かせた。livery_depart_test.ts 7項目（手の一覧・ふだんの出発と曜日の行・15/30/60分・答えの読み方・知らせるかの決め方と出発地の名前・文が見本どおり・二重防止）と、supabase/tests/ 全部 **362 passed・0 failed**（前の回で動かせなかった liveries_test.ts も通った）。deno check で livery-depart と airport-traffic の型も通った
+- t156（26項目・UTC と日本時間で NG 0）：RLS と権限・候補の絞り込み・2回目は入らない・時刻になった行だけ・次の時刻 30・60分・3回で終わり・着く時刻を過ぎたら missed・1日の上限（残り1回なら1行・200で止まる）・結果の書き方・行は消えない
+- t151（pm_reader の一覧）・t154（cron の時間の上限）も NG 0。migrations check・check_secrets OK
+
+### 影響
+- 知らせ（裏の処理）だけ。チェックイン・経営の画面とロジックは変わらない。adsb.lol へは1日最大200回増える（PM の見積もりで約180回）
+
+### 本人（PM）に決めてほしいこと
+1. 出発地の手の一覧（上の7社）でよいか。ふだんの出発地が違う便（アメリカン航空のロサンゼルス発など）は時刻がずれて見つからず、今の「日本のまわりで見えたとき」の知らせになる。1週間後に livery_depart_watch.sql で missed の多い会社を見て、便ごとの行を足すか外す
+2. 入れたあと、livery_depart_watch.sql（params=days=7）を1週間後に流す
+
+---
+（ここから下は 12/3 夜の回の報告）
+
+## 12/3 夜の回（PR #316 の続き）
 
 ブランチ data/g-ymmt-livery（PR #316 に足した）。PM の指示（12/3 23時17分・本人 OK）の 1〜4 のうち、**1 と 4 は作った。2 は作る前の設計、3 は知らせの文の見本**（本人に見せてから作る、の決まりどおり）。
 
@@ -57,3 +95,7 @@
 ## 流してほしい SQL（読むだけ）
 - ba5_livery.sql（params=day=2026-12-03）：直した mins_seen と、候補4機が前の60日に来た日
 - livery_depart_count.sql（params=prefixes=BAW,AAL,EVA,AIC,ACA,THA,HAL,HVN,UAL）：1日に引く回数の見積もり
+
+## 12/5 の2回目の足し（#334 が main に入ったあと）
+- main を取り込んだ（#333・#334。ぶつかりなし）。livery-depart の /v2/callsign を `adsbLolLookupHeaders("livery-depart", lookupTake(admin))` にした。鍵（ADSBLOL_LOOKUP_KEY）は flight-live と合わせて1日900回などの手前まで（移行219）。livery-depart の1日200回の上限は今のまま
+- 確かめ：deno 364 passed（adsblol_test.ts に livery-depart の窓口の確かめを足した）・t156・t160・t161 OK・migrations check（209件）・check_secrets OK

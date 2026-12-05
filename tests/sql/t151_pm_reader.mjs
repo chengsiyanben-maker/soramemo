@@ -20,7 +20,8 @@ let bad = 0; const check = (label, ok, v) => { console.log((ok ? 'OK ' : 'NG ') 
 const ALLOW = ['flight_history', 'flight_tracks', 'track_points', 'reg_legs', 'flight_schedule', 'flight_changes', 'timetable',
   'foreign_legs', 'foreign_usual', 'airport_daily', 'airports', 'terminals', 'airline_codes', 'airport_facts', 'airport_yomi',
   'world_airport_status', 'ops_log', 'rwy_samples', 'rwy_learned_days', 'ground_moves', 'arr_watch', 'wx_obs', 'wx_taf',
-  'wx_taf_hours', 'livery_extra', 'livery_sightings', 'livery_plans', 'rot_pairs', 'rot_eval', 'rotation_obs'];
+  'wx_taf_hours', 'livery_extra', 'livery_sightings', 'livery_plans', 'rot_pairs', 'rot_eval', 'rotation_obs',
+  'livery_depart_watch', 'livery_depart_budget'];   // 12/4 移行216：海外の塗装機の出発の見張り（便と機体の事実だけ。利用者のデータは入らない）
 // 利用者のデータ（読めてはいけない代表）。ないものは飛ばす
 const USER = ['public.checkins', 'public.flights', 'public.manual_flights', 'public.intl_flights', 'public.user_profiles', 'public.user_pins',
   'public.user_view_prefs', 'public.user_data_prefs', 'public.shugyo_prefs', 'public.push_subs', 'public.subscriptions', 'public.companies',
