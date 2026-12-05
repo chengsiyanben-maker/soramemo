@@ -43,15 +43,29 @@ const xy = (o, p) => [(p.lon - o.lon) * mlon(o.lat), (p.lat - o.lat) * MLAT];
 
 // ---- 姿勢
 { check("傾き：160ノットで3度/秒 → 約22度", near(A3K.bank(P({ kt: 160 }), 3), 23.7, 1.5), A3K.bank(P({ kt: 160 }), 3));
-  check("傾き：左旋回は負・30度まで", A3K.bank(P({ kt: 160 }), -3) < 0 && A3K.bank(P({ kt: 300 }), 6) === 30);
+  check("傾き：左旋回は負・25度まで（12/5）", A3K.bank(P({ kt: 160 }), -3) < 0 && A3K.bank(P({ kt: 300 }), 6) === 25);
   check("傾き：地上・ゆるい曲がり方は 0", A3K.bank(P({ ground: true, alt_ft: 0 }), 3) === 0 && A3K.bank(P({}), .1) === 0);
   const lvl = A3K.pitch(P({ phase: "dep", alt_ft: 20000, fpm: 0, kt: 400 })), climb = A3K.pitch(P({ phase: "dep", alt_ft: 5000, fpm: 2500, kt: 200 })), app = A3K.pitch(P({ alt_ft: 1500, fpm: -750, kt: 145 }), 1), flare = A3K.pitch(P({ alt_ft: 30, fpm: -300, kt: 135 }));
   check("機首：水平は約2度・上昇は上げる・進入はほぼ水平・引き起こしは進入より上", near(lvl, 2.2, .3) && climb > 8 && app > -1 && app < 3 && flare > app, [lvl, climb, app, flare].map((v) => +v.toFixed(1)));
-  check("機首：離陸の引き起こし（地上 150ノット）は8度・130ノットは少し・止まっているのは0", A3K.pitch(P({ ground: true, alt_ft: 0, phase: "dep", kt: 150 })) === 8 && near(A3K.pitch(P({ ground: true, alt_ft: 0, phase: "dep", kt: 130 })), 1.6, .1) && A3K.pitch(P({ ground: true, alt_ft: 0, kt: 0 })) === 0);
+  check("機首：離陸の引き起こし（12/5）は Vr から機種の角度（分からない機種 150ノット・8度）・Vr の前と止まっているのは0", A3K.pitch(P({ ground: true, alt_ft: 0, phase: "dep", kt: 150, type: "" })) === 8 && A3K.pitch(P({ ground: true, alt_ft: 0, phase: "dep", kt: 145, type: "" })) === 0 && A3K.pitch(P({ ground: true, alt_ft: 0, kt: 0 })) === 0);
+  { const v = ["B788", "B77W", "A21N", "A20N", "E190", "DH8D", "ZZZZ"].map((t) => [t, A3K.vr(t)]);
+    check("機首：Vr は機種で 140〜160ノット（プロペラ機は 110）・角度は 7〜10度", v.every(([t, x]) => (/DH8/.test(t) ? x.vr === 110 : x.vr >= 140 && x.vr <= 160) && x.rot >= 7 && x.rot <= 10) && A3K.vr("B788").vr === 155 && A3K.vr("ZZZZ").vr === 150, v.map(([t, x]) => t + ":" + x.vr + "/" + x.rot).join(" "));
+    check("機首：浮いた直後は少なくとも機種の角度", A3K.pitch(P({ alt_ft: 100, phase: "dep", kt: 165, fpm: 300, type: "B77W" })) === 7.5); }
+  { const r = []; let pt = 0; for(let t = 0; t < 3.2; t += .1){ pt = A3K.toward(pt, 8, .1, 8 / 3); r.push(pt); }
+    check("機首：一定の速さで約3秒で上げる（toward）", near(r[14], 4, .2) && r[r.length - 1] === 8, [r[14], r[29], r[r.length - 1]].map((v) => +v.toFixed(2))); }
+  check("接地：0.08秒で沈み・0.35秒で戻る", A3K.sink(0) === 0 && A3K.sink(.08) === 1 && A3K.sink(.2) > .4 && A3K.sink(.2) < .6 && A3K.sink(.36) === 0 && A3K.sink(-1) === 0);
+  check("接地：機首は約1秒そのまま、そのあと約3秒で下ろす", A3K.derot(.5, 5) === 5 && near(A3K.derot(2.5, 5), 2.5, .01) && A3K.derot(4, 5) === 0);
   check("機首：着陸のあと遅くなると前輪を下ろす", A3K.pitch(P({ ground: true, alt_ft: 0, phase: "arr", kt: 125 })) === 4 && A3K.pitch(P({ ground: true, alt_ft: 0, phase: "arr", kt: 80 })) === 0); }
 
+// ---- 地上と空の切り替わり（12/5）：浮く・接地する時刻を上昇率から見積もる。その前（後）は地上のまま
+{ const A = { t: 0, p: P({ ground: true, alt_ft: null, kt: 140, phase: "dep", fpm: 0 }) }, B = { t: 10000, p: P({ lat: 35.555, alt_ft: 200, kt: 165, phase: "dep", fpm: 2000 }) };
+  const a3 = A3K.between(A, B, .3), a7 = A3K.between(A, B, .7);
+  check("離陸の間：浮く前（6秒より前）は地上・高さ 0、浮いたあとは高さが増える", a3.ground === true && a3.alt_ft === 0 && a7.ground === false && near(a7.alt_ft, 100, 1), [a3.ground, a3.alt_ft, a7.ground, +a7.alt_ft.toFixed(1)]);
+  const C = { t: 0, p: P({ alt_ft: 100, kt: 140, fpm: -750 }) }, E = { t: 10000, p: P({ lat: 35.555, ground: true, alt_ft: 0, kt: 120 }) };
+  const c5 = A3K.between(C, E, .5), c9 = A3K.between(C, E, .9);
+  check("着陸の間：接地（8秒）までは空で高さが減り、そのあとは地上", c5.ground === false && near(c5.alt_ft, 37.5, 1) && c9.ground === true && c9.alt_ft === 0, [c5.ground, +c5.alt_ft.toFixed(1), c9.ground, c9.alt_ft]); }
 // ---- 脚・フラップ・着陸灯
-{ check("脚：地上・着陸の前は出す、巡航・離陸のあと（800ft より上）はしまう", A3K.gear(P({ ground: true, alt_ft: 0 })) === 1 && A3K.gear(P({ alt_ft: 2500 })) === 1 && A3K.gear(P({ alt_ft: 9000 })) === 0 && A3K.gear(P({ phase: "dep", alt_ft: 600 })) === 1 && A3K.gear(P({ phase: "dep", alt_ft: 1500 })) === 0);
+{ check("脚（12/5）：地上は出す・着陸の前は 1,000ft（約300m）より下で出す・離陸のあと 500ft（約150m）でしまう", A3K.gear(P({ ground: true, alt_ft: 0 })) === 1 && A3K.gear(P({ alt_ft: 900 })) === 1 && A3K.gear(P({ alt_ft: 1200 })) === 0 && A3K.gear(P({ alt_ft: 9000 })) === 0 && A3K.gear(P({ phase: "dep", alt_ft: 400 })) === 1 && A3K.gear(P({ phase: "dep", alt_ft: 600 })) === 0);
   const f = (o) => A3K.flaps(P(o));
   check("フラップ：着陸の前は段々に（7000→4000→2000ft）", f({ alt_ft: 6000, kt: 210 }) === .25 && f({ alt_ft: 3500 }) === .6 && f({ alt_ft: 1500 }) === 1 && f({ alt_ft: 12000 }) === 0);
   check("フラップ：離陸のはじめは少し・上昇でしまう・地上の走行はしまう", f({ phase: "dep", alt_ft: 800 }) === .35 && f({ phase: "dep", alt_ft: 4000 }) === 0 && f({ ground: true, alt_ft: 0, kt: 12 }) === 0 && f({ ground: true, alt_ft: 0, kt: 140, phase: "dep" }) === .35);

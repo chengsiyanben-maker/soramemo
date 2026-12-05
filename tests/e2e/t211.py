@@ -85,12 +85,12 @@ async def main():
         c, pg, errs = await open3d(b, port)
         ST = """(id => { const o = A3.objs.get(id); if(!o) return null; const fl = a3FlapList(o.g), gh = o.g.getObjectByName('gearHD'), ge = o.g.getObjectByName('gear');
           return { bk: o.bk, rz: o.g.rotation.z, rx: o.g.rotation.x, pt: o.pt, fl: o.fl, flaps: fl.length, flapOn: fl.filter(f => f.visible).length, flapAng: fl.length ? 2 * Math.acos(Math.min(1, Math.abs(fl[0].quaternion.w))) * 180 / Math.PI : 0,
-            gear: !!((gh && gh.visible) || (ge && ge.visible)), est: o.p.est || null, push: !!o.p.push, hdg: o.p.hdg, faded: o.faded ? o.faded[0].opacity : 1 }; })"""
+            gear: !!((gh && gh.visible) || (ge && ge.visible)), alt: o.p.alt_ft, est: o.p.est || null, push: !!o.p.push, hdg: o.p.hdg, faded: o.faded ? o.faded[0].opacity : 1 }; })"""
         t1 = await pg.evaluate(ST, 't1'); a3 = await pg.evaluate(ST, 'a3')
         check('1 旋回中（右へ1.2度/秒）は右に傾く：右の翼が下がる（rotation.z が負）・30度まで', t1 and t1['bk'] > 8 and t1['bk'] <= 30 and t1['rz'] < 0, t1)
         check('1 巡航（12,000ft）はフラップも脚もしまう・傾かない', a3 and a3['flapOn'] == 0 and not a3['gear'] and abs(a3['bk']) < .5, a3)
         a2 = await pg.evaluate(ST, 'a2')
-        check('2 着陸に向かう（1,000ft あたり）はフラップを出す（約35度）・脚を出す', a2 and a2['fl'] > .8 and a2['flapOn'] >= 1 and a2['flapAng'] > 25 and a2['gear'], a2)
+        check('2 着陸に向かう（1,000ft あたり）はフラップを出す（約35度）・脚は 1,000ft（約300m）より下で出す（12/5）', a2 and a2['fl'] > .8 and a2['flapOn'] >= 1 and a2['flapAng'] > 25 and a2['gear'] == (a2['alt'] < 1000), a2)
         check('2 フラップは前の形と細かい形の両方にある（左右）', a2['flaps'] >= 4, a2['flaps'])
         gp = await pg.evaluate(ST, 'gp'); q = await pg.evaluate("(() => { const q = a3Planes().find(x => x.id === 'gp'); return q && { est: q.est, op: q.k.op, alt: Math.round(q.alt_ft) }; })()")
         check('3 途切れた着陸機は消さずに最終進入で進む（推定・高さが下がる）', q and q['est'] == 'gap' and q['alt'] < 2800, q)
