@@ -83,3 +83,14 @@ src/index.html で変えた関数：odptAtLine（足した）・odptCredit・ops
 - ④年齢区分 4+・iPhone だけ を上の一覧に書いた
 - デザイン担当へ：直ったので S2（時刻表）を撮り直してよい（main に入る前に撮るなら、このブランチの web/ で）
 - **決めてほしいこと**：前の回の「同意の版 PRIVACY_VER を上げない」（おすすめ）のまま。新しく決めてほしいことはなし
+
+## 4回目（12/5 11時10分 PM から・急ぎ：Bundle ID）
+- **Bundle ID を jp.soramemo.ios に**した（jp.soramemo.app は別のチームで登録済みで使えない）
+  - ios-app/capacitor.config.json の appId
+  - Xcode の PRODUCT_BUNDLE_IDENTIFIER（Debug と Release の両方）
+  - Xcode の DEVELOPMENT_TEAM に旅そらのチーム **757VRR7VZP** を入れた（Debug と Release。秘密ではない）。Xcode を開くとはじめからこのチームで署名される
+  - ios-app/README.md の手順：自分の iPhone で動かすときもストアに出すときも、Team は旅そら（757VRR7VZP）・Bundle Identifier は jp.soramemo.ios を確かめるだけ。App Store Connect で「新規 App」を作る手順（バンドル ID jp.soramemo.ios・SKU の例 soramemo-ios）を足した。前の無料の Personal Team の手順は外した
+  - Info.plist は $(PRODUCT_BUNDLE_IDENTIFIER) のままなので変えていない。web/ と src/ は変えていない（変えた関数なし）
+- 確かめた結果：t224 を足した（appId・Bundle ID 2つ・チーム ID 2つ・古い ID が残らない・README。8/8 成功）。build → build_www → `npx cap sync ios` が通り、同期された設定も jp.soramemo.ios。t222 も全部成功。Xcode での署名と Archive はこの環境（Linux）ではできないので、本人の Mac で確かめる
+- 本人の Mac で：`git pull` のあと `cd ios-app && npm run sync && npm run open`。前に jp.soramemo.app で iPhone に入れたアプリは別のアプリとして残るので、要らなければ iPhone から消してよい（中の記録は端末の中だけのもの）
+- **決めてほしいこと**：新しくはなし（前の回の PRIVACY_VER は上げないまま）
