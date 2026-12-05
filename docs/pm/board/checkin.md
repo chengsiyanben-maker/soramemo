@@ -1743,3 +1743,5 @@ review-c4：見せてよい。本人の答え（ON／OFF か −／＋ か）を
 - **【→ 済み PR #327 の e1d646d3（報告 report-store-ready.md の3回目）】【12/5 10時50分 PM から・本人 OK】#327（checkin/store-ready）の続き**：①プライバシーポリシーの直し（確認コード・iPhone 版は部品をアプリの中に）②きのうの振り返りの共有画像の出典に「時刻表 ○月○日時点」③紺の時刻表の機材の列で「781/3…」のように長い機材名が切れる（390／440 幅）のを直す（デザイン担当の指摘）④年齢区分 4+・iPhone だけ を report-store-ready.md に。同じ PR に足して PM へ。終わったらデザイン担当が紹介画像を撮り直す
 
 - **【→ 済み PR #327 の 68bbb33f（報告 report-store-ready.md の4回目）】【12/5 11時10分 PM から・急ぎ】Bundle ID を jp.soramemo.ios に**（#327 に足す）：ios-app/capacitor.config.json の appId・Xcode の PRODUCT_BUNDLE_IDENTIFIER（Debug と Release）・README の手順・report-store-ready.md。チーム ID は 757VRR7VZP（DEVELOPMENT_TEAM に入れてよい。秘密ではない）。jp.soramemo.app は別のチームで登録済みで使えない
+
+- **【12/5 11時25分 PM から・取り消し】Bundle ID は jp.soramemo.app のまま**（11時10分の「jp.soramemo.ios に」は取り消し。もう直していたら戻す）。旅そらのチームに登録済みだった。DEVELOPMENT_TEAM 757VRR7VZP は入れてよい
