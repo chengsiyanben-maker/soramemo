@@ -1,9 +1,14 @@
 # データ担当の帳面
 
-（12/5 の定期の回で表の守りの見張り（PR #333）を足し、#322・#324 が main に入ったことを書いた。12/4 夜の3回目でストアの前の宿題（PR #325）を足した。12/4 夜の2回目で reg_week の急ぎを足した。12/4 夜の回で「いま持っている仕事」を書き直した。12/3 の定期の回で書き直した。11/6〜12/3 の細かい記録は **docs/pm/board/data-old-1203.md**（全文の写し・消していない）。前の仕事の経緯はそちらを PR 番号で探す）
+（12/5 の2回目で adsb.lol の鍵（PR #334）を作った。12/5 の定期の回で表の守りの見張り（PR #333）を足し、#322・#324 が main に入ったことを書いた。12/4 夜の3回目でストアの前の宿題（PR #325）を足した。12/4 夜の2回目で reg_week の急ぎを足した。12/4 夜の回で「いま持っている仕事」を書き直した。12/3 の定期の回で書き直した。11/6〜12/3 の細かい記録は **docs/pm/board/data-old-1203.md**（全文の写し・消していない）。前の仕事の経緯はそちらを PR 番号で探す）
 
 ## いま持っている仕事
-- **【未着手・次の回の先頭】12/5 10時25分 PM から：adsb.lol の鍵を便名の問い合わせだけに**（中身は下の「定期の仕事」の節の最後）。12/5 の定期の回にはメッセージで指示が付かなかったので、PM が別の回で呼ぶと見て重ねて作らなかった。始める前に data/adsblol-lookup などのブランチや PR がもうないか確かめる
+- **【12/5 10時25分 PM から・本人 OK】adsb.lol の鍵を便名の問い合わせだけに → 12/5 の2回目で作った（答え待ち）**：ブランチ data/adsblol-lookup（main a77fdae1 から）→ **PR #334（下書き）**。報告 docs/pm/report-adsblol-lookup.md。**移行219・t161**
+  - _shared/adsblol.ts：adsbLolHeaders は名乗りだけ（空港のまわり）。adsbLolLookupHeaders(tag, take) が ADSBLOL_LOOKUP_KEY を付ける（take が true のときだけ・失敗は鍵なし）。lookupTake(admin) が rpc adsblol_lookup_take。ADSBLOL_API_KEY は読まず警告だけ
+  - 移行219 adsblol_lookup_take()：30秒18・1分100・1時間280・1日900（UTC の日）の手前まで true。上限なら何も足さず false。ops.rate_limits で数える・service_role だけ。表・RLS は変えない
+  - flight-live だけ替えた。**#334 が入ったら #316 を取り込み直し、livery-depart を adsbLolLookupHeaders("livery-depart", lookupTake(admin)) に替える**（adsblol.ts がぶつかるので先に #316 は触らない）
+  - 確かめ：deno 357 passed・deno check・t161（UTC・日本時間）・t160・t154・t151・migrations check（208件）・check_secrets OK
+  - 本人（PM）に：① Supabase の Edge Functions の Secrets に ADSBLOL_LOOKUP_KEY（ヘッダー名が api-auth でなければ ADSBLOL_KEY_HEADER も）② 移行219 を入れてよいか（順は 219 → flight-live → 鍵。鍵が先でも壊れない）③ 前に ADSBLOL_API_KEY を入れていたら消してよい
 - **定期の手入れ 12/5（定期の回・PM の指示なし）**：ブランチ maint/2026-12-05（main a77fdae1 から）→ **PR #333（下書き）**。報告 docs/pm/maint/2026-12-05-report.md。**移行なし・テスト t160・読む SQL schema_guard.sql**
   - ストアの審査の前に、全部の移行を流した形で点検：退会（利用者の id の47列は cascade・set null で auth.users を参照・退会を止める外部キーなし）・public と co3 の RLS 全部有効・anon の書く権限なし・definer の search_path 全部あり・だれでも実行できる definer は app_status・co_size・taxi_in_min だけ・同じ索引なし。**直すものはなかった**
   - t160 はこの7つの見張り（わざと壊すと9項目落ちる。#316 の移行216 を重ねても OK）。schema_guard.sql は同じ点検を本番のカタログで（0行ならよい）
@@ -57,12 +62,12 @@
 
 ## 移行とテストの番号
 - main の最新は **218**（217 board_dep_gate・218 reg_week_keys は 12/5 #331）。テストは t157・t158・t159 も main にある
-- 使っている番号：**216**（livery_depart・#316・t156）・**217**（board_dep_gate・#322・t157）・**218**（reg_week_keys・#324・t158）・t159（verify_cover・#325・移行なし）。t160（schema_guard・#333・移行なし）。次に新しく作るものは **219 以降・t161 以降**。217 が先に入れば #316 の 216 はそのまま（番号の抜けは移行の順に響かない）。ぶつかったら `node tools/migrations.mjs rebase`
+- 使っている番号：**216**（livery_depart・#316・t156）・**217**（board_dep_gate・#322・t157）・**218**（reg_week_keys・#324・t158）・t159（verify_cover・#325・移行なし）。t160（schema_guard・#333・移行なし）・**219**（adsblol_lookup・#334・t161）。次に新しく作るものは **220 以降・t162 以降**。217 が先に入れば #316 の 216 はそのまま（番号の抜けは移行の順に響かない）。ぶつかったら `node tools/migrations.mjs rebase`
 - 反映の前に main に別の移行が先に入っていれば `node tools/migrations.mjs rebase`
 - 前の番号の経緯（153〜214・閉じた PR の番号など）は data-old-1203.md の「移行とテストの番号」
 
 ## 次にやること
-0a. 12/5 10時25分の指示（adsb.lol の鍵を便名だけに）がまだなら作る。schema_guard.sql の結果で行が出たら移行（RLS とセット）で直す
+0a. #334（adsb.lol の鍵）の答え。入ったら #316 の livery-depart を鍵つきに。schema_guard.sql の結果で行が出たら移行（RLS とセット）で直す
 0. ストアの前（〜12/10）：#325 の答え。verify_cover.sql で 0 の空港が多ければ、照合で「運航データなし」にせず「当てはまる便なし」（3回まで試す）にする案を出す。odpt-feed-dates-check.sql で dc_date が空なら取り込み（odpt_date.ts）を見直す。adsb.lol の返事が来たら回数・鍵のヘッダーを合わせる。そのあと塗装機（#316）と reg_week（#324）
 1. PR #316（塗装機）：入れたら1週間後に livery_depart_watch.sql で missed の多い会社を見て、手の一覧に便ごとの行を足すか外す。ba5_livery.sql の結果で mins_seen を確かめる
 1b. PR #322（案内板）：dep_status_values.sql の結果で Boarding などが来ているか・ゲートの入る割合を見る。来ていなければ #317 に「搭乗中は出ない」と伝える
