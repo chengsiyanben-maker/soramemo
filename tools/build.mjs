@@ -1,7 +1,7 @@
 // 配る用のファイルを作る：src/ の読みやすい原本から、説明文や空白を省いて縮めた web/ の版を作る。
 //   cd tools && npm install terser@5 csso@5 && cd .. && node tools/build.mjs
 // 関数や変数の名前は変えない（テストや運営画面から呼ぶため。toplevel の名前は短くしない）。
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
 // まだ始まっていない塗装（from が今日より後）は入れない。普通の塗装で飛んでいる機体を、その名前で出さないため
 const notYet = (rest) => { const f = rest.match(/from:\s*"(\d{4}-\d{2}-\d{2})"/); return !!f && f[1] > new Date().toISOString().slice(0, 10); };
 // 特別塗装機の一覧（アライアンス塗装は除く）。期間が終わったものも、乗ったときの記録として名前は残す
@@ -145,6 +145,18 @@ for (const f of files) {
   // 検索エンジン向けの案内（ページの一覧）
   const urls = ["", "now.html", ...aps.map(([k]) => `now-${k.toLowerCase()}.html`), "privacy.html", "terms.html", "tokushoho.html", "support.html"];
   writeFileSync(new URL("../web/sitemap.xml", import.meta.url), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>https://soramemo.jp/${u}</loc></url>`).join("\n")}\n</urlset>\n`);
+}
+
+// 羽田の3D の物理エンジン（Rapier・12/5 本人「物理エンジン使ってもいい」checkin/hnd3d-real）：npm の版（tools/package.json）を web/vendor/rapier/ に写す
+//   外の CDN からは読まない。羽田の3D を開いたときだけ読む（軽い表示・電池が少ないときは読まない）。WebAssembly は中に base64 で入っている（CSP の wasm-unsafe-eval）
+{
+  const from = new URL("./node_modules/@dimforge/rapier3d-compat/", import.meta.url), to = new URL("../web/vendor/rapier/", import.meta.url);
+  const pj = JSON.parse(readFileSync(new URL("package.json", from), "utf8"));
+  if (pj.version !== JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).dependencies["@dimforge/rapier3d-compat"]) throw new Error("Rapier の版が tools/package.json と合わない（tools で npm ci を流す）");
+  mkdirSync(to, { recursive: true });
+  writeFileSync(new URL("rapier.mjs", to), readFileSync(new URL("rapier.mjs", from), "utf8").replace(/\n\/\/# sourceMappingURL=.*\s*$/, "\n"));   // 対応表（.map）は配らないので、その行は外す
+  writeFileSync(new URL("LICENSE.txt", to), `@dimforge/rapier3d-compat ${pj.version}\nhttps://rapier.rs  https://github.com/dimforge/rapier.js\nCopyright (c) Sébastien Crozet / Dimforge\nLicensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)\n`);
+  console.log(`vendor/rapier: ${pj.version}（${(gzipSync(readFileSync(new URL("rapier.mjs", from))).length / 1024).toFixed(0)}KB 圧縮配信）`);
 }
 
 // サービスワーカー：配る用の中身から版の番号を作って埋め込む（中身が変わると、利用者の端末の保存も入れ替わる）

@@ -43,7 +43,7 @@ const xy = (o, p) => [(p.lon - o.lon) * mlon(o.lat), (p.lat - o.lat) * MLAT];
 
 // ---- 姿勢
 { check("傾き：160ノットで3度/秒 → 約22度", near(A3K.bank(P({ kt: 160 }), 3), 23.7, 1.5), A3K.bank(P({ kt: 160 }), 3));
-  check("傾き：左旋回は負・30度まで", A3K.bank(P({ kt: 160 }), -3) < 0 && A3K.bank(P({ kt: 300 }), 6) === 30);
+  check("傾き：左旋回は負・25度まで（12/5）", A3K.bank(P({ kt: 160 }), -3) < 0 && A3K.bank(P({ kt: 300 }), 6) === 25);
   check("傾き：地上・ゆるい曲がり方は 0", A3K.bank(P({ ground: true, alt_ft: 0 }), 3) === 0 && A3K.bank(P({}), .1) === 0);
   const lvl = A3K.pitch(P({ phase: "dep", alt_ft: 20000, fpm: 0, kt: 400 })), climb = A3K.pitch(P({ phase: "dep", alt_ft: 5000, fpm: 2500, kt: 200 })), app = A3K.pitch(P({ alt_ft: 1500, fpm: -750, kt: 145 }), 1), flare = A3K.pitch(P({ alt_ft: 30, fpm: -300, kt: 135 }));
   check("機首：水平は約2度・上昇は上げる・進入はほぼ水平・引き起こしは進入より上", near(lvl, 2.2, .3) && climb > 8 && app > -1 && app < 3 && flare > app, [lvl, climb, app, flare].map((v) => +v.toFixed(1)));
@@ -51,7 +51,7 @@ const xy = (o, p) => [(p.lon - o.lon) * mlon(o.lat), (p.lat - o.lat) * MLAT];
   check("機首：着陸のあと遅くなると前輪を下ろす", A3K.pitch(P({ ground: true, alt_ft: 0, phase: "arr", kt: 125 })) === 4 && A3K.pitch(P({ ground: true, alt_ft: 0, phase: "arr", kt: 80 })) === 0); }
 
 // ---- 脚・フラップ・着陸灯
-{ check("脚：地上・着陸の前は出す、巡航・離陸のあと（800ft より上）はしまう", A3K.gear(P({ ground: true, alt_ft: 0 })) === 1 && A3K.gear(P({ alt_ft: 2500 })) === 1 && A3K.gear(P({ alt_ft: 9000 })) === 0 && A3K.gear(P({ phase: "dep", alt_ft: 600 })) === 1 && A3K.gear(P({ phase: "dep", alt_ft: 1500 })) === 0);
+{ check("脚：地上・着陸の前（1,000ft より下）は出す、巡航・離陸のあと（500ft より上）はしまう（12/5）", A3K.gear(P({ ground: true, alt_ft: 0 })) === 1 && A3K.gear(P({ alt_ft: 900 })) === 1 && A3K.gear(P({ alt_ft: 2500 })) === 0 && A3K.gear(P({ alt_ft: 9000 })) === 0 && A3K.gear(P({ phase: "dep", alt_ft: 450 })) === 1 && A3K.gear(P({ phase: "dep", alt_ft: 600 })) === 0);
   const f = (o) => A3K.flaps(P(o));
   check("フラップ：着陸の前は段々に（7000→4000→2000ft）", f({ alt_ft: 6000, kt: 210 }) === .25 && f({ alt_ft: 3500 }) === .6 && f({ alt_ft: 1500 }) === 1 && f({ alt_ft: 12000 }) === 0);
   check("フラップ：離陸のはじめは少し・上昇でしまう・地上の走行はしまう", f({ phase: "dep", alt_ft: 800 }) === .35 && f({ phase: "dep", alt_ft: 4000 }) === 0 && f({ ground: true, alt_ft: 0, kt: 12 }) === 0 && f({ ground: true, alt_ft: 0, kt: 140, phase: "dep" }) === .35);
@@ -97,6 +97,16 @@ const xy = (o, p) => [(p.lon - o.lon) * mlon(o.lat), (p.lat - o.lat) * MLAT];
     let s1 = A3K.smooth(null, { x: 0, z: 0, y: 0, vx: 25, vz: 0 }, 0); for (let t = 1200; t <= 7200; t += 1200) s1 = A3K.smooth(s1, { x: 0, z: 0, y: 0, vx: 25, vz: 0 }, t);
     check("なめらか：止まった答えに速さ 0 なら、こまの間が長くても動かない（速さを渡すと前へずれる）", s0.x === 0 && s1.x > 10, [s0.x, s1.x]); }
   check("姿勢を少しずつ：1.2秒で約6割・はじめは目標そのまま", near(A3K.ease(0, 10, 1.2), 6.32, .01) && A3K.ease(undefined, 10, 1) === 10); }
+
+// 12/5 hnd3d-real：離陸の機首上げ（Vr を超えて約3秒）・接地のあと約3秒で前輪を下ろす・接地の沈み込み・機種ごとの Vr
+{ const G0 = P({ ground: true, alt_ft: 0, phase: "dep", kt: 152 });
+  check("機首上げ：Vr を超えたら3秒で角度まで（0秒は0・1.5秒は半分・3秒で8度）・超える前（rot が null）は0", A3K.pitch(G0, 0, { rot: 0, th: 8 }) === 0 && near(A3K.pitch(G0, 0, { rot: 1.5, th: 8 }), 4, .01) && A3K.pitch(G0, 0, { rot: 3, th: 8 }) === 8 && A3K.pitch(G0, 0, { rot: 9, th: 8 }) === 8 && A3K.pitch(G0, 0, { rot: null, th: 8 }) === 0);
+  const A0 = P({ ground: true, alt_ft: 0, phase: "arr", kt: 130 });
+  check("接地：接地のときの機首から3秒で前輪を下ろす（1.5秒で半分・3秒で0）・接地を見ていない機体は速さから", near(A3K.pitch(A0, 0, { td: 1.5, tdP: 6 }), 3, .01) && A3K.pitch(A0, 0, { td: 3, tdP: 6 }) === 0 && A3K.pitch(A0, 0, { td: null }) === 4);
+  const sk = [0, .05, .1, .2, .5, 1.3].map(s => A3K.sink(s));
+  check("接地の沈み込み：0秒は0・約0.1秒でいちばん沈む（約30cm）・0.5秒でほぼ戻る・1.2秒より後は0", sk[0] === 0 && sk[2] < sk[1] && sk[2] < sk[3] && near(sk[2], -.3, .01) && Math.abs(sk[4]) < .03 && sk[5] === 0, sk.map(v => +v.toFixed(3)));
+  check("Vr：機種で 140〜160ノット（プロペラ機は遅い）・分からなければ 150ノット・8度", A3K.vr("B738")[0] === 150 && A3K.vr("B77W")[0] === 160 && A3K.vr("BCS3")[0] === 140 && A3K.vr("DH8D")[0] < 130 && A3K.vr(null).join() === "150,8" && A3K.vr("A346").join() === "150,8");
+  check("空に上がった直後（300ft まで）は機首上げの角度より下げない", A3K.pitch(P({ alt_ft: 100, phase: "dep", fpm: 500, kt: 160 }), 0, { th: 9 }) >= 9); }
 
 console.log(fails.length ? `\n失敗 ${fails.length}` : "\nすべて成功");
 process.exit(fails.length ? 1 : 0);
