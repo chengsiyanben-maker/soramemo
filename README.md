@@ -17,7 +17,7 @@
 | `tools/dashboard/checkin.ts` | checkin 関数の1ファイル版（ダッシュボードに手で貼るとき用。`tools/make_dashboard_checkin.py` で作る） |
 | `supabase/functions/_shared/judge.ts` | 判定のルール（判定半径、速度、ターミナル400m など） |
 | `supabase/functions/plus-checkout/` `plus-portal/` `plus-webhook/` | そらメモ＋の申し込み・管理・Stripeからの通知 |
-| `supabase/functions/verify-flights/` | 毎晩、前日以前のフライトを OpenSky の到着記録と照らし合わせる |
+| `supabase/functions/verify-flights/` | 毎晩、前日以前のフライトを全機の記録（reg_legs。adsb.lol・ODbL）の到着と照らし合わせる |
 | `supabase/functions/delete-account/` | アカウントとすべての記録の削除（加入中なら定期支払いも止める） |
 | `web/privacy.html` `terms.html` `tokushoho.html` | プライバシーポリシー・利用規約・特定商取引法の表記（ひな形。黄色の欄を埋める） |
 | `supabase/tests/` | 判定のテスト（羽田の実測17地点を含む） |
@@ -132,14 +132,9 @@ python3 tools/economy_sim.py
 
 ## 便の照合（運航確認）
 
-毎晩1回、前日以前（7日以内）の未確認のフライトを、OpenSky Network の到着記録と照らし合わせる。出発の推定空港・着陸時刻・コールサイン（便名を記録していれば）が合えば「運航確認済み」、その空港の到着記録が1件もなければ「運航データなし」にする。当てはまる便がないものは3回まで試す。照合のルールは `supabase/functions/_shared/verify.ts`。
+毎晩1回（GitHub の定期実行 `.github/workflows/verify-flights.yml`、日本時間 3:30）、前日以前（7日以内）の未確認のフライトを、私たちの全機の記録（`reg_legs`。adsb.lol・ODbL）の到着と照らし合わせる（関数 `verify_arrivals`）。出発空港・着陸時刻・コールサイン（便名を記録していれば）が合えば「運航確認済み」、その空港の到着記録が1件もなければ「運航データなし」にする。全機の記録で確かめられないときは、航空会社の運航情報（ODPT の実際の時刻）でも確かめる。当てはまる便がないものは3回まで試す。照合のルールは `supabase/functions/_shared/verify.ts`。
 
-1. https://opensky-network.org でアカウントを作り、API用のクライアント（client_id と client_secret）を作る
-2. Supabase の「Edge Functions」→「Secrets」に `OPENSKY_CLIENT_ID` `OPENSKY_CLIENT_SECRET` と、長いランダムな文字列の `CRON_SECRET` を登録する
-3. `npx supabase functions deploy verify-flights --no-verify-jwt` で公開する（`x-cron-secret` が合わない呼び出しは断る）
-4. 「Database」→「Extensions」で `pg_cron` と `pg_net` を有効にし、`20261004000008_verify.sql` の最後にある例のとおり、毎晩の実行を登録する
-
-OpenSky の無料枠は1日4,000クレジットで、1回の問い合わせは4クレジット。1晩に最大200件まで照合する（同じ空港・同じ時間帯はまとめて1回）。ODPT（時刻表からの便名の候補表示）は、開発者登録のあとに追加する。
+外へは問い合わせないので、外部の鍵は要らない（2026-12-04 に OpenSky をやめた。研究・非商用向けの条件で、ストアで配るアプリには使えないため）。要る設定は GitHub の Secrets の `SUPABASE_SERVICE_ROLE_KEY` と Variables の `SUPABASE_PROJECT_REF` だけ。手で呼ぶときは `verify-flights` 関数（`x-cron-secret` が合わない呼び出しは断る）。
 
 ## 運営用の確認画面
 

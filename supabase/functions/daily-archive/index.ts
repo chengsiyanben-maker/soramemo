@@ -51,7 +51,7 @@ async function archiveDay(day: string) {
     if (error) { console.error("tracks", error.message); break; }
     tracks += Math.min(300, tr.length - i);
   }
-  // 利用者のフライトに航跡を付ける（照合で OpenSky の航跡が取れなかった便。地図に実際の上昇・降下の道筋を描く）
+  // 利用者のフライトに航跡を付ける（まだ航跡のない便。地図に実際の上昇・降下の道筋を描く）
   let users = 0;
   const { data: uf, error: ufe } = await admin.rpc("archive_user_flights", { p_day: day });
   if (ufe) console.error("user tracks", ufe.message);

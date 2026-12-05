@@ -143,7 +143,7 @@ for (const f of files) {
   }
   console.log(`空港のいま：${aps.length}空港のページ`);
   // 検索エンジン向けの案内（ページの一覧）
-  const urls = ["", "now.html", ...aps.map(([k]) => `now-${k.toLowerCase()}.html`), "privacy.html", "terms.html", "tokushoho.html"];
+  const urls = ["", "now.html", ...aps.map(([k]) => `now-${k.toLowerCase()}.html`), "privacy.html", "terms.html", "tokushoho.html", "support.html"];
   writeFileSync(new URL("../web/sitemap.xml", import.meta.url), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>https://soramemo.jp/${u}</loc></url>`).join("\n")}\n</urlset>\n`);
 }
 

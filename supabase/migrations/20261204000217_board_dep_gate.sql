@@ -1,0 +1,132 @@
+-- いまの空港の出発の時刻表（チェックイン #317・12/4 19時40分 PM の指示・本人「すべてOK」）のために、案内板 airport_board の答えに足す
+--   1. next_dep の1便に gate（出発のゲート＝flight_schedule.dep_gate）と boarding（搭乗中）、next_arr の1便に gate（到着のゲート＝arr_gate）
+--      boarding：航空会社の運航情報（ODPT の FlightInformationDeparture の odpt:flightStatus）が Boarding・FinalCall・GateClosed で、
+--      まだ出発していない（atd が空）便だけ true。空港ページ（airport-now の kindOf の "board"）と同じ見分け方。JAL・ANA が出しているときだけ
+--   2. dep_today・arr_today：今日（日本時間）の定刻の出発・到着の便の数（欠航も入れる。p_kind の国内線・国際線の絞り込みに合わせる）
+--      到着は前の日に出た長い国際線も入るよう、出発の定刻は今日の0時の2日前から読む（索引 flight_schedule_arr_std）
+--   それ以外（bad・hours・next の便の選び方・名前・引数・権限）は前（移行196）と同じ。足すのは答えの項目だけ
+-- 表・RLS は変えない（関数の作り直しだけ。flight_schedule の列は前からある：移行39）。関数は前と同じく anon・authenticated が呼べる（security definer・公開の便の事実だけ）
+-- 影響：チェックイン（いまの空港の案内板。返す形に項目が増えるだけで、今の画面はそのまま動く）。経営は使わない
+set lock_timeout = '5s';
+
+create or replace function public.airport_board(p_iata text, p_kind text default 'all') returns jsonb
+language sql stable security definer set search_path = public as $$
+  with today as (select (now() at time zone 'Asia/Tokyo')::date as day, ((now() at time zone 'Asia/Tokyo')::date::timestamp at time zone 'Asia/Tokyo') as t0),
+  s as (
+    select f.flight, f.dep, f.arr, f.std, f.sta, f.etd, f.eta, f.atd, f.ata, f.aircraft, f.dep_status, f.arr_status, f.dep_gate, f.arr_gate,
+      case when coalesce((w.state ->> 'takeoff_est')::boolean, true) = false then public.inferred_time(w.state, 'takeoff_at') end as atd_inf,
+      case when w.state ->> 'landed_iata' = f.arr then public.inferred_time(w.state, 'landed_at') end as ata_inf,
+      case when w.state ->> 'phase' = 'air' then public.inferred_time(w.state, 'eta') end as eta_inf,
+      coalesce(f.dep_status ~* 'cancel' or f.arr_status ~* 'cancel', false) as cancelled,
+      not exists (select 1 from public.airports a where a.iata = case when f.dep = p_iata then f.arr else f.dep end) as intl
+    from today, public.flight_schedule f left join public.flight_watch w on w.schedule_id = f.id
+    -- 今日の0時の20時間前から：今日着く長い国際線（前の日に出た便）と、いま飛んでいる便（到着の定刻が6時間前より後）が入る幅
+    where (f.arr = p_iata or f.dep = p_iata) and f.std > today.t0 - interval '20 hours' and f.std < now() + interval '6 hours'
+  ), tx as (select public.taxi_out_min(p_iata) as m),
+  dp as (
+    -- 離陸の時刻：機体の位置で見つけた離陸、なければ出発（実際・見込み・定刻）＋地上走行
+    select s.*, coalesce(atd_inf, coalesce(atd, etd, std) + make_interval(secs => tx.m * 60)) as tko, atd_inf is not null as tko_actual, tx.m as taxi
+    from s, tx where dep = p_iata
+  ), ar as (
+    select s.*, coalesce(ata, ata_inf, eta, eta_inf, sta) as t from s where arr = p_iata
+  ), u as (
+    -- この空港から見た1便（到着なら到着の時刻、出発なら出発の時刻）
+    select flight, case when arr = p_iata then 'arr' else 'dep' end as dir, case when arr = p_iata then dep else arr end as other,
+           case when arr = p_iata then eta else etd end as t_est, case when arr = p_iata then ata else atd end as t_act, intl, aircraft,
+           case when arr = p_iata then sta else std end as t_sched,
+           case when arr = p_iata then coalesce(ata, eta) else coalesce(atd, etd) end as t_off,
+           cancelled
+    from s
+  ), d as (
+    select (t_sched at time zone 'Asia/Tokyo')::date as day, extract(hour from t_sched at time zone 'Asia/Tokyo')::int as h,
+           not cancelled and t_off is not null and t_off - t_sched >= interval '15 minutes' as late, cancelled, flight, dir, other, t_sched, t_est, t_act, intl, aircraft
+    from u
+  ),
+  -- 前の7日のうち、まとめ（airport_hour_bad）がまだない日
+  miss as (
+    select g::date as day from today, generate_series(today.day - 7, today.day - 1, interval '1 day') g
+    where not exists (select 1 from public.airport_hour_bad_done x where x.day = g::date)
+  ),
+  -- まとめがない日だけ、前と同じく便の表から数える（ない日がなければ読まない）
+  miss_rows as (
+    select extract(hour from t_sched at time zone 'Asia/Tokyo')::int as h, count(*)::int as bad
+    from (
+      select case when f.arr = p_iata then f.sta else f.std end as t_sched,
+             case when f.arr = p_iata then coalesce(f.ata, f.eta) else coalesce(f.atd, f.etd) end as t_off,
+             coalesce(f.dep_status ~* 'cancel' or f.arr_status ~* 'cancel', false) as cancelled
+      from today, public.flight_schedule f
+      where exists (select 1 from miss) and (f.arr = p_iata or f.dep = p_iata)
+        and f.std > now() - interval '8 days 6 hours' and f.std < today.t0 + interval '6 hours'
+    ) z
+    where (t_sched at time zone 'Asia/Tokyo')::date in (select day from miss)
+      and (cancelled or (t_off is not null and t_off - t_sched >= interval '15 minutes'))
+    group by 1
+  ),
+  ref7 as (
+    select h, sum(bad)::int as bad7 from (
+      select b.h::int as h, b.bad from public.airport_hour_bad b, today
+      where b.iata = p_iata and b.day between today.day - 7 and today.day - 1 and b.day not in (select day from miss)
+      union all select h, bad from miss_rows
+    ) r group by h
+  )
+  select jsonb_build_object(
+    'iata', p_iata, 'now', now(),
+    -- 今日（日本時間）の15分以上の遅れと欠航の便（移行 195）。'hours' の late・cancel と同じ数え方なので、合計は hours と合う
+    'bad', coalesce((select jsonb_agg(jsonb_build_object('dir', d.dir, 'flight', d.flight, 'other', d.other, 'sched', d.t_sched, 'est', d.t_est, 'actual', d.t_act,
+               'late', case when d.cancelled then null else round(extract(epoch from (coalesce(d.t_act, d.t_est) - d.t_sched)) / 60) end,
+               'cancelled', d.cancelled, 'intl', d.intl, 'aircraft', d.aircraft) order by d.t_sched)
+      from d, today where d.day = today.day and (d.late or d.cancelled)), '[]'::jsonb),
+    -- これから着く便：今より先の便を3時間先まで12便＋過ぎた便を20分前まで2便（11/24 見直し B の1番）
+    'next_arr', coalesce((select jsonb_agg(x order by x ->> 't') from (
+      (select jsonb_build_object('flight', flight, 'other', dep, 'sched', sta, 'est', eta, 'actual', ata, 'inferred', ata_inf, 'predicted', eta_inf,
+               'aircraft', aircraft, 'intl', intl, 't', t, 'gate', arr_gate) as x
+       from ar where not cancelled and (p_kind = 'all' or (p_kind = 'intl') = intl)
+         and t >= now() and t <= now() + interval '3 hours' and sta > now() - interval '6 hours'
+       order by t limit 12)
+      union all
+      (select jsonb_build_object('flight', flight, 'other', dep, 'sched', sta, 'est', eta, 'actual', ata, 'inferred', ata_inf, 'predicted', eta_inf,
+               'aircraft', aircraft, 'intl', intl, 't', t, 'gate', arr_gate) as x
+       from ar where not cancelled and (p_kind = 'all' or (p_kind = 'intl') = intl)
+         and t >= now() - interval '20 minutes' and t < now() and sta > now() - interval '6 hours'
+       order by t desc limit 2)) q), '[]'::jsonb),
+    'next_dep', coalesce((select jsonb_agg(x order by x ->> 'takeoff') from (
+      (select jsonb_build_object('flight', flight, 'other', arr, 'sched', std, 'est', etd, 'actual', atd, 'inferred', atd_inf,
+               'aircraft', aircraft, 'intl', intl, 't', coalesce(atd, atd_inf, etd, std), 'gate', dep_gate,
+               'boarding', atd is null and coalesce(dep_status ~* '(boarding|finalcall|gateclose)', false),
+               'takeoff', tko, 'takeoff_src', case when tko_actual then 'actual' else 'calc' end, 'taxi', round(taxi::numeric)) as x
+       from dp where not cancelled and (p_kind = 'all' or (p_kind = 'intl') = intl)
+         and tko >= now() and tko <= now() + interval '3 hours' and std > now() - interval '6 hours'
+       order by tko limit 12)
+      union all
+      (select jsonb_build_object('flight', flight, 'other', arr, 'sched', std, 'est', etd, 'actual', atd, 'inferred', atd_inf,
+               'aircraft', aircraft, 'intl', intl, 't', coalesce(atd, atd_inf, etd, std), 'gate', dep_gate,
+               'boarding', atd is null and coalesce(dep_status ~* '(boarding|finalcall|gateclose)', false),
+               'takeoff', tko, 'takeoff_src', case when tko_actual then 'actual' else 'calc' end, 'taxi', round(taxi::numeric)) as x
+       from dp where not cancelled and (p_kind = 'all' or (p_kind = 'intl') = intl)
+         and tko >= now() - interval '20 minutes' and tko < now() and std > now() - interval '6 hours'
+       order by tko desc limit 2)) q), '[]'::jsonb),
+    -- 今日（日本時間）の定刻の出発・到着の便の数（欠航も入れる・p_kind で絞る。12/4 #317 の頭の「今日 出発 ○便」）。
+    -- s は6時間先までしか読まないので、今日の終わりまでを別に数える（索引 flight_schedule_dep_std・arr_std）
+    'dep_today', (select count(*)::int from today, public.flight_schedule f
+       where f.dep = p_iata and f.std >= today.t0 and f.std < today.t0 + interval '1 day'
+         and (p_kind = 'all' or (p_kind = 'intl') = not exists (select 1 from public.airports a where a.iata = f.arr))),
+    'arr_today', (select count(*)::int from today, public.flight_schedule f
+       where f.arr = p_iata and f.sta >= today.t0 and f.sta < today.t0 + interval '1 day'
+         and f.std > today.t0 - interval '2 days' and f.std < today.t0 + interval '1 day'
+         and (p_kind = 'all' or (p_kind = 'intl') = not exists (select 1 from public.airports a where a.iata = f.dep))),
+    -- 1時間ごとの数。ref（前の7日の平均）はまとめの表から（まとめがない日だけ便の表から）
+    'hours', (select jsonb_agg(jsonb_build_object('h', g.h, 'flights', coalesce(c.flights, 0), 'late', coalesce(c.late, 0), 'cancel', coalesce(c.cancel, 0),
+        'ref', round(coalesce(r.bad7, 0) / 7.0, 1)) order by g.h)
+      from generate_series(0, 23) as g(h)
+      left join (select d.h,
+          count(*) filter (where d.day = today.day) as flights,
+          count(*) filter (where d.day = today.day and d.late) as late,
+          count(*) filter (where d.day = today.day and d.cancelled) as cancel
+        from d, today group by d.h) c on c.h = g.h
+      left join ref7 r on r.h = g.h)
+  )
+$$;
+revoke all on function public.airport_board(text, text) from public;
+grant execute on function public.airport_board(text, text) to anon, authenticated;
+
+reset lock_timeout;

@@ -36,10 +36,11 @@ async def main():
         # 運用タブ：国際線の印と、海外の空港の日本語の名前、国内線・国際線の切り替え
         await pg.evaluate("goTab('home'); goTab('ops')"); await pg.wait_for_selector('#opsBoard:not([hidden])', timeout=8000)
         await pg.click('[data-board-dir="dep"]'); await pg.wait_for_timeout(200)
-        t = await pg.inner_text('#opsBoard .bdseq')
-        print('すべて:', 'ロサンゼルスへ' in t and '国際' in t and '関西へ' in t)
+        # （12/3 dep-timetable：出発も時刻表 .bdtt。行き先は「へ」を付けない）
+        t = await pg.inner_text('#opsBoard .bdtt')
+        print('すべて:', 'ロサンゼルス' in t and '国際' in t and '関西' in t)
         await pg.click('[data-board-kind="intl"]'); await pg.wait_for_timeout(600)
-        t = await pg.inner_text('#opsBoard .bdseq')
+        t = await pg.inner_text('#opsBoard .bdtt')
         print('国際線だけ:', 'ロサンゼルス' in t and '関西' not in t)
         await pg.click('[data-board-kind="dom"]'); await pg.wait_for_timeout(600)
         print('国内線だけ:', 'ロサンゼルス' not in (await pg.inner_text('#opsBoard')))
