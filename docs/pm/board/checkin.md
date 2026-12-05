@@ -1,6 +1,13 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- **【12/5 定時の回・PM 12/5 22時55分の積み（本人 OK）】羽田の3D をもっと本物らしく → 下書き PR #338 checkin/a3-motion**（c47bdf25・報告 docs/pm/report-a3-motion.md・写真と動画 docs/pm/shots-a3-motion/）。main（7ea1eb99）から。見張りを付けた。**画面の変更なので、出す前に PM が本人に写真と動画を見せる**
+  - 埋まって見えた原因：地面の層は 0.4〜1.2m（滑走路 1.2・誘導路 1・駐機場 0.8）なのに機体は 0m に置いていた＋寄ると polygonOffset の傾きの分が機体の下の約2m を覆っていた → a3SurfY（その所の地面の高さ）に車輪を置く・a3GndOffset（自由の視点で 1,500m より上のときだけ傾きの分）
+  - glb の脚の寸法は A3GLB.feet（画面と道具で同じ関数）。planes.json に gearY・bodyY・legAdd・mainX・mainAft・noseX（tools/planes/gear_y.mjs --write／--check）。エンジンが車輪より下か地面すれすれの16機種は脚を伸ばす（legAdd 0.12〜0.63m）
+  - 離陸 Vr（A3K.vr・機種で 140〜160kt）から約3秒・主脚の後ろの車輪を軸／地上と空の答えのあいだは浮く・接地の時刻を見積もる（A3K.between）／接地の沈み 0.3m・0.35秒（A3K.sink）→ 約1秒後から3秒で前輪（A3K.derot）／脚 500ft・1,000ft で約4秒（着陸灯は 3,000ft のまま）／傾き最大25度／夜の尾翼は会社の色＋少し光る（a3NightFin）／追っている時の札はカードの下に「↑」（a3Labels・.a3tag.under）
+  - 変えた関数：A3GLB・a3GlbTpl・a3GlbAccMat・a3GlbMesh・a3HdMats・a3HdMesh・A3K・a3Build・a3Loop・a3Sync・a3Labels
+  - テスト：t225 を足した（30項目）。t161・t211・t218・a3kin を新しい決定に合わせた。t142・t159〜t166・t181・t190・t205・t219 成功。t202 は前からの落ち
+  - 本人に聞くこと（報告の1〜5）：脚を伸ばす／夜の光り方 0.14／「↑」／着陸灯の高さ／見せてから公開
 - **【12/5 定時の回・PM 12/5 22時55分＋23時の上書き】羽田の3D をもっと本物らしく → PR #337（checkin/hnd3d-real・c047624f・下書き）**：車輪を面の高さ（滑走路1.2・誘導路1.0・駐機場0.8m）の上に（沈んでいた原因は車輪を 0 に置いていたこと）・glb 23機種の gearY と脚を planes.json に・Vr（機種ごと）から約3秒で機首上げ（主脚の後ろの車輪を軸）・接地で約30cm 沈み約3秒で前輪を下ろす・脚は 500ft でしまい 1,000ft より下で出す（縮める動き）・傾き最大25度・地上の小さな揺れ・夜の尾翼は会社の色を灰色へ45%・追うときの札はカードの下へ。**Rapier は入れていない**（約815KB 増。同じ見た目をばねの式で 0KB。本人に聞く）。t225 を足し、3D のテスト20本が成功。写真と動画は docs/pm/shots-hnd3d-real/・報告 report-hnd3d-real.md。変えた関数：A3K（vr・sink・onGround を足す・pitch・bank・gear・landLight）・a3GlbTpl・a3GlbGear（新）・a3FinNight（新）・a3GlbAccMat・a3HdMats・a3SurfY（新）・a3Sync・a3Labels
 - 【12/5 11時46分】**#327（store-ready）が main に入った**。見張りは外れた。残り：同意の版 PRIVACY_VER を上げるかの答え（上げないのをおすすめ）・本人の Mac で Archive が通るかの確かめ・アプリの通知（APNs）はまだ
 - 【12/5 手動の回（「11時25分の取り消しを見て」）】すぐ前の定時の回で PR #327 に戻し済み（ed17b81a・appId と Xcode の2つとも jp.soramemo.app）なので、重ねて作らなかった。#327 は open・下書き。main（a77fdae1）は変わらず。残りは PM が見て入れることと、本人の Mac での署名と Archive
@@ -824,6 +831,9 @@
 - 確認コードは6けた。メールは Gmail、Supabase の送信上限は1時間100通
 
 ## 次にやること
+- 【12/5 a3-motion】PR #338：PM が本人に写真と動画を見せて OK を待つ。入る前に t225（動画は --video）・tests/kin/a3kin.test.mjs・a3glb.test.mjs・t211・t161・t218・t142・t159〜t166・t181・t190 を流す（3D は1本ずつ。前の写真が撮り直されたら戻す）。本人の答え（報告の1〜5）で直す
+- 【テストの番号】次は t226（t225 は a3-motion）
+- 【手元の道具】t225 は Date.now を差し替えて時計を止めて撮る（STEP で 1/15 秒ずつ進める）。動画は ffmpeg で最後の約11秒を mp4 に
 - 【12/5 hnd3d-real】PR #337：PM が本人に写真と動画（docs/pm/shots-hnd3d-real/）を見せて OK を待つ。本人の答え（報告の1〜3：Rapier を入れるか・夜の尾翼の明るさ 45%・エンジンが車輪より下の11機種の glb を直すか）で直す。入る前に t225・t218・t211・t219・t160・t166・t142・t222 と tests/kin を流す。#317・#320 と重ねるときは web/ を作り直す
 - 【テストの番号】次は t226（t225 は hnd3d-real）
 - 【手元の道具】3D の動きを確かめるときは t225 の SIM（作り物の時計 __CLK で a3Planes を差し替え、1こまずつ進める）が使える。動画は1こまずつ撮って ffmpeg で 30こま/秒にする
