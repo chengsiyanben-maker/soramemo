@@ -6226,6 +6226,7 @@ function closeAp3d(keep){
   // 閉じたらメモリを返す（11/26 perf-ios）：後処理の描き先・形・材質・絵を捨ててから描き手を捨てる。形のファイル（A3_SHAPE_DATA）は開き直しを速くするため残す
   try{ if(A3.post && A3.r) a3PostOff(); }catch(e){}
   try{ A3.freed = a3Free(A3.scene); }catch(e){}
+  try{ if(A3.phys){ A3.phys.w.free(); A3.phys = null; } }catch(e){}
   if(A3.r){ try{ A3.r.renderLists && A3.r.renderLists.dispose(); A3.r.dispose(); A3.r.forceContextLoss && A3.r.forceContextLoss(); }catch(e){} }
   if(A3.labels) A3.labels.forEach(x => x.remove && x.remove());
   window.__a3Freed = A3.freed || 0;   // テスト用：返した数
@@ -6917,10 +6918,11 @@ function a3Loop(){
   A3.dirty = false;
   if(!A3.lite){ const dt = now - (A3.drawn || now); A3.fr = (A3.fr || []).concat(dt).slice(-60);
     if(A3.fr.length === 60 && now - (A3.qAt || A3.t0) > 4000){ const avg = A3.fr.reduce((s, x) => s + x, 0) / 60; if(avg > 45 && A3.q > 0 && !window.A3_QLOCK) a3Quality(A3.q - 1); } }   // A3_QLOCK はテストの写真用（画面のないソフトの描画は遅いので）
+  if(!A3.physSt && A3.shape && !A3.lite && A3.q > 0) a3PhysLoad();   // 物理エンジン（Rapier）は開いたあとに裏で読む（読めるまでと、読めないときは今の計算）
   if(A3.view === "fly" && a3FlyStep((now - (A3.drawn || now)) / 1000)){ A3.dirty = true; a3FlyAlt(); }   // 飛ぶ：つまみを動かしているあいだは毎こま描く
   A3.drawn = now;
   const ps = a3Planes(now);
-  a3Sync(ps, now); if(A3.regAux && A3.objs.get(A3.sel)){ A3.regAux = false; a3Pills(); a3Aux(); }
+  a3Sync(ps, now); a3PhysStep(now); if(A3.regAux && A3.objs.get(A3.sel)){ A3.regAux = false; a3Pills(); a3Aux(); }
   a3Camera(ps); a3ShadowFollow(); if(A3.sky) A3.sky.position.copy(A3.cam.position);
   if(A3.lmats){ const t = (now - A3.t0) / 1000; for(const m of A3.lmats) m.uniforms.uT.value = t; } a3Papi();   // 灯りの点滅と PAPI の色
   if(A3.post) a3PostRender(); else A3.r.render(A3.scene, A3.cam); a3Labels(ps);
@@ -7515,6 +7517,7 @@ function a3GlbTpl(code, p){
   inner.position.set(-cz * s, ground - yw * s, cx * s);
   const root = new T.Group(); root.add(inner); root.name = "hd"; root.userData.tri = tri; root.userData.glb = code; root.userData.span = (b.max[2] - b.min[2]) * s;
   root.userData.mainZ = gm ? (cx - gm.mainX) * s : -0.04;   // 主脚の前後の位置（長さ1・後ろが正）。機首上げはここを軸に回す
+  if(gm){ root.userData.noseZ = (cx - gm.noseX) * s; root.userData.halfW = gm.halfW * s; }   // 前輪の前後の位置・主脚の幅の半分（物理の車輪の光線に使う）
   return (A3.glbTpl[code] = root);
 }
 // 脚の部品を測る（12/5 hnd3d-real）：gy＝車輪のいちばん下・other＝脚でない部品のいちばん下・mainX＝主脚のいちばん後ろの車輪の前後の位置（どれも glb の m・機首 +X・上 +Y）
@@ -7522,12 +7525,12 @@ function a3GlbTpl(code, p){
 function a3GlbGear(d){
   const dq = (v, q) => !q.norm ? v : q.ct === 5120 ? Math.max(v / 127, -1) : q.ct === 5121 ? v / 255 : q.ct === 5122 ? Math.max(v / 32767, -1) : q.ct === 5123 ? v / 65535 : v;
   let gy = Infinity, other = Infinity; const low = [];
-  const each = (pt, f) => { const W = pt.m4, q = pt.pos; for(let k = 0; k < q.a.length; k += q.n){ const a = dq(q.a[k], q), b = dq(q.a[k + 1], q), c = dq(q.a[k + 2], q); f(W[0] * a + W[4] * b + W[8] * c + W[12], W[1] * a + W[5] * b + W[9] * c + W[13]); } };
+  const each = (pt, f) => { const W = pt.m4, q = pt.pos; for(let k = 0; k < q.a.length; k += q.n){ const a = dq(q.a[k], q), b = dq(q.a[k + 1], q), c = dq(q.a[k + 2], q); f(W[0] * a + W[4] * b + W[8] * c + W[12], W[1] * a + W[5] * b + W[9] * c + W[13], W[2] * a + W[6] * b + W[10] * c + W[14]); } };
   for(const pt of d.parts){ const g = A3GLB.isGear(d.mats[pt.mat]); each(pt, (x, y) => { if(g){ if(y < gy) gy = y; } else if(y < other) other = y; }); }
   if(!isFinite(gy)) return null;
-  for(const pt of d.parts) if(A3GLB.isGear(d.mats[pt.mat])) each(pt, (x, y) => { if(y < gy + .25) low.push(x); });
-  const xm = Math.max(...low), main = low.filter(x => x <= xm - 1.5);
-  return { gy, other:isFinite(other) ? other : gy, mainX:main.length ? Math.min(...main) : xm };   // 主脚はいちばん後ろの車輪（機首上げはそこを軸に回る）
+  for(const pt of d.parts) if(A3GLB.isGear(d.mats[pt.mat])) each(pt, (x, y, z) => { if(y < gy + .25) low.push([x, z]); });
+  const xm = Math.max(...low.map(v => v[0])), main = low.filter(v => v[0] <= xm - 1.5), nose = low.filter(v => v[0] > xm - 1.5);
+  return { gy, other:isFinite(other) ? other : gy, mainX:main.length ? Math.min(...main.map(v => v[0])) : xm, noseX:nose.reduce((a, v) => a + v[0], 0) / (nose.length || 1), halfW:main.length ? Math.max(...main.map(v => Math.abs(v[1]))) : 0 };   // 主脚はいちばん後ろの車輪（機首上げはそこを軸に回る）
 }
 // 夜と夕方の尾翼の色（12/5 本人「夜の機体も会社の色がうっすら分かる明るさに」）：会社の色を明るい灰色へ寄せる（夜は 45%・夕方は 25%）。特別塗装機の金は昼だけ
 function a3FinNight(fc){
@@ -7632,6 +7635,115 @@ function a3Fade(o, op){
   o.g.traverse(c => { if(c.isPoints) c.visible = op > .5 && c.visible; });
   if(o.sh) o.sh.material.opacity = .18 * op;
 }
+/* 物理（12/5 本人「物理エンジン使ってもいい」・Rapier 0.19・checkin/hnd3d-real）
+   近くの数機（追っている機体・選んだ機体・カメラに近い順。最大 A3_PHYS_MAX 機。地上か 500ft より下・近い所だけ）を物理に入れる。
+   前後左右の位置と向き（機首の方位）は本物の ADS-B（今の計算）に毎回引き戻し、物理でずらさない。物理が受け持つのは上下・機首の上げ下げ・左右の傾きの「ずれ」：
+     車輪ごとに下へ光線を出して面（滑走路・誘導路・駐機場の箱）までを測り、脚のばねで支える（接地の衝撃・沈み込み・誘導路の継ぎ目の小さな揺れ）
+     機首は今の計算の目標（A3K.pitch）へねじりのばねで引く。前輪が浮き、後ろの車輪が支点になるのは物理のまま
+   脚のかたまりは、主脚の縮んだ分だけ上にずらし、車輪が面に着いたまま胴が沈むように見せる
+   軽い表示・いちばん低い質・電池が少ないとき・読めないときは使わず、今の計算（A3K の機首・a3SurfY・A3K.sink）で動かす */
+const A3_PHYS_URL = "./vendor/rapier/rapier.mjs", A3_PHYS_MAX = 8, A3_PHYS_G = 9.81;
+let A3_RAPIER_P = null;
+async function a3PhysLoad(){
+  if(!A3 || A3.physSt) return;
+  A3.physSt = "load";
+  try{
+    if(await a3LowBattery()){ if(A3) A3.physSt = "off"; return; }
+    const t0 = performance.now();
+    A3_RAPIER_P = A3_RAPIER_P || import(A3_PHYS_URL).then(async m => { const R = m.default || m; await R.init(); return R; });
+    const R = await A3_RAPIER_P; if(!A3 || !A3.THREE) return;
+    A3.phys = a3PhysWorld(R); A3.physSt = "ok"; A3.physMs = Math.round(performance.now() - t0); A3.dirty = true;
+  }catch(e){ if(A3) A3.physSt = "err"; A3_RAPIER_P = null; }
+}
+// 面の箱：駐機場（空港のまわり一面）・滑走路（幅60m）・誘導路（形のファイルの線と幅）。上の面の高さは a3SurfY と同じ
+function a3PhysWorld(R){
+  const w = new R.World({ x:0, y:0, z:0 }); w.timestep = 1 / 60;
+  const GND = 0x0001FFFF, box = (ax, az, bx, bz, wd, top) => { const L = Math.hypot(bx - ax, bz - az), a = Math.atan2(bx - ax, bz - az);
+    w.createCollider(R.ColliderDesc.cuboid(wd / 2, .5, L / 2 + wd / 2).setTranslation((ax + bx) / 2, top - .5, (az + bz) / 2).setRotation({ x:0, y:Math.sin(a / 2), z:0, w:Math.cos(a / 2) }).setCollisionGroups(GND)); };
+  w.createCollider(R.ColliderDesc.cuboid(9000, .5, 9000).setTranslation(0, (A3.shape ? A3_SURF.apron : .4) - .5, 0).setCollisionGroups(GND));
+  let n = 1;
+  if(!A3.rwXZ) A3.rwXZ = HND_RWY.map(rw => [...a3XZ(rw[1], rw[2]), ...a3XZ(rw[5], rw[6])]);
+  for(const r of A3.rwXZ){ box(r[0], r[1], r[2], r[3], 60, A3_SURF.rwy); n++; }
+  if(A3.shape) for(const t of A3.shape.twy) for(let i = 3; i + 1 < t.length; i += 2){ box(t[i - 2], t[i - 1], t[i], t[i + 1], t[0], A3_SURF.twy); n++; }
+  w.step();   // 光線の問い合わせの準備
+  return { R, w, b:new Map(), n, acc:0 };
+}
+// 1機分の体：重さは機体の長さで（中身の数字は見た目のためのもの）。重心は主脚から前輪へ 8%（前輪に 8% 乗る）。ほかの体や面とはぶつからない
+// 車輪の位置（体の中の m）：前輪 8%・左右の主脚 46% ずつ。glb の形が読めたら測った位置（手作りの形の間は決まった割合）
+function a3PhysWheels(o){
+  const B = o.base, Lr = B.Lr, hd = o.g.getObjectByName("hd"), u = hd ? hd.userData : {};
+  const zm = (u.mainZ ?? -.04) * Lr, zn = (u.noseZ ?? -.36) * Lr, hw = Math.max(.04, u.halfW ?? .08) * Lr, yb = -B.rad * 2.3 * Lr;
+  return { hd, zm, zn, hw, W:[[0, yb, zn, .08], [hw, yb, zm, .46], [-hw, yb, zm, .46]] };
+}
+function a3PhysBody(P, o){
+  const R = P.R, T = A3.THREE, B = o.base, Lr = B.Lr, m = 16 * Lr, { hd, zm, zn, hw, W } = a3PhysWheels(o);
+  const k = o.kin, b = P.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(k.x, k.y, k.z).setCanSleep(false).setAngularDamping(.4).setLinvel(0, k.vy || 0, 0));
+  const q = new T.Quaternion().setFromEuler(new T.Euler(k.pt, k.yaw, k.rl, "YXZ")); b.setRotation({ x:q.x, y:q.y, z:q.z, w:q.w }, false);
+  P.w.createCollider(R.ColliderDesc.cuboid(hw, 2, Lr / 2).setMass(m).setTranslation(0, 0, zm + .08 * (zn - zm)).setCollisionGroups(0x00020000), b);
+  const Ix = m / 12 * (16 + Lr * Lr), Iz = m / 12 * (16 + 4 * hw * hw);
+  return { b, W, hd, m, Ix, Iz, c:[0, 0, 0], comp:0, s:0, next:8, seed:(String(o.p.id).split("").reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0) % 997 };
+}
+function a3PhysStep(now){
+  const P = A3 && A3.phys; if(!P) return;
+  const T = A3.THREE, use = !A3.lite && A3.q > 0, want = [];
+  if(use) for(const [id, o] of A3.objs){ const B = o.base; if(!B || !o.p) continue;
+    const f = id === A3.sel; if(!f && (o.cd > 2500 || (o.lo && o.lo.visible))) continue;
+    if(B.air && (o.p.alt_ft || 0) >= 500) continue;
+    want.push([f ? -1 : o.cd, id, o]); }
+  want.sort((a, b) => a[0] - b[0]); const keep = new Map(want.slice(0, A3_PHYS_MAX).map(x => [x[1], x[2]]));
+  for(const [id, pb] of P.b) if(!keep.has(id) || A3.objs.get(id) !== pb.o){ P.w.removeRigidBody(pb.b); P.b.delete(id); if(pb.o){ pb.o.ph = null; a3PhysGear(pb.o, 0); } }
+  A3.physN = keep.size;
+  if(!keep.size){ P.last = now; return; }
+  // 目標（今の計算の姿勢）：本物の大きさの m で
+  for(const [id, o] of keep){ const B = o.base, Lr = B.Lr, gnd = A3K.onGround(o.p);
+    const yk = B.air ? (o.p.alt_ft || 0) * .3048 : Lr * B.rad * 2.3 + (o.sfy || 0) + (B.low ? (o.p.alt_ft || 0) * .3048 : 0);
+    o.kin = { x:B.x, z:B.z, y:yk, yaw:o.g.rotation.y, pt:(o.pt || 0) * D2R, rl:-(o.bk || 0) * D2R, gnd, kt:o.p.kt || 0, vy:gnd ? 0 : (o.p.fpm || 0) * .3048 / 60 };
+    const pb0 = P.b.get(id);
+    if(pb0 && pb0.hd !== o.g.getObjectByName("hd")){ P.w.removeRigidBody(pb0.b); P.b.delete(id); }   // 形が glb に差し替わった：車輪の位置を測り直して作り直す
+    if(!P.b.has(id)){ const pb = a3PhysBody(P, o); pb.o = o; P.b.set(id, pb); } }
+  const dtf = Math.min(.1, Math.max(0, (now - (P.last || now)) / 1000)); P.last = now; P.acc += dtf;
+  const h = P.w.timestep, E = new T.Euler(), Q = new T.Quaternion(), V = new T.Vector3(), ray = new P.R.Ray({ x:0, y:0, z:0 }, { x:0, y:-1, z:0 }), REST = 1.5;
+  let n = 0;
+  while(P.acc >= h && n < 8){ P.acc -= h; n++;
+    for(const pb of P.b.values()){ const o = pb.o, k = o.kin, b = pb.b, m = pb.m;
+      // 位置（前後左右）と方位は本物へ引き戻す
+      const t = b.translation(), lv = b.linvel(); b.setTranslation({ x:k.x, y:t.y, z:k.z }, false); b.setLinvel({ x:0, y:lv.y, z:0 }, false);
+      const r0 = b.rotation(); E.setFromQuaternion(Q.set(r0.x, r0.y, r0.z, r0.w), "YXZ"); E.y = k.yaw; Q.setFromEuler(E); b.setRotation({ x:Q.x, y:Q.y, z:Q.z, w:Q.w }, false);
+      const av = b.angvel(); b.setAngvel({ x:av.x, y:0, z:av.z }, false);
+      const om = 2 * Math.PI * 1.4, cy = Math.cos(k.yaw), sy = Math.sin(k.yaw), ax = [cy, 0, -sy], fz = [sy, 0, cy];
+      // 脚のばね（車輪ごとの光線）。地上は重さを支える分（前輪 8%・主脚 46% ずつ）を前もって足す
+      let cm = 0;
+      pb.W.forEach((wl, i) => { V.set(wl[0], wl[1] + REST, wl[2]).applyQuaternion(Q); const px = k.x + V.x, py = t.y + V.y, pz = k.z + V.z;
+        ray.origin = { x:px, y:py, z:pz }; const hit = P.w.castRay(ray, REST + 3, true, undefined, 0x00010001); const toi = hit ? (hit.timeOfImpact ?? hit.toi) : REST + 3;
+        const c = REST - toi, cv = (c - pb.c[i]) / h; pb.c[i] = c; if(i) cm += c / 2;
+        const ki = wl[3] * m * om * om, di = wl[3] * 2 * .45 * m * om, F = Math.max(0, (k.gnd ? wl[3] * m * A3_PHYS_G : 0) + ki * c + di * cv) * (c > -.25 || k.gnd ? 1 : 0);
+        if(F > 0) b.applyImpulseAtPoint({ x:0, y:F * h, z:0 }, { x:px, y:py - REST, z:pz }, false); });
+      pb.comp = cm;
+      if(k.gnd) b.applyImpulse({ x:0, y:-m * A3_PHYS_G * h, z:0 }, false);
+      else { const oy = 2 * Math.PI * 1.2, vy = b.linvel().y; b.applyImpulse({ x:0, y:(m * oy * oy * (k.y - t.y) + 2 * .9 * m * oy * (k.vy - vy)) * h, z:0 }, false); }   // 空：本物の高さへ引く
+      // 機首と傾きは今の計算の目標へ（地上の傾きは弱く。脚が支える）
+      const op = 2 * Math.PI * .7, orl = 2 * Math.PI * (k.gnd ? .3 : 1), wx = av.x * ax[0] + av.z * ax[2], wz = av.x * fz[0] + av.z * fz[2];
+      const tp = pb.Ix * (op * op * (k.pt - E.x) - 2 * .8 * op * wx), tr = pb.Iz * (orl * orl * (k.rl - E.z) - 2 * .8 * orl * wz);
+      b.applyTorqueImpulse({ x:(ax[0] * tp + fz[0] * tr) * h, y:0, z:(ax[2] * tp + fz[2] * tr) * h }, false);
+      // 誘導路と滑走路の継ぎ目：走った距離ごとに、どれかの車輪を少し突き上げる
+      if(k.gnd && k.kt >= 3){ pb.s += k.kt * .5144 * h; if(pb.s >= pb.next){ pb.s = 0; pb.seed = (pb.seed * 9301 + 49297) % 233280; const rr = pb.seed / 233280, wl = pb.W[Math.floor(rr * 3) % 3]; pb.next = 6 + rr * 9;
+        V.set(wl[0], wl[1], wl[2]).applyQuaternion(Q); b.applyImpulseAtPoint({ x:0, y:m * .05 * Math.min(1.5, k.kt / 30), z:0 }, { x:k.x + V.x, y:t.y + V.y, z:k.z + V.z }, false); } }
+    }
+    P.w.step();
+  }
+  // 結果を描く形へ：上下のずれ（大きく描いている機体は同じ割合）・機首・傾き。前後左右と方位は今の計算のまま
+  for(const pb of P.b.values()){ const o = pb.o, B = o.base, b = pb.b, t = b.translation(), r = b.rotation(); E.setFromQuaternion(Q.set(r.x, r.y, r.z, r.w), "YXZ");
+    const dy = t.y - o.kin.y; o.ph = { dy, pt:E.x, rl:E.z, comp:pb.comp };
+    o.g.position.set(B.x, B.y + dy * B.L / B.Lr, B.z); o.g.rotation.x = E.x; o.g.rotation.z = E.z;
+    a3PhysGear(o, Math.max(0, pb.comp)); }
+}
+// 脚のかたまりを、主脚の縮んだ分（m）だけ上にずらす（車輪は面に着いたまま、胴だけが沈む）
+function a3PhysGear(o, c){
+  const T = A3.THREE, v = new T.Vector3();
+  for(const nm of ["gearHD", "gear"]){ const g = o.g.getObjectByName(nm); if(!g || !g.parent) continue;
+    if(g.userData.y0 == null) g.userData.y0 = g.position.y;
+    g.parent.getWorldScale(v); g.position.y = g.userData.y0 + (v.y ? c / v.y : 0); }
+}
 // 地面の面の高さ（m・12/5 hnd3d-real）：滑走路 1.2・誘導路 1.0・駐機場 0.8（a3Build で重ねた面の高さ）。地上の機体の車輪をこの上に置く
 //   前は車輪を 0 に置いていて、面（0.8〜1.2m）の下に車輪と胴の下が埋まっていた。同じ所（4m 以内）は前の答えを使う
 const A3_SURF = { rwy:1.2, twy:1.0, apron:0.8 };
@@ -7670,6 +7782,7 @@ function a3Sync(ps, now = Date.now()){
     let px = x, pz = z;
     if(!A3.lite){ const v = p.k && p.k.mv === false ? 0 : (p.kt || 0) * 0.5144, h = (p.hdg || 0) * D2R; o.sm = A3K.smooth(o.sm, { x, z, y, vx:Math.sin(h) * v, vz:-Math.cos(h) * v }, now); px = o.sm.x; pz = o.sm.z; if(air) y = o.sm.y; }   // 跳んだ所は少しずつ合わせる。止まって描く地上の機体は速さ 0 で渡す（速さを渡すと、こまの間が長いとき「速さどおりに動かなかった＝跳んだ」と見なして前へずれていた・11/27 t166-fix）
     o.g.position.set(px, y, pz); o.g.scale.setScalar(L); o.g.rotation.y = -(p.hdg || 0) * D2R; o.p = p; o.cd = cd;
+    o.base = { x:px, y, z:pz, L, Lr:a3Len(p.type) || 40, air, low, rad:M.rad };   // 物理（a3PhysStep）が上下と傾きを置き換えるときの元の位置
     if(!A3.lite){ const far = !air && cd > 3000 && !follow && p.id !== A3.sel;   // 遠い地上の機体は簡単な形
       if(far && !o.lo) o.lo = a3Lo(o);
       const hd = o.g.getObjectByName("hd"), near = !!hd && !far && (follow || p.id === A3.sel || cd < a3HdNear()); o.hd = near;   // 近い機体は細かい形（11/23）
@@ -7686,7 +7799,7 @@ function a3Sync(ps, now = Date.now()){
     if(A3.lite){ o.g.rotation.x = 0; o.g.rotation.z = 0; }
     else { const fl = A3K.flaps(p); o.fl = A3K.ease(o.fl, fl, dts, 2.5); o.pt = A3K.ease(o.pt, A3K.pitch(p, fl, st), dts, gnd ? .2 : 1.5); o.bk = A3K.ease(o.bk, A3K.bank(p, p.k ? p.k.rate : 0), dts, 1.2);
       let px2 = 0, rz2 = 0;
-      if(full && gnd && kt >= 3){ const t = now / 1000, ph = o.ph ?? (o.ph = (String(p.id).length * 1.37 + String(p.id).charCodeAt(0) * .11) % 6.28), m = Math.min(1, kt / 25);   // 地上を走るときの小さな揺れ（継ぎ目の上で、前後と左右に少し）
+      if(full && gnd && kt >= 3){ const t = now / 1000, ph = o.swPh ?? (o.swPh = (String(p.id).length * 1.37 + String(p.id).charCodeAt(0) * .11) % 6.28), m = Math.min(1, kt / 25);   // 地上を走るときの小さな揺れ（継ぎ目の上で、前後と左右に少し）
         px2 = (.18 * Math.sin(t * 2.3 + ph) + .08 * Math.sin(t * 5.1 + ph * 2)) * m; rz2 = (.22 * Math.sin(t * 1.7 + ph * 1.3) + .06 * Math.sin(t * 4.3 + ph)) * m; }
       o.g.rotation.x = (o.pt + px2) * D2R; o.g.rotation.z = -(o.bk + rz2) * D2R;   // 右に曲がると右の翼が下がる（右＝+x）
       // 機首を上げたときは主脚を軸に回す（尾は下がる・主脚は地面に着いたまま）。浮いた直後（50ft まで）は少しずつ外す

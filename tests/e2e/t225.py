@@ -42,10 +42,11 @@ async def waitf(pg, expr, timeout=40000):   # wait_for_function は文字を eva
         except Exception: pass
         await pg.wait_for_timeout(200); t += 200
     raise TimeoutError(expr)
-async def open3d(b, port, sky='day', w=390, h=844, rm='no-preference', video=None, csp=True, noglb=False):
+async def open3d(b, port, sky='day', w=390, h=844, rm='no-preference', video=None, csp=True, noglb=False, phys=True, init=''):
     kw = {'record_video_dir': video, 'record_video_size': {'width': w, 'height': h}} if video else {}
     c = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=1, timezone_id='Asia/Tokyo', bypass_csp=csp, reduced_motion=rm, **kw)
-    await c.add_init_script(NEW + "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });")
+    await c.add_init_script(NEW + "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });" + init)
+    if not phys: await c.route('**/vendor/rapier/**', lambda r: r.fulfill(status=404, body='no'))   # 物理が読めないとき（今の計算で動く）
     await c.route('https://cdn.jsdelivr.net/npm/@supabase/**', lambda r: r.fulfill(path=os.path.join(HERE, 'fake_sb.js'), content_type='application/javascript'))
     await c.route('https://cdn.jsdelivr.net/npm/three@**', lambda r: r.fulfill(path=THREE, content_type='application/javascript', headers={'Access-Control-Allow-Origin': '*'}))
     async def fn(r):
@@ -57,6 +58,7 @@ async def open3d(b, port, sky='day', w=390, h=844, rm='no-preference', video=Non
     if noglb: await c.route('**/3d/planes/lo/*.glb', lambda r: r.fulfill(status=404, body='no'))
     pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); glbs = []
     pg.on('request', lambda r: glbs.append(r.url.split('/')[-1]) if '/3d/planes/' in r.url else None); pg.glbs = glbs
+    raps = []; pg.on('request', lambda r: raps.append(r.url) if '/vendor/rapier/' in r.url else None); pg.raps = raps
     await pg.goto(f'http://127.0.0.1:{port}/index.html')
     await waitf(pg, 'document.readyState === "complete" && typeof render === "function"'); await pg.wait_for_timeout(600)
     if sky == 'night': await pg.evaluate("document.documentElement.dataset.night = 'on'")
@@ -67,6 +69,7 @@ async def open3d(b, port, sky='day', w=390, h=844, rm='no-preference', video=Non
     await waitf(pg, "!!(A3 && A3.shape)", timeout=20000)
     await pg.evaluate(SIM); await pg.wait_for_timeout(2500)
     if not noglb: await waitf(pg, "Object.values(A3_GLB_RAW).every(r => r.st !== 'load')", timeout=40000)
+    await waitf(pg, "A3.lite || (A3.physSt && A3.physSt !== 'load')", timeout=40000)
     await pg.wait_for_timeout(800)
     return c, pg, errs
 
@@ -99,12 +102,13 @@ SIM = r"""(() => {
     const v = Math.max(20 * KT, vap - 2.5 * t), s = 400 + vap * t - 1.25 * t * t, [lat, lon] = at(a0, ha, s);
     return { id: 'arr', callsign: 'JAL110', reg: 'JA331J', type: 'B738', lat, lon, alt_ft: 0, ground: true, phase: 'arr', hdg: ha, kt: v / KT, fpm: 0, dist_km: 0, k: { rate: 0, est: null, op: 1, mv: true } };
   }
-  const s = A3.tws, ax = s[0], az = s[1], bx = s[2], bz = s[3], mx = (ax + bx) / 2, mz = (az + bz) / 2, th = (Math.atan2(bx - ax, -(bz - az)) / D2R + 360) % 360;
+  const s = A3.tws || [0, 0, 0, -100], ax = s[0], az = s[1], bx = s[2], bz = s[3], mx = (ax + bx) / 2, mz = (az + bz) / 2, th = (Math.atan2(bx - ax, -(bz - az)) / D2R + 360) % 360;
   const gnd = { id: 'gnd', callsign: 'ANA251', type: 'B789', lat: A3_C[0] - mz / M, lon: A3_C[1] + mx / ml, alt_ft: 0, ground: true, phase: 'ground', hdg: th, kt: 0, k: { rate: 0, est: null, op: 1, mv: false } };
   window.__GND = { x: mx, z: mz };
   window.__SIMF = now => { const t = (now - S.t0) / 1000, out = [gnd];
     if(S.depOn) out.push(dep(t - S.dep)); if(S.arrOn) out.push(arr(t - S.arr));
     if(S.aside){ const o = A3.objs.get(A3.sel); if(o){ const p = o.p, h = (p.hdg || 0) * D2R; out.push({ id: 'aside', callsign: '', reg: 'JA78YK', type: 'A21N', lat: p.lat + Math.cos(h) * 1600 / M + Math.cos(h + Math.PI / 2) * 160 / M, lon: p.lon + Math.sin(h) * 1600 / ml + Math.sin(h + Math.PI / 2) * 160 / ml, alt_ft: window.__ASALT || 820, ground: false, phase: 'arr', hdg: p.hdg, kt: 150, fpm: -700, dist_km: 3, k: { rate: 0, est: null, op: 1, mv: true } }); } }
+    if(S.many) for(let i = 0; i < 10; i++){ const d = 120 + i * 90 + t * 8; out.push({ ...gnd, id: 'm' + i, callsign: 'JAL' + (300 + i), type: ['B738', 'B788', 'A359', 'B772', 'E190'][i % 5], lat: gnd.lat - Math.cos(th * D2R) * d / M, lon: gnd.lon - Math.sin(th * D2R) * d / ml, kt: 15, k: { rate: 0, est: null, op: 1, mv: true } }); }   // 重さを測る：誘導路を走る10機
     return out; };
   a3Planes = now => window.__SIMF(now);
   A3.snaps = [{ t: window.__CLK, planes: [] }];
@@ -115,7 +119,7 @@ ST = """(id => { const o = A3.objs.get(id); if(!o) return null; const T = A3.THR
   const gh = o.g.getObjectByName('gearHD'); let gy = null, by = null, tail = null; const all = new T.Box3();
   if(gh && gh.visible){ gh.traverse(c => { if(c.isMesh){ b.setFromObject(c, true); gy = gy == null ? b.min.y : Math.min(gy, b.min.y); } }); }
   const hd = o.g.getObjectByName('hd'); if(hd) hd.traverse(c => { if(c.isMesh && c.parent && c.parent.name !== 'gearHD'){ b.setFromObject(c, true); by = by == null ? b.min.y : Math.min(by, b.min.y); } });
-  return { kt: Math.round(o.p.kt || 0), alt: Math.round(o.p.alt_ft || 0), gnd: A3K.onGround(o.p), pt: +(o.pt || 0).toFixed(2), bk: +(o.bk || 0).toFixed(2), gr: +(o.gr ?? 1).toFixed(3), gy, by, surf: o.sfy, y: o.g.position.y, rot: o.rotT != null, td: o.tdT != null, hd: !!(hd && hd.visible), glb: hd ? hd.userData.glb : null, ghs: gh ? gh.scale.y : null, ghv: !!(gh && gh.visible) }; })"""
+  return { kt: Math.round(o.p.kt || 0), alt: Math.round(o.p.alt_ft || 0), gnd: A3K.onGround(o.p), pt: +(o.pt || 0).toFixed(2), bk: +(o.bk || 0).toFixed(2), gr: +(o.gr ?? 1).toFixed(3), gy, by, surf: o.sfy, y: o.g.position.y, rot: o.rotT != null, td: o.tdT != null, hd: !!(hd && hd.visible), glb: hd ? hd.userData.glb : null, ghs: gh ? gh.scale.y : null, ghv: !!(gh && gh.visible), ph: o.ph ? { dy: +o.ph.dy.toFixed(3), pt: +(o.ph.pt / D2R).toFixed(2), rl: +(o.ph.rl / D2R).toFixed(2), comp: +o.ph.comp.toFixed(3) } : null }; })"""
 async def adv(pg, sec, step=0.1):   # 作り物の時計を sec 秒進める（1こまずつ描く）
     await pg.evaluate("window.__HOLD = 1")
     n = int(round(sec / step))
@@ -123,6 +127,8 @@ async def adv(pg, sec, step=0.1):   # 作り物の時計を sec 秒進める（1
         await pg.evaluate("s => { window.__CLK += s * 1000; A3.dirty = true; }", step)
         await pg.wait_for_timeout(35)
     await pg.evaluate("A3.dirty = true"); await pg.wait_for_timeout(60)
+async def a3home(pg):   # 地上の機体（gnd）のあたりを近くから
+    await pg.evaluate("(() => { a3ToFree && a3ToFree(); A3.orb = { tx: __GND.x, tz: __GND.z, d: 600, p: 0.4 }; A3.orbMoved = true; A3.dirty = true; })()")
 async def follow(pg, id, side=0, low=False):   # low＝写真用に低い横から（目の高さ 約6m・約110m 離れて）
     await adv(pg, .2)   # 機体が出てから選ぶ（出る前に選ぶと上のカードが出ない）
     await pg.evaluate("([id, s, low]) => { a3Select(id, true); A3.fside = s; if(low){ A3.fup = .08; A3.fk = .55; } a3Aux(); A3.dirty = true; }", [id, side, low]); await pg.wait_for_timeout(400)
@@ -137,11 +143,17 @@ async def main():
     port = serve(); allerr = []; os.makedirs(SHOTS, exist_ok=True)
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-        for sky in ['day', 'night']:
-            c, pg, errs = await open3d(b, port, sky=sky)
+        for sky, phys in [('day', True), ('night', True), ('day', False)]:   # 物理あり（昼・夜）と、物理が読めないとき（今の計算）
+            c, pg, errs = await open3d(b, port, sky=sky, phys=phys)
+            P = '物理' if phys else '計算'; full = (sky == 'day'); shot = phys
+            st0 = await pg.evaluate("[A3.physSt, A3.physMs || 0, A3.phys ? A3.phys.n : 0]"); print(sky, P, '物理の状態', st0, pg.raps)
+            if phys and sky == 'day':
+                check('9 物理エンジン（Rapier）を羽田の3D を開いたあとに自分のサイト（vendor/rapier）から1回だけ読む・面の箱を作る', st0[0] == 'ok' and len(pg.raps) == 1 and '/vendor/rapier/rapier.mjs' in pg.raps[0] and st0[2] > 100, (st0, pg.raps))
+            if not phys:
+                check('9 物理が読めないときは今の計算で動く（エラーにしない）', st0[0] == 'err' and not errs, (st0, errs))
             await pg.evaluate("(() => { const [x, z] = [__GND.x, __GND.z]; a3ToFree && a3ToFree(); A3.orb = { tx: x, tz: z, d: 300, p: 0.3 }; A3.orbMoved = true; A3.dirty = true; })()"); await adv(pg, 1)
             g = await pg.evaluate(ST, 'gnd'); print(sky, '地上', g)
-            if sky == 'day':
+            if full:
                 check('1 誘導路の機体：面の高さは 1.0m（誘導路）', g and abs((g['surf'] or 0) - 1.0) < .01, g and g['surf'])
                 check('1 車輪のいちばん下が誘導路の面の上（±8cm）・胴とエンジンは面より上', g and g['gy'] is not None and abs(g['gy'] - 1.0) < .08 and g['by'] > 1.0 + .05, g and (g['gy'], g['by']))
                 sf = await pg.evaluate("(() => { const r = HND_RWY[0], [x1, z1] = a3XZ(r[1], r[2]), [x2, z2] = a3XZ(r[5], r[6]); return [a3SurfY(null, (x1 + x2) / 2, (z1 + z2) / 2), a3SurfY(null, 6000, 6000)]; })()")
@@ -150,19 +162,20 @@ async def main():
                 check('1 画面で測った車輪の下（gearY）が planes.json と同じ', all(abs(v[0] - pj[k]['gearY']) < .02 for k, v in gl.items()) and len(gl) >= 1, gl)
             # 地上の横から（写真）
             await follow(pg, 'gnd', 1, True); await adv(pg, .6)
-            await pg.evaluate("a3Aux()"); await pg.screenshot(path=os.path.join(SHOTS, f'1-ground-side-{sky}.png'))
+            await pg.evaluate("a3Aux()"); await (pg.screenshot(path=os.path.join(SHOTS, f'1-ground-side-{sky}.png')) if shot else asyncio.sleep(0))
             # 離陸
             await pg.evaluate("__S.depOn = 1; __S.dep = (__CLK - __S.t0) / 1000"); await follow(pg, 'dep', 1, True)
             vr = await pg.evaluate("A3K.vr('B788')"); a, tvr = 2.2, (await pg.evaluate("A3K.vr('B788')[0]")) * 0.5144 / 2.2
             await adv(pg, tvr - 0.5, 0.5)
             s0 = await pg.evaluate(ST, 'dep'); await adv(pg, 1.6); s1 = await pg.evaluate(ST, 'dep'); await adv(pg, 1.9); s2 = await pg.evaluate(ST, 'dep')
             print(sky, '離陸', s0, s1, s2)
-            if sky == 'day':
+            if full:
                 check('2 Vr の手前は機首 0・Vr から約1.5秒で半分ほど・約3.5秒で機首上げの角度（B788 は 9度）', s0['pt'] < .3 and 2 < s1['pt'] < 7.5 and abs(s2['pt'] - vr[1]) < 1.0, (s0['pt'], s1['pt'], s2['pt'], vr))
-                check('2 機首上げのあいだ主脚は地面に着いたまま（脚の下が面の ±12cm）・胴は面より上', s2['gnd'] and s2['gy'] is not None and abs(s2['gy'] - 1.2) < .12 and s2['by'] > 1.2, (s2['gy'], s2['by'], s2['surf']))
-            await pg.evaluate("a3Aux()"); await pg.screenshot(path=os.path.join(SHOTS, f'2-rotate-{sky}.png'))
+                check(f'2 機首上げのあいだ主脚は地面に着いたまま（脚の下が面の ±12cm）・胴は面より上（{P}）', s2['gnd'] and s2['gy'] is not None and abs(s2['gy'] - 1.2) < .12 and s2['by'] > 1.2, (s2['gy'], s2['by'], s2['surf'], s2['ph']))
+                if phys: check('2 物理：機首は目標（今の計算）に約2度以内でついていく・前輪が浮く（後ろの車輪が支点）', s2['ph'] and abs(s2['ph']['pt'] - s2['pt']) < 2.0 and s2['ph']['pt'] > 5, (s2['pt'], s2['ph']))
+            await pg.evaluate("a3Aux()"); await (pg.screenshot(path=os.path.join(SHOTS, f'2-rotate-{sky}.png')) if shot else asyncio.sleep(0))
             await adv(pg, 8, 0.5); s3 = await pg.evaluate(ST, 'dep'); await adv(pg, 12, 0.5); s4 = await pg.evaluate(ST, 'dep'); print(sky, '上昇', s3, s4)
-            if sky == 'day':
+            if full:
                 check('4 離陸後 500ft までは脚を出したまま・上がったらしまう（縮めて隠す）', (s3['alt'] < 500 and s3['gr'] > .9) or s3['alt'] >= 500, s3)
                 check('4 脚をしまった（500ft を過ぎて約4秒たったあと）', s4['alt'] > 600 and s4['gr'] < .1 and not s4['ghv'], s4)
             await pg.evaluate("__S.depOn = 0")
@@ -175,17 +188,21 @@ async def main():
             ys = []
             for i in range(6):
                 await adv(pg, .1, .1); ys.append(await pg.evaluate(ST, 'arr'))
-            await adv(pg, 1.3); q3 = await pg.evaluate(ST, 'arr'); await pg.screenshot(path=os.path.join(SHOTS, f'3-landing-{sky}.png'))
+            await adv(pg, 1.3); q3 = await pg.evaluate(ST, 'arr'); await (pg.screenshot(path=os.path.join(SHOTS, f'3-landing-{sky}.png')) if shot else asyncio.sleep(0))
             await adv(pg, 2.0); q4 = await pg.evaluate(ST, 'arr')
             print(sky, '着陸', q0, q1, q2, [round(x['gy'] or 0, 3) for x in ys], q3, q4)
-            if sky == 'day':
+            if full:
                 check('4 着陸：2,000ft では脚をしまっている・1,000ft より下で出す', q0['alt'] > 1000 and q0['gr'] < .2 and q1['alt'] < 1000 and q1['gr'] > .8, (q0['alt'], q0['gr'], q1['alt'], q1['gr']))
-                low = min([q2] + ys, key=lambda x: x['gy'] if x['gy'] is not None else 9)
-                check('3 接地の直後に脚が少し沈み（面より 10cm 以上下）、0.6秒あとには戻る', q2['td'] and low['gy'] is not None and low['gy'] < 1.2 - .1 and abs(ys[-1]['gy'] - 1.2) < .08, ([round(x['gy'] or 0, 3) for x in [q2] + ys]))
+                if phys:
+                    dys = [x['ph']['dy'] if x['ph'] else 9 for x in [q2] + ys]
+                    check('3 物理：接地で胴が沈み（10cm 以上）0.6秒あとにはほぼ戻る・車輪は面に着いたまま（±10cm・脚が縮む）', min(dys) < -.1 and abs(dys[-1]) < .08 and all(x['gy'] is not None and abs(x['gy'] - 1.2) < .1 for x in [q2] + ys), (dys, [round(x['gy'] or 0, 3) for x in [q2] + ys]))
+                else:
+                    low = min([q2] + ys, key=lambda x: x['gy'] if x['gy'] is not None else 9)
+                    check('3 接地の直後に脚が少し沈み（面より 10cm 以上下）、0.6秒あとには戻る（計算）', q2['td'] and low['gy'] is not None and low['gy'] < 1.2 - .1 and abs(ys[-1]['gy'] - 1.2) < .08, ([round(x['gy'] or 0, 3) for x in [q2] + ys]))
                 check('3 接地のあと約3秒で前輪を下ろす（1.3秒後はまだ上がっている・3.4秒後は 0.5度より下）', q3['pt'] > .8 and q4['pt'] < .5, (q2['pt'], q3['pt'], q4['pt']))
             await pg.evaluate("__S.arrOn = 0")
             # 旋回の傾き（作り物の答えで）
-            if sky == 'day':
+            if full:
                 bk = await pg.evaluate("[A3K.bank({ alt_ft: 3000, kt: 300 }, 6), A3K.bank({ ground: true, alt_ft: 0, kt: 20 }, 6)]")
                 check('5 傾きは最大 25度・地上は 0', bk == [25, 0], bk)
             # 尾翼の色
@@ -206,15 +223,26 @@ async def main():
             await adv(pg, 1)
             lab = await pg.evaluate("""(() => { const ban = document.getElementById('a3Ban').getBoundingClientRect(), out = []; for(const el of document.querySelectorAll('#a3Labels .a3tag')){ const r = el.getBoundingClientRect(); out.push({ id: el.dataset.a3Pick, t: el.textContent, top: r.top, bottom: r.bottom, left: r.left, right: r.right, hit: r.left < ban.right && r.right > ban.left && r.top < ban.bottom && r.bottom > ban.top }); } return { ban: [ban.top, ban.bottom], labels: out, scr: (() => { const o = A3.objs.get('aside'), s = document.getElementById('a3Stage').getBoundingClientRect(); return o && o.sy != null ? [o.sx + s.left, o.sy + s.top] : null; })() }; })()""")
             print(sky, '札', lab)
-            if sky == 'day':
+            if full:
                 hid = any(l['id'] == 'aside' for l in lab['labels'])
                 check('7 カードの裏かその上（上の操作の所）に来た機体（便名なし）の札を、カードに重ねずカードの下に出す', lab['scr'] and lab['scr'][1] < lab['ban'][1] + 40 and hid and not any(l['hit'] for l in lab['labels']) and all(l['top'] >= lab['ban'][1] for l in lab['labels'] if l['id'] == 'aside'), lab)
-            await pg.evaluate("a3Aux()"); await pg.screenshot(path=os.path.join(SHOTS, f'4-follow-tag-{sky}.png'))
+            await pg.evaluate("a3Aux()"); await (pg.screenshot(path=os.path.join(SHOTS, f'4-follow-tag-{sky}.png')) if shot else asyncio.sleep(0))
             await pg.evaluate("__S.aside = 0")
-            if sky == 'day':
-                # 重さ：作り物の時計を止めて、本物の時計で4秒描く
-                await pg.evaluate("Date.now = () => performance.timeOrigin + performance.now(); clearInterval(window.__TICK)")
+            if phys and sky == 'day':   # 重さ：誘導路を走る10機＋ほか（物理に入るのは最大8機）
+                await pg.evaluate("__S.many = 1"); await a3home(pg); await adv(pg, 1.5)
+                pf = await pg.evaluate("""(() => { let ts = 0, tp = 0; for(let i = 0; i < 120; i++){ window.__CLK += 33; const now = __CLK, ps = a3Planes(now); let t0 = performance.now(); a3Sync(ps, now); const t1 = performance.now(); a3PhysStep(now); tp += performance.now() - t1; ts += t1 - t0; } return { sync: +(ts / 120).toFixed(3), phys: +(tp / 120).toFixed(3), n: A3.physN, planes: A3.objs.size }; })()""")
+                print('重さ（1こまあたり ms）', pf)
+                check('9 物理に入るのは最大8機・1こまの物理の計算は 4ms まで（swiftshader の参考）', pf['n'] <= 8 and pf['n'] >= 6 and pf['phys'] < 4, pf)
+                json.dump(pf, open(os.path.join(SHOTS, 'perf.json'), 'w'), ensure_ascii=False, indent=1)
+                await pg.evaluate("__S.many = 0; a3SetLite(true)"); await adv(pg, .5)
+                lt = await pg.evaluate("[A3.lite, A3.physN, [...A3.objs.values()].filter(o => o.ph).length]")
+                check('9 軽い表示に切り替えたら物理を使わない（体を外す）', lt[0] and lt[1] == 0 and lt[2] == 0, lt)
             allerr += errs; await c.close()
+        # 電池が少ないときは物理を読まない（軽い表示で開く）
+        c, pg, errs = await open3d(b, port, sky='day', init="navigator.getBattery = async () => ({ level: .1, charging: false });")
+        lb = await pg.evaluate("[A3.lite, A3.physSt || null]"); await adv(pg, 1)
+        check('9 電池が少ないとき（軽い表示）は物理エンジンを読まない', lb[0] and not pg.raps, (lb, pg.raps))
+        allerr += errs; await c.close()
         # 8 離陸の動画（10秒・昼・横から）：作り物の時計を 1/30 秒ずつ進めて1こまずつ撮り、30こま/秒の動画にする
         c, pg, errs = await open3d(b, port, sky='day')
         await pg.evaluate("__S.depOn = 1; __S.dep = (__CLK - __S.t0) / 1000"); await follow(pg, 'dep', 1, True)
