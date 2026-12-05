@@ -95,3 +95,7 @@
 ## 流してほしい SQL（読むだけ）
 - ba5_livery.sql（params=day=2026-12-03）：直した mins_seen と、候補4機が前の60日に来た日
 - livery_depart_count.sql（params=prefixes=BAW,AAL,EVA,AIC,ACA,THA,HAL,HVN,UAL）：1日に引く回数の見積もり
+
+## 12/5 の2回目の足し（#334 が main に入ったあと）
+- main を取り込んだ（#333・#334。ぶつかりなし）。livery-depart の /v2/callsign を `adsbLolLookupHeaders("livery-depart", lookupTake(admin))` にした。鍵（ADSBLOL_LOOKUP_KEY）は flight-live と合わせて1日900回などの手前まで（移行219）。livery-depart の1日200回の上限は今のまま
+- 確かめ：deno 364 passed（adsblol_test.ts に livery-depart の窓口の確かめを足した）・t156・t160・t161 OK・migrations check（209件）・check_secrets OK

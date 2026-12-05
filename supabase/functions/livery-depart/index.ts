@@ -9,7 +9,7 @@ import { LIVERIES, liveryMap } from "../_shared/liveries.ts";
 import { inboundEtaMin, mergeLiveries } from "../_shared/livery_extra.ts";
 import { awake } from "../_shared/livery_note.ts";
 import { tidyPush } from "../_shared/push_text.ts";
-import { adsbLolHeaders, backoffUntil } from "../_shared/adsblol.ts";
+import { adsbLolLookupHeaders, backoffUntil, lookupTake } from "../_shared/adsblol.ts";
 import { DAILY_CAP, decide, departKey, departMessage, type Liv, OFFSETS_MIN, originOf, pickFound, planWatch, watchPrefixes } from "../_shared/livery_depart.ts";
 import { OPS_AIRPORTS } from "../_shared/ops_core.js";
 
@@ -37,9 +37,11 @@ async function plan() {
 }
 
 let blockedUntil = 0;
+const take = lookupTake(admin);   // 鍵（ADSBLOL_LOOKUP_KEY）は1日900回などの手前まで（移行219）。超えたら鍵なし
 async function lookup(cs: string) {
   if (Date.now() < blockedUntil) throw new Error("adsb.lol backoff");
-  const r = await fetch(`https://api.adsb.lol/v2/callsign/${encodeURIComponent(cs)}`, { headers: adsbLolHeaders("livery-depart"), signal: AbortSignal.timeout(10000) });
+  const { headers } = await adsbLolLookupHeaders("livery-depart", take);
+  const r = await fetch(`https://api.adsb.lol/v2/callsign/${encodeURIComponent(cs)}`, { headers, signal: AbortSignal.timeout(10000) });
   if (r.status === 429 || r.status === 420) { blockedUntil = backoffUntil(Date.now(), r.headers.get("retry-after")); await r.body?.cancel(); throw new Error("adsb.lol " + r.status); }
   if (!r.ok) { await r.body?.cancel(); throw new Error("adsb.lol " + r.status); }
   return await r.json();
