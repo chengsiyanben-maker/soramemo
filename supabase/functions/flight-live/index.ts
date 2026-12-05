@@ -2,12 +2,12 @@
 //   GET /functions/v1/flight-live?flight=NH106[&dep=HND]
 // JAL・ANA の便は時刻表（ODPT）から出発・到着の空港と時刻を取り、機体は世界中の機体の位置（adsb.lol）から便名の呼び出し符号で探す。
 // 時刻表にない便（海外の航空会社）は、機体が見つかったときだけ、adsb.lol の経路のデータから出発・到着の空港を推定する（日本発着の便だけ）。
-// adsb.lol への問い合わせは、同じ呼び出し符号は45秒に1回まで（覚えておく）。
+// adsb.lol への問い合わせは、同じ呼び出し符号は45秒に1回まで（覚えておく）。鍵（ADSBLOL_LOOKUP_KEY）は1日900回などの上限の手前まで付ける（12/5）。
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { callsignsFor, type Airport, loadCalib, loadModeCalib } from "../_shared/flight_watch.ts";
 import { liveState, type LiveSched, type Plane, toPlane } from "../_shared/flight_live.ts";
 import { worldAirport } from "../_shared/world_airports.ts";
-import { adsbImHeaders, adsbLolHeaders, backoffUntil } from "../_shared/adsblol.ts";
+import { adsbImHeaders, adsbLolLookupHeaders, backoffUntil, lookupTake } from "../_shared/adsblol.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const H = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=30" };
@@ -27,12 +27,14 @@ async function airport(iata: string): Promise<Airport | null> {
 
 const cache = new Map<string, { at: number; p: Plane | null }>();
 let last = 0, blockedUntil = 0;
+const take = lookupTake(admin);
 async function findPlane(cs: string): Promise<Plane | null> {
   const hit = cache.get(cs); if (hit && Date.now() - hit.at < 45_000) return hit.p;
   const wait = last + 1000 - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait));   // 続けて問い合わせるときは1秒あける
   if (Date.now() < blockedUntil) throw new Error("adsb.lol backoff");   // 429・420 のあとは Retry-After まで問い合わせない
   last = Date.now();
-  const r = await fetch(`https://api.adsb.lol/v2/callsign/${encodeURIComponent(cs)}`, { headers: adsbLolHeaders("flight-live"), signal: AbortSignal.timeout(10000) });
+  const { headers } = await adsbLolLookupHeaders("flight-live", take);
+  const r = await fetch(`https://api.adsb.lol/v2/callsign/${encodeURIComponent(cs)}`, { headers, signal: AbortSignal.timeout(10000) });
   if (r.status === 429 || r.status === 420) { blockedUntil = backoffUntil(Date.now(), r.headers.get("retry-after")); console.log("adsb.lol", r.status, "backoff"); }
   if (!r.ok) { await r.body?.cancel(); throw new Error("adsb.lol " + r.status); }
   const j = await r.json(), now = typeof j?.now === "number" ? j.now : Date.now();

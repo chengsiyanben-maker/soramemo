@@ -56,7 +56,7 @@
 - 1：supabase/functions/airport-traffic/index.ts の REGIONS（EAST・WEST・NORTH・SOUTH、各250海里）と記録の処理（30秒ごとに3回：東・西は毎回、新千歳は毎分の前半、那覇は後半）→ 1分6回×1,440分＝8,640回
 - 2：supabase/functions/flight-live/index.ts の /v2/callsign（45秒の覚え・Retry-After を守る・11/21 PR #149）。本番の回数は数えていない（ログの「adsb.lol」の行で数えられる）ので「数百回以下」は見込み。本人が Edge Functions のログで多いと分かったら、数を直してから送る
 - 3：PR #316（_shared/livery_depart.ts の DAILY_CAP 200）。本番に入る前に送るなら「予定」の言い方（"We plan to …"）に直してもよい
-- 鍵：_shared/adsblol.ts（ADSBLOL_API_KEY・ADSBLOL_KEY_HEADER。既定 api-auth は案内のページを開けず未確認のまま）
+- 鍵：_shared/adsblol.ts（12/5 から ADSBLOL_LOOKUP_KEY を便名の問い合わせ /v2/callsign だけに付ける・1日900回などの手前まで。ADSBLOL_KEY_HEADER の既定 api-auth は案内のページを開けず未確認のまま）
 - 出典の文：画面の ADSB_A（どこでも押せるリンク・11/21 PR #150）
 - 古い航跡のログインと回数の上限：移行190（PR #153）
 - adsb.im（経路の routeset）は別の運営なので、この文には入れていない
