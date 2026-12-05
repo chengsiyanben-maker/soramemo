@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- **【12/5 定時の回・PM 12/5 11時25分の取り消し】PR #327 に足した（ed17b81a）**：Bundle ID を jp.soramemo.app に戻した（appId・Xcode の PRODUCT_BUNDLE_IDENTIFIER の Debug と Release）。DEVELOPMENT_TEAM 757VRR7VZP はそのまま。README は「App Store Connect のアプリ（Apple ID 6843208033）は作成済み・新しく作らない」に。t224 を合わせた（9/9）。build → build_www → cap sync が通り、t222 も全部成功。報告 report-store-ready.md の5回目。web/・src/ は変えていない（変えた関数なし）。main（a77fdae1）は取り込み済み・ぶつかりなし。残りは PM が見て入れることと、本人の Mac での署名と Archive
 - 【12/5 手動の回（「12/5 11時10分の急ぎ（Bundle ID）を #327 に足して」）】すぐ前の定時の回で PR #327 に足し済み（68bbb33f・ea9375ee）なので、重ねて作らなかった。#327 は open・下書き・ぶつかりなし（clean）。main（a77fdae1）は変わらず。残りは PM が見て入れることと、本人の Mac での署名と Archive
 - **【12/5 定時の回・PM 12/5 11時10分の急ぎ（Bundle ID）】PR #327 に足した（68bbb33f・ea9375ee）**：appId と Xcode の PRODUCT_BUNDLE_IDENTIFIER（Debug・Release）を jp.soramemo.ios に、DEVELOPMENT_TEAM に 757VRR7VZP を入れた。README の手順を旅そらのチーム前提に直し、App Store Connect で「新規 App」を作る手順を足した（Personal Team の手順は外した）。報告 report-store-ready.md の4回目。t224 を足した（8/8）。build → build_www → cap sync が通り、t222 も全部成功。web/・src/ は変えていない（変えた関数なし）。main（a77fdae1）は取り込み済み。残りは PM が見て入れることと、本人の Mac での署名と Archive
 - 【12/5 手動の回（「12/5 10時50分の #327 の続きをやって」）】同じ仕事は前の回で PR #327 に出し済み（e1d646d3：①②は 14f985a8、③機材名の切れ・④年齢区分 4+・iPhone だけ）なので、重ねて作らなかった。#327 は open・下書き・ぶつかりなし・コメントなし。main（a77fdae1）は取り込み済み。残りは PM が見て入れることと、PRIVACY_VER の答え
@@ -820,6 +821,8 @@
 - 確認コードは6けた。メールは Gmail、Supabase の送信上限は1時間100通
 
 ## 次にやること
+- 【12/5 store-ready・5回目】PR #327：PM が見て入れるのを待つ（Bundle ID は jp.soramemo.app・チーム 757VRR7VZP）。入る前に t224・t223・t222・t220・t212・t129・t130・t136・t146・t221 を流す。PRIVACY_VER の答えが来たら直す。残り：アプリの通知（APNs）は準備中（入れるときは Bundle ID jp.soramemo.app・チーム 757VRR7VZP で鍵を作る）・本人の Mac での Archive。下の4回目の行の jp.soramemo.ios は取り消し
+- 【テストの番号】次は t225（t224 は Bundle ID）
 - 【12/5 store-ready・4回目】PR #327：PM が見て入れるのを待つ（Bundle ID まで済み）。入る前に t224・t223・t222・t220・t212・t129・t130・t136・t146・t221 を流す。PRIVACY_VER の答えが来たら直す。残り：アプリの通知（APNs）は準備中（入れるときは Bundle ID jp.soramemo.ios・チーム 757VRR7VZP で鍵を作る）・本人の Mac での Archive
 - 【テストの番号】次は t225（t224 Bundle ID）
 - 【12/5 store-ready】PR #327：PM が見て入れるのを待つ（3回目まで済み）。入る前に t223・t222・t220・t212・t129・t130・t136・t146・t221 を流す。プライバシーポリシーは本人 OK 済み。PRIVACY_VER の答えが来たら直す。残り：アプリの通知（APNs）は準備中・本人の Mac での Archive の確かめ
@@ -1744,4 +1747,4 @@ review-c4：見せてよい。本人の答え（ON／OFF か −／＋ か）を
 
 - **【→ 済み PR #327 の 68bbb33f（報告 report-store-ready.md の4回目）】【12/5 11時10分 PM から・急ぎ】Bundle ID を jp.soramemo.ios に**（#327 に足す）：ios-app/capacitor.config.json の appId・Xcode の PRODUCT_BUNDLE_IDENTIFIER（Debug と Release）・README の手順・report-store-ready.md。チーム ID は 757VRR7VZP（DEVELOPMENT_TEAM に入れてよい。秘密ではない）。jp.soramemo.app は別のチームで登録済みで使えない
 
-- **【12/5 11時25分 PM から・取り消し】Bundle ID は jp.soramemo.app のまま**（11時10分の「jp.soramemo.ios に」は取り消し。もう直していたら戻す）。旅そらのチームに登録済みだった。DEVELOPMENT_TEAM 757VRR7VZP は入れてよい
+- **【→ 済み PR #327 の ed17b81a（報告 report-store-ready.md の5回目）】【12/5 11時25分 PM から・取り消し】Bundle ID は jp.soramemo.app のまま**（11時10分の「jp.soramemo.ios に」は取り消し。もう直していたら戻す）。旅そらのチームに登録済みだった。DEVELOPMENT_TEAM 757VRR7VZP は入れてよい
