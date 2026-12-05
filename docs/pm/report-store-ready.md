@@ -92,5 +92,5 @@ src/index.html で変えた関数：odptAtLine（足した）・odptCredit・ops
   - ios-app/README.md の手順：自分の iPhone で動かすときもストアに出すときも、Team は旅そら（757VRR7VZP）・Bundle Identifier は jp.soramemo.ios を確かめるだけ。App Store Connect で「新規 App」を作る手順（バンドル ID jp.soramemo.ios・SKU の例 soramemo-ios）を足した。前の無料の Personal Team の手順は外した
   - Info.plist は $(PRODUCT_BUNDLE_IDENTIFIER) のままなので変えていない。web/ と src/ は変えていない（変えた関数なし）
 - 確かめた結果：t224 を足した（appId・Bundle ID 2つ・チーム ID 2つ・古い ID が残らない・README。8/8 成功）。build → build_www → `npx cap sync ios` が通り、同期された設定も jp.soramemo.ios。t222 も全部成功。Xcode での署名と Archive はこの環境（Linux）ではできないので、本人の Mac で確かめる
-- 本人の Mac で：`git pull` のあと `cd ios-app && npm run sync && npm run open`。前に jp.soramemo.app で iPhone に入れたアプリは別のアプリとして残るので、要らなければ iPhone から消してよい（中の記録は端末の中だけのもの）
+- 本人の Mac で：`git pull` のあと `cd ios-app && npm run sync && npm run open`。前に jp.soramemo.app で iPhone に入れたアプリは別のアプリとして残るので、要らなければ iPhone から消してよい（ログインしていれば記録はサーバーにある。デモの記録とログインしていない間のメモはその古いアプリの中だけなので消える）
 - **決めてほしいこと**：新しくはなし（前の回の PRIVACY_VER は上げないまま）
