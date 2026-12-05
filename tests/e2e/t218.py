@@ -156,7 +156,7 @@ async def main():
             c, pg, errs = await open3d(b, port, sky, 375, 667)
             if sky == 'night':
                 inf = await pg.evaluate(INFO)
-                check('2 夜は会社の色を使わない（尾翼も白っぽい色）', inf['t1']['acc'] == 0xF0F2F5 and inf['a2']['acc'] == 0xF0F2F5, hex(inf['t1']['acc'] or 0))
+                check('2 夜も会社の色がうっすら分かる（12/5 本人：前の「夜は白っぽく」を緩めた。尾翼は会社の色のまま少し光らせる）', inf['t1']['acc'] == 0xC8102E and inf['a2']['acc'] == 0x13317D, hex(inf['t1']['acc'] or 0))
             await pg.evaluate("a3Select('a2', true)"); await pg.evaluate("A3.fside = 1; A3.fk = .5; A3.fup = .6; A3.yaw = -0.5; A3.dirty = true"); await pg.wait_for_timeout(2500)
             await pg.screenshot(path=os.path.join(SHOTS, f'{sky}-approach-375.png'))
             await pg.evaluate("document.querySelector('[data-a3-uncard]') && document.querySelector('[data-a3-uncard]').click()")

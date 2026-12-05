@@ -2426,6 +2426,7 @@ dialog.a3dlg{inset:0;margin:0;max-width:100vw;max-height:100vh;width:100vw;heigh
 .a3tag{position:absolute;left:0;top:0;white-space:nowrap;padding:5px 12px;border-radius:999px;background:#fff;color:#374151;font-size:13px;box-shadow:0 2px 8px rgba(15,22,38,.18);pointer-events:auto;cursor:pointer}   /* 札を押すとその機体を選ぶ（11/22） */
 .a3tag b{color:#111827;font-weight:800}
 .a3tag.on{background:#111827;color:#D1D5DB}.a3tag.on b{color:#fff}
+.a3tag.under::before{content:"↑";margin-right:5px;color:#9CA3AF;font-weight:700}   /* 追っている時、上のカードの裏の機体の札（12/5） */
 .a3tag .a3est{font-style:normal;font-size:12px;color:#6B7280;margin-left:6px;padding:1px 6px;border-radius:999px;border:1px dashed #9CA3AF}.a3tag.on .a3est{color:#D1D5DB;border-color:#6B7280}   /* 位置を推定している機体（途切れた・先を読んだ・誘導路に寄せた。11/26 3d-real） */
 :root[data-night="on"] .a3tag .a3est{color:#9CA3AF;border-color:#4B5563}
 .a3note.a3estn{color:#4B5563}
@@ -6317,7 +6318,9 @@ function a3Build(){
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 2;
     sc.left = sc.bottom = -A3_SHADOW_R; sc.right = sc.top = A3_SHADOW_R; sc.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1; A3.sd = sd;   // 範囲は見ている所に寄せる（a3ShadowFollow）
     if(A3.q >= 3){ sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = .5; sun.shadow.radius = 3; } }   // 最高の質：4096 の細かさ（約0.7m）
-  const L = (c, o) => { const m = new T.MeshLambertMaterial({ color:c }); if(o){ m.polygonOffset = true; m.polygonOffsetFactor = -o; m.polygonOffsetUnits = -o * 4; } return m; };
+  // 地面の層の重ね順の補正（polygonOffset）。傾きの分（factor）は高い所から見るときだけ使う（12/5：寄って見ると、地面が機体の下の方を覆って埋まって見えた。a3GndOffset）
+  A3.gndMats = []; A3.poF = null; A3.surfC = null;
+  const L = (c, o) => { const m = new T.MeshLambertMaterial({ color:c }); if(o){ m.polygonOffset = true; m.polygonOffsetFactor = -o; m.polygonOffsetUnits = -o * 4; m.userData.po = o; A3.gndMats.push(m); } return m; };
   const flat = (rings, y, c, o, recv) => { if(!rings.length) return null; const gs = rings.map(a => { const sh = new T.Shape(); for(let i = 0; i < a.length; i += 2) i ? sh.lineTo(a[i], -a[i + 1]) : sh.moveTo(a[i], -a[i + 1]); return new T.ShapeGeometry(sh); });
     const g = a3Merge(T, gs); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, L(c, o)); m.position.y = y; m.receiveShadow = !!recv; scene.add(m); return m; };
   // 海はとても広く（端が霞の向こうに隠れる大きさ）。太陽の光を少し照り返す（11/21 夜「海は少し光る」）
@@ -6329,7 +6332,7 @@ function a3Build(){
   const mott = (m, k) => { if(lite) return m; m.map = a3Noise(T, k); return m; };
   if(S){
     { const m = flat(S.land, 0, col.land, 1); if(m) mott(m.material, 260); }
-    { const m = flat(S.water, 0.2, col.sea, 2); if(m){ const o = m.material; m.material = seaM(); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -8; o.dispose(); } }
+    { const m = flat(S.water, 0.2, col.sea, 2); if(m){ const o = m.material; m.material = seaM(); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -8; m.material.userData.po = 2; A3.gndMats.push(m.material); o.dispose(); } }
     flat([S.aero], 0.4, col.aero, 3, true);
     { const m = flat(S.grass, 0.6, col.grass, 4, true); if(m) mott(m.material, 90); }
     { const m = flat(S.apron, 0.8, col.apron, 5, true); if(m) mott(m.material, 140); }
@@ -6344,7 +6347,7 @@ function a3Build(){
     const [x1, z1] = a3XZ(rw[1], rw[2]), [x2, z2] = a3XZ(rw[5], rw[6]), len = Math.hypot(x2 - x1, z2 - z1);
     const g = new T.PlaneGeometry(60, len); g.rotateX(-Math.PI / 2);
     const tex = a3RwyTex(T, rw, len, lite); tex.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy());
-    const mt = new T.MeshLambertMaterial({ map:tex, polygonOffset:true, polygonOffsetFactor:-8, polygonOffsetUnits:-32 });
+    const mt = new T.MeshLambertMaterial({ map:tex, polygonOffset:true, polygonOffsetFactor:-8, polygonOffsetUnits:-32 }); mt.userData.po = 8; A3.gndMats.push(mt);
     const m = new T.Mesh(g, mt); m.position.set((x1 + x2) / 2, 1.2, (z1 + z2) / 2); m.rotation.y = Math.atan2(-(x1 - x2), -(z1 - z2)); m.receiveShadow = true; scene.add(m);
   }
   // 滑走路・進入灯・PAPI・誘導路の灯りは a3RwyLights（AIP JAPAN の AD 2.14 の種類と長さ）。夕方と夜だけ
@@ -6740,7 +6743,16 @@ const A3K = (() => {
   // 2つの答えのあいだ（f＝0〜1）：両端の速さと向きを使った3次の曲線（エルミート）でつなぐので、旋回の途中も角が立たない。
   //   速さ×時間が2点の距離と合わない（地上をゆっくり・データの乱れ）ときは前と同じ直線。高さも上昇率を使って曲線に
   function between(a, b, f){
-    const p = a.p, q = b.p, dt = (b.t - a.t) / 1000, ml = mlon(p.lat);
+    const p0 = a.p, q0 = b.p, dt = (b.t - a.t) / 1000;
+    // 12/5：地上と空が切り替わる間（離陸・着陸）。地上の答えの高さが空（null）でも 0 として、浮く・接地する時刻を上昇率から見積もり、その前（後）は地上のまま
+    if(!!p0.ground !== !!q0.ground && dt > 0){
+      const up = !!p0.ground, air = up ? q0 : p0, fpm = air.fpm || (up ? 1800 : -750), sec = clamp((air.alt_ft || 0) / Math.abs(fpm / 60), 0, dt);
+      const ts = up ? (dt - sec) / dt : sec / dt;   // 浮く（接地する）のは f＝ts のとき
+      const g = up ? f < ts : f >= ts, r = between({ ...a, p:{ ...p0, ground:false, alt_ft:p0.alt_ft ?? 0 } }, { ...b, p:{ ...q0, ground:false, alt_ft:q0.alt_ft ?? 0 } }, f);
+      const alt = g ? 0 : up ? (air.alt_ft || 0) * (f - ts) / Math.max(1e-6, 1 - ts) : (air.alt_ft || 0) * (1 - f / Math.max(1e-6, ts));
+      return { ...r, ground:g, alt_ft:Math.max(0, alt), fpm:g ? 0 : air.fpm, phase:q0.phase || p0.phase };
+    }
+    const p = p0, q = q0, ml = mlon(p.lat);
     const ex = (q.lon - p.lon) * ml, ny = (q.lat - p.lat) * MLAT, chord = Math.hypot(ex, ny), va = vel(p), vb = vel(q);
     const fit = v => { const s = Math.hypot(v[0], v[1]) * dt; return s > chord * .6 && s < chord * 1.6; };
     const lerp = (u, v) => u == null || v == null ? v : u + (v - u) * f;
@@ -6773,24 +6785,34 @@ const A3K = (() => {
   }
   const onGround = p => !!p.ground || p.alt_ft == null || p.alt_ft <= 0;
   // 傾き（度・右に曲がると正）：釣り合った旋回の傾き＝atan(速さ×曲がり方÷重力)。30度まで。空の上だけ
-  function bank(p, rate){ if(onGround(p) || (p.alt_ft || 0) < 100 || !p.kt || Math.abs(rate) < .25) return 0; return clamp(Math.atan(p.kt * KT * rate * D / G) / D, -30, 30); }
+  function bank(p, rate){ if(onGround(p) || (p.alt_ft || 0) < 100 || !p.kt || Math.abs(rate) < .25) return 0; return clamp(Math.atan(p.kt * KT * rate * D / G) / D, -25, 25); }   // 12/5：最大 25度
+  // 12/5 離陸：機首を上げ始める速さ Vr（ノット）と、上げる角度（度）。機種で変える（ボーイング・エアバスの資料のおおよその値。分からない機種は 150kt・8度）
+  const VR = [[/^(DH8|AT[4-7])/, 110, 8], [/^(E1[79]|E75|BCS|CRJ|E29|E2)/, 140, 9], [/^(A19|A20|A31|A32[0N]|B73[678]|B37M|B38M)/, 145, 8.5], [/^(A21|A321|B739|B39M)/, 150, 7.5],
+    [/^(B788|A33|A35|A30|B76)/, 155, 8.5], [/^(B789|B77[2L]|A388)/, 155, 8], [/^(B78X|B77[3W9]|A35K|B74)/, 160, 7.5]];
+  const vr = t => { t = String(t || "").toUpperCase(); for(const [re, v, r] of VR) if(re.test(t)) return { vr:v, rot:r }; return { vr:150, rot:8 }; };
+  // 一定の速さ（rate 度/秒）で目標へ（約3秒で機首を上げる・下ろす）
+  const toward = (cur, to, dt, rate) => cur == null || !isFinite(cur) ? to : cur + clamp(to - cur, -rate * Math.max(0, dt), rate * Math.max(0, dt));
+  // 接地の沈み（0〜1）：接地から 0.08秒で沈み、0.35秒で戻る（脚の縮み）
+  const sink = s => s < 0 || s > .35 ? 0 : s < .08 ? s / .08 : 1 - (s - .08) / .27;
+  // 接地のあとの機首：接地の時の角度のまま約1秒、そのあと約3秒で前輪を下ろす
+  const derot = (s, pt0) => (pt0 || 0) * clamp(1 - (s - 1) / 3, 0, 1);
   // 機首の上げ下げ（度・上が正）：空は上昇の角度＋迎え角。地上は離陸の引き起こしと、着陸のあと前輪を下ろすまで
   function pitch(p, fl = 0){
     const kt = p.kt || 0, a = p.alt_ft;
     if(onGround(p)){
-      if(p.phase === "dep" && kt >= 125) return clamp((kt - 125) / 25 * 8, 0, 8);   // 引き起こし（約125ノットから）
+      if(p.phase === "dep"){ const v = vr(p.type); return kt >= v.vr ? v.rot : 0; }   // 引き起こし（12/5：Vr から機種の角度へ。約3秒かけるのは a3Sync の toward）
       if(p.phase === "arr" && kt >= 95) return clamp((kt - 95) / 25 * 4, 0, 4);   // 接地の直後は機首が上がったまま、遅くなると前輪を下ろす
       return 0; }
     const v = Math.max(70, kt) * KT, gam = Math.atan((p.fpm || 0) * FT / 60 / v) / D;
-    if(a <= 300 && p.phase === "arr") return clamp(gam + 3 + (1 - a / 300) * 3, 0, 7);   // 引き起こし（フレア）：地面が近いほど機首を上げる
-    if(a <= 300 && p.phase === "dep") return clamp(Math.max(8, gam + 4), 8, 15);
+    if(a <= 300 && p.phase === "arr") return clamp(gam + 3 + fl * 1.5 + (1 - a / 300) * 3, 0, 7);   // 引き起こし（フレア）：地面が近いほど機首を上げる（12/5：接地の時に約4〜5度。300ft の上とつながるように）
+    if(a <= 300 && p.phase === "dep"){ const r = vr(p.type).rot; return clamp(Math.max(r, gam + 4), r, 15); }
     return clamp(gam + (p.phase === "arr" && a < 5000 ? 3 + fl * 1.5 : 2.2), -5, 17);
   }
-  // 脚（1＝出す）：地上・高さ 300ft まで・着陸の前（約900m より下）・離陸の直後（約240m まで）
+  // 脚（1＝出す）：地上・離陸の直後（約150m＝500ft まで）・着陸の前（最終進入の約300m＝1,000ft より下。12/5 PM の値）。出し入れの動きは a3Sync（約4秒）
   function gear(p){
-    if(onGround(p) || p.alt_ft <= 300) return 1;
-    if(p.phase === "dep") return p.alt_ft < 800 ? 1 : 0;
-    return p.alt_ft < 3000 && (p.phase === "arr" || (p.fpm || 0) < 0) ? 1 : 0;
+    if(onGround(p)) return 1;
+    if(p.phase === "dep") return p.alt_ft < 500 ? 1 : 0;
+    return p.alt_ft < 1000 && (p.phase === "arr" || (p.fpm || 0) < 0) ? 1 : 0;
   }
   // フラップ（0〜1）：離陸と上昇のはじめは少し、着陸の前は高さと速さで段々に。地上は滑走路を走るとき（40ノットより速い）だけ
   function flaps(p){
@@ -6801,7 +6823,7 @@ const A3K = (() => {
     return 0;
   }
   // 着陸灯：脚を出して空にいる間と、滑走路を走っている間（離陸滑走・着陸の減速）
-  const landLight = p => onGround(p) ? (p.kt || 0) >= 40 : gear(p) === 1;
+  const landLight = p => onGround(p) ? (p.kt || 0) >= 40 : gear(p) === 1 || (p.alt_ft < 3000 && (p.phase === "arr" || (p.fpm || 0) < 0));   // 12/5：脚を出すのを 1,000ft にしたが、着陸灯は前と同じ 3,000ft から（遠くから進入の機体が見える）
   // 後ろ向きに動いている（プッシュバック）：地上でゆっくり、動いた向きが機首と反対。機首の向きは動いた向きの反対にする
   function pushback(prev, cur){
     if(!prev || !cur || !onGround(cur) || (cur.kt || 0) > 12) return null;
@@ -6852,7 +6874,7 @@ const A3K = (() => {
   }
   // 姿勢を少しずつ目標へ（tau 秒）：答えが変わる所で傾きがかくっと変わらないように
   const ease = (cur, to, dt, tau = 1.2) => cur == null || !isFinite(cur) ? to : cur + (to - cur) * (1 - Math.exp(-Math.max(0, dt) / tau));
-  return { dh, turnRate, between, ahead, bank, pitch, gear, flaps, landLight, pushback, segs, snap, approach, smooth, ease };
+  return { dh, turnRate, between, ahead, bank, pitch, gear, flaps, landLight, pushback, segs, snap, approach, smooth, ease, vr, toward, sink, derot };
 })();
 /*@A3_KIN_END@*/
 // 見せる時刻（約1分前）の位置。前後の答えがあればその間を曲線でつなぎ（A3K.between）、なければ速さ・向き・曲がり方で先を読む（前後90秒まで）。
@@ -6898,6 +6920,31 @@ function a3Lerp(p, q, f){ const dh = (((q.hdg ?? p.hdg ?? 0) - (p.hdg ?? 0)) % 3
 function a3Ahead(p, s){ if(!p.kt || p.hdg == null || !a3Air(p)) return { ...p };
   const m = p.kt * 0.5144 * s, h = p.hdg * D2R, dn = Math.cos(h) * m, de = Math.sin(h) * m;
   return { ...p, lat:p.lat + dn / 110574, lon:p.lon + de / (111320 * Math.cos(p.lat * D2R)), alt_ft:p.alt_ft == null ? null : Math.max(0, p.alt_ft + (p.fpm || 0) * s / 60) }; }
+// 地面の層の高さ（a3Build の flat と同じ）：滑走路 1.2・誘導路 1.0・駐機場 0.8・芝 0.6・空港の地面 0.4・ほか 0（m）
+const A3_SURF = { rwy:1.2, twy:1, apron:.8, grass:.6, aero:.4 };
+// その所の地面の高さ（12/5「車輪を地面に」：前は機体を 0m に置いていて、滑走路では 1.2m 埋まっていた）。4m ごとに覚えておく
+function a3SurfY(x, z){
+  if(!A3) return 0;
+  const C = A3.surfC || (A3.surfC = new Map()), k = Math.round(x / 4) + "," + Math.round(z / 4);
+  let v = C.get(k); if(v != null) return v;
+  v = a3SurfCalc(x, z); if(C.size > 6000) C.clear(); C.set(k, v); return v;
+}
+function a3SurfCalc(x, z){
+  const seg = (ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / l2)); return Math.hypot(x - ax - vx * t, z - az - vz * t); };
+  for(const rw of HND_RWY){ const [x1, z1] = a3XZ(rw[1], rw[2]), [x2, z2] = a3XZ(rw[5], rw[6]); if(seg(x1, z1, x2, z2) <= 30) return A3_SURF.rwy; }   // 滑走路は幅 60m
+  const S = A3.shape; if(!S) return A3_SURF.aero;
+  for(const t of S.twy || []){ const w = t[0] / 2 + .5; for(let i = 3; i + 1 < t.length; i += 2) if(seg(t[i - 2], t[i - 1], t[i], t[i + 1]) <= w) return A3_SURF.twy; }
+  const inR = a => { let c = false; for(let i = 0, n = a.length / 2, j = n - 1; i < n; j = i++){ const xi = a[i * 2], zi = a[i * 2 + 1], xj = a[j * 2], zj = a[j * 2 + 1]; if((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  if((S.apron || []).some(inR)) return A3_SURF.apron;
+  if((S.grass || []).some(inR)) return A3_SURF.grass;
+  if(S.aero && inR(S.aero)) return A3_SURF.aero;
+  return 0;
+}
+// 地面の層の重ね順の補正の傾きの分：自由の視点で高い所（1,500m より上）から見るときだけ。寄って見る・追う・立つ・飛ぶでは外す（距離に比べた分 units は残す）
+function a3GndOffset(){
+  const f = A3.view === "all" && A3.cam.position.y > 1500 ? 1 : 0;
+  if(A3.poF === f) return; A3.poF = f; for(const m of A3.gndMats || []) m.polygonOffsetFactor = -(m.userData.po || 0) * f;
+}
 /* 毎こま描く。動きは約30こま／秒まで（機体はゆっくり動くので、電池と熱を抑える）。続けて重いときは質を自動で下げる */
 function a3Loop(){
   if(!A3 || A3.paused) return;
@@ -6913,7 +6960,7 @@ function a3Loop(){
   A3.drawn = now;
   const ps = a3Planes(now);
   a3Sync(ps, now); if(A3.regAux && A3.objs.get(A3.sel)){ A3.regAux = false; a3Pills(); a3Aux(); }
-  a3Camera(ps); a3ShadowFollow(); if(A3.sky) A3.sky.position.copy(A3.cam.position);
+  a3Camera(ps); a3GndOffset(); a3ShadowFollow(); if(A3.sky) A3.sky.position.copy(A3.cam.position);
   if(A3.lmats){ const t = (now - A3.t0) / 1000; for(const m of A3.lmats) m.uniforms.uT.value = t; } a3Papi();   // 灯りの点滅と PAPI の色
   if(A3.post) a3PostRender(); else A3.r.render(A3.scene, A3.cam); a3Labels(ps);
 }
@@ -7343,8 +7390,8 @@ function a3HdMats(key, p){
       metal:S({ color:0xC9CED5, roughness:.22, metalness:.9, side:T.DoubleSide }), dark:S({ color:0x30353D, roughness:.5, metalness:.6 }), tire:S({ color:0x1C1E22, roughness:.92, metalness:0 }), gear:S({ color:0xB4BAC2, roughness:.3, metalness:.85 }) };
     if(!day) for(const k of ["paint", "wing", "nac"]){ A3.hdm._[k].emissive = new T.Color(night ? 0x2E3642 : 0x1A1F26); } }
   if(!A3.hdm[key]){ const tx = a3HdTex(key); A3.hdm[key] = S({ color:0xFFFFFF, map:tx.map, roughness:tx.rough ? 1 : .36, roughnessMap:tx.rough || null, metalness:.08, emissive:new T.Color(day ? 0x000000 : 0xFFFFFF), emissiveMap:tx.em, emissiveIntensity:day ? 0 : night ? 1 : .55 }, 1); }
-  const sp = a3Sp(p), fc = !day ? 0xF0F2F5 : sp ? 0xC9A23A : a3FinCol(p), fk = "fin" + fc;   // 特別塗装機の尾翼は昼だけ金・夜は会社の色を使わない
-  if(!A3.hdm[fk]){ A3.hdm[fk] = S({ color:fc, roughness:.36, metalness:sp && day ? .55 : .08, ...(A3_MAX ? { map:a3HdWingTex() } : {}) }, 1); if(!day) A3.hdm[fk].emissive = new T.Color(night ? 0x2E3642 : 0x1A1F26); }
+  const sp = a3Sp(p), fc = sp && day ? 0xC9A23A : a3FinCol(p), fk = "fin" + fc;   // 特別塗装機の尾翼は昼だけ金・夜も会社の色がうっすら分かるように（12/5）
+  if(!A3.hdm[fk]){ A3.hdm[fk] = a3NightFin(S({ color:fc, roughness:.36, metalness:sp && day ? .55 : .08, ...(A3_MAX ? { map:a3HdWingTex() } : {}) }, 1), fc); }
   return { ...A3.hdm._, body:A3.hdm[key], fin:A3.hdm[fk] };
 }
 function a3HdMesh(p){
@@ -7359,7 +7406,7 @@ function a3HdMesh(p){
   for(const f of a3FlapPieces(T, g.flaps || [], A3.hdm.flap)) hd.add(f);   // フラップ（11/26 3d-real）
   // 長さは機種の実寸を 1 にしているので、前の形（a3Geo）の地上の高さ（-rad×2.3）にそろえる：脚の下の端を同じ高さに
   const old = A3_MODELS[a3Model(p.type)] || A3_MODELS.n, A = A3_HD[key]; hd.position.y = -old.rad * 2.3 + A.rad * (A.flat ? 1.6 : 1.72);
-  hd.name = "hd"; hd.userData.tri = g.tri; return hd;
+  hd.name = "hd"; hd.userData.tri = g.tri; hd.userData.y0 = hd.position.y; hd.userData.mz = .05; return hd;
 }
 // 本人がくれた機体の3D（12/1・assets/planes-3d #310）：web/3d/planes/lo/<機種>.glb（meshopt で圧縮・機首 +X・上 +Y・m）。その便の機種のものだけ、出たときに読む
 //   three.js の GLTFLoader は「three」という名前で three.js を読みに行くので、このページの読み方（URL で直接）と合わない。ここで glb を読む小さな仕組みを書いた（届く量も増えない）
@@ -7437,7 +7484,26 @@ const A3GLB = (() => {
   // 脚（車輪と柱）を見分ける：材質の色で（車輪＝0.13,0.13,0.14・柱＝0.56,0.59,0.63。23機種とも同じ）。空ではしまう
   const GEAR = [[0.13, 0.13, 0.14], [0.56, 0.59, 0.63]];
   const isGear = m => !!m && !m.unlit && !m.tex && GEAR.some(g => g.every((v, i) => Math.abs(m.color[i] - v) < 0.012));
-  return { CODES, code, parse, isAcc, isGear, ACC };
+  const isTire = m => !!m && !m.unlit && !m.tex && GEAR[0].every((v, i) => Math.abs(m.color[i] - v) < 0.012);
+  // 部品の頂点（置き方を焼き込んだ所・m）を順に f(x, y, z) へ
+  const eachV = (pt, f) => { const W = pt.m4, q = pt.pos; for(let k = 0; k < q.a.length; k += q.n){ const v0 = deq(q.a[k], q.ct, q.norm), v1 = deq(q.a[k + 1], q.ct, q.norm), v2 = deq(q.a[k + 2], q.ct, q.norm);
+    f(W[0] * v0 + W[4] * v1 + W[8] * v2 + W[12], W[1] * v0 + W[5] * v1 + W[9] * v2 + W[13], W[2] * v0 + W[6] * v1 + W[10] * v2 + W[14]); } };
+  // 脚の寸法（12/5「車輪を地面に」）：tireY＝車輪のいちばん下・bodyY＝脚でない部品（エンジンなど）のいちばん下・cut＝前脚と主脚を分ける前後の位置・
+  //   mainX／noseX＝主脚／前脚の車輪が地面に着く所の前後・legs＝前脚（f）と主脚（m）の車輪のてっぺんと柱のてっぺん・legAdd＝エンジンが車輪より下に出る機種で脚を伸ばす長さ（エンジンが地面から 15cm 浮くまで）。どれも glb のまま（m・機首 +X・上 +Y）
+  function feet(d){
+    const gx = [], tire = [], strut = []; let bodyY = Infinity;
+    for(const pt of d.parts){ const m = d.mats[pt.mat], g = isGear(m), t = isTire(m);
+      eachV(pt, (x, y) => { if(g){ gx.push(x); (t ? tire : strut).push([x, y]); } else if(y < bodyY && !(m && m.unlit)) bodyY = y; }); }
+    if(!tire.length) return null;
+    gx.sort((a, b) => a - b); let gap = 0, cut = 0; for(let i = 1; i < gx.length; i++) if(gx[i] - gx[i - 1] > gap){ gap = gx[i] - gx[i - 1]; cut = (gx[i] + gx[i - 1]) / 2; }
+    const leg = front => { const tr = tire.filter(p => (p[0] >= cut) === front), st = strut.filter(p => (p[0] >= cut) === front); if(!tr.length) return null;
+      const y0 = Math.min(...tr.map(p => p[1])), ft = tr.filter(p => p[1] < y0 + .05);
+      return { y:y0, x:ft.reduce((s, p) => s + p[0], 0) / ft.length, aft:Math.min(...ft.map(p => p[0])), tireTop:Math.max(...tr.map(p => p[1])), strutTop:st.length ? Math.max(...st.map(p => p[1])) : Math.max(...tr.map(p => p[1])) }; };
+    const m = leg(false), f = leg(true), tireY = Math.min(...tire.map(p => p[1])), add = tireY - bodyY + .15;
+    const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
+    return { tireY:r3(tireY), bodyY:r3(bodyY), legAdd:add > .02 ? r2(add) : 0, cut:r3(cut), mainX:m ? r2(m.x) : null, mainAft:m ? r2(m.aft) : null, noseX:f ? r2(f.x) : null, legs:{ m, f } };
+  }
+  return { CODES, code, parse, isAcc, isGear, isTire, feet, ACC };
 })();
 /*@A3_GLB_END@*/
 const A3_GLB_DIR = "3d/planes/lo/", A3_MESHOPT = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js";
@@ -7475,6 +7541,7 @@ function a3GlbTpl(code, p){
     if(!day && m.color[0] > .5) o.emissive = new T.Color(night ? 0x2E3642 : 0x1A1F26);   // 夜と夕方は白い所を少し自分で光らせる（前の細かい形と同じ）
     return o; });
   const inner = new T.Group(), gear = new T.Group(); gear.name = "gearHD";
+  const F = R.feet || (R.feet = A3GLB.feet(d)), add = F ? F.legAdd : 0;   // 12/5：脚の寸法。エンジンが車輪より下に出る機種は脚を add（m）伸ばす（車輪は下げ、柱は上の端を残して伸ばす）
   let tri = 0;
   d.parts.forEach(pt => {
     const g = new T.BufferGeometry(), mt = d.mats[pt.mat];
@@ -7488,6 +7555,10 @@ function a3GlbTpl(code, p){
     if(pt.idx) g.setIndex(new T.BufferAttribute(pt.idx.a, 1));
     if(!pt.nrm) g.computeVertexNormals();
     g.applyMatrix4(new T.Matrix4().fromArray(pt.m4));   // 部品の置き方を形に焼き込む（1機あたりの物の数を減らす）
+    if(add > 0 && A3GLB.isGear(mt)){ const a = g.attributes.position, tire = A3GLB.isTire(mt);
+      for(let i = 0; i < a.count; i++){ const y = a.getY(i), lg = F.legs[a.getX(i) >= F.cut ? "f" : "m"] || F.legs.m;
+        a.setY(i, y - (tire ? add : add * Math.max(0, Math.min(1, (lg.strutTop - y) / Math.max(.1, lg.strutTop - lg.tireTop))))); }
+      a.needsUpdate = true; g.computeBoundingSphere(); }
     tri += (pt.idx ? pt.idx.a.length : pt.pos.a.length / 3) / 3;
     let m = mats[pt.mat] || mats[0];
     if(pt.col){ m = m.clone(); m.vertexColors = true; }
@@ -7498,18 +7569,23 @@ function a3GlbTpl(code, p){
   });
   inner.add(gear);
   const b = d.box, Lg = b.max[0] - b.min[0], s = 1 / Lg, cx = (b.max[0] + b.min[0]) / 2, cz = (b.max[2] + b.min[2]) / 2;
-  const old = A3_MODELS[a3Model(p.type)] || A3_MODELS.n, ground = -old.rad * 2.3;
+  // 12/5：車輪のいちばん下（脚を伸ばしたあと）を型の y=0 に置く（前は形全体のいちばん下＝エンジンの下を置いていて、車輪が浮いていた）。地面の高さは機体ごとに a3GlbMesh で
+  const foot = F ? F.tireY - add : b.min[1];
   inner.scale.setScalar(s); inner.rotation.y = Math.PI / 2;   // 機首 +X → -z（右の翼 +Z → +x）
-  inner.position.set(-cz * s, ground - b.min[1] * s, cx * s);
+  inner.position.set(-cz * s, -foot * s, cx * s);
   const root = new T.Group(); root.add(inner); root.name = "hd"; root.userData.tri = tri; root.userData.glb = code; root.userData.span = (b.max[2] - b.min[2]) * s;
+  root.userData.mz = F && F.mainAft != null ? -(F.mainAft - cx) * s : .05;   // 主脚のいちばん後ろの車輪が地面に着く所の前後（長さ1の単位・後ろが +）。機首上げの軸（台車の後ろの車輪を軸に回る）
+  root.userData.gs = s;   // 脚（inner の中）の 1m が型の何単位か（接地の沈みに使う）
   return (A3.glbTpl[code] = root);
 }
 // 会社の色の材質（特別塗装機の尾翼は昼だけ金・夜は会社の色を使わない＝前の細かい形と同じ）
+//   12/5 本人：夜も会社の色がうっすら分かる明るさに（前の「夜は白っぽく」を緩めた）。夜と夕方は会社の色のまま、同じ色で少し自分で光らせる（a3NightFin）
+function a3NightFin(m, fc){ if(A3.night === "day") return m; const T = A3.THREE; m.emissive = new T.Color(fc).multiplyScalar(A3.night === "night" ? .14 : .08); return m; }
 function a3GlbAccMat(src, p){
-  const T = A3.THREE, day = A3.night === "day", sp = a3Sp(p), fc = !day ? 0xF0F2F5 : sp ? 0xC9A23A : a3FinCol(p), k = fc + "/" + (src.vertexColors ? 1 : 0) + "/" + src.uuid;
+  const T = A3.THREE, day = A3.night === "day", sp = a3Sp(p), fc = sp && day ? 0xC9A23A : a3FinCol(p), k = fc + "/" + (src.vertexColors ? 1 : 0) + "/" + src.uuid;
   A3.glbAcc = A3.glbAcc || {}; if(A3.glbAcc[k]) return A3.glbAcc[k];
   const m = src.clone(); m.color.setHex(fc); if(sp && day){ m.metalness = .55; m.roughness = .36; }
-  return (A3.glbAcc[k] = m);
+  return (A3.glbAcc[k] = a3NightFin(m, fc));
 }
 // 1機分：型を写して（形と材質は使い回す）、会社の色だけ差し替える。読めていなければ読み始めて null（今の手作りの形のまま。読めたら a3GlbSwap で差し替える）
 function a3GlbMesh(p){
@@ -7519,6 +7595,7 @@ function a3GlbMesh(p){
   const tpl = a3GlbTpl(code, p); if(!tpl) return null;
   const g = tpl.clone(); g.userData = { ...tpl.userData };
   g.traverse(c => { if(c.isMesh && c.userData.acc) c.material = a3GlbAccMat(c.material, p); });
+  const M = A3_MODELS[a3Model(p.type)] || A3_MODELS.n; g.position.y = g.userData.y0 = -M.rad * 2.3;   // 前の形（a3Geo）の地面の高さ（機体の中心から -rad×2.3）に車輪を置く。機種ごとに（同じ glb を使う別の機種も）
   return g;
 }
 // 読み終わった機種の機体を、細かい形だけ差し替える（位置・動きの続きはそのまま）
@@ -7601,7 +7678,7 @@ function a3Fade(o, op){
   if(o.sh) o.sh.material.opacity = .18 * op;
 }
 // 見た目の最小の大きさ（画面の高さに対する機体の長さの px）。全体の視点で実寸だと小さすぎるので、遠いほど少し大きく描く
-const A3_MINPX = { air:22, ground:16 };
+const A3_MINPX = { air:22, ground:16 }, A3_SINK_M = .3;   // A3_SINK_M＝接地の瞬間に胴が沈む深さ（m・12/5）
 function a3Sync(ps, now = Date.now()){
   const T = A3.THREE, ids = new Set(ps.map(p => p.id));
   for(const [id, o] of A3.objs) if(!ids.has(id)){ A3.scene.remove(o.g); if(o.sh) A3.scene.remove(o.sh); if(o.ln) A3.scene.remove(o.ln); A3.objs.delete(id); }
@@ -7620,7 +7697,10 @@ function a3Sync(ps, now = Date.now()){
     let L = (A3.lite ? 260 : a3Len(p.type)) * (air ? big : 1);
     if(!A3.lite && !follow) L = Math.max(L, (air ? A3_MINPX.air : A3_MINPX.ground) / pxm);
     const gy = L * M.rad * 2.3, low = !air && !p.ground && p.alt_ft != null && p.alt_ft > 0;   // low＝高さ 300ft までの空（引き起こし・離陸の直後）は地面から浮かせる（11/26 3d-real）
-    let y = air ? p.alt_ft * 0.3048 : A3.lite ? 4 : gy + (low ? p.alt_ft * 0.3048 : 0);   // 地上は車輪が地面に着く高さ（大きく描いても同じ割合）
+    const dts = o.kt0 ? (now - o.kt0) / 1000 : 0; o.kt0 = now;
+    if(!A3.lite) o.sf = A3K.ease(o.sf, a3SurfY(x, z), dts, .35);   // その所の地面の高さ（滑走路 1.2m・誘導路 1m・駐機場 0.8m。12/5）。誘導路から駐機場へ移るときに跳ばないよう少しずつ
+    const sf = A3.lite ? 0 : o.sf, lf = low ? Math.min(1, p.alt_ft / 300) : 0;
+    let y = air ? p.alt_ft * 0.3048 : A3.lite ? 4 : low ? p.alt_ft * 0.3048 + (gy + sf) * (1 - lf) : gy + sf;   // 地上は車輪が地面に着く高さ（大きく描いても同じ割合）。300ft までは地上の高さから空の高さへなめらかに
     let px = x, pz = z;
     if(!A3.lite){ const v = p.k && p.k.mv === false ? 0 : (p.kt || 0) * 0.5144, h = (p.hdg || 0) * D2R; o.sm = A3K.smooth(o.sm, { x, z, y, vx:Math.sin(h) * v, vz:-Math.cos(h) * v }, now); px = o.sm.x; pz = o.sm.z; if(air) y = o.sm.y; }   // 跳んだ所は少しずつ合わせる。止まって描く地上の機体は速さ 0 で渡す（速さを渡すと、こまの間が長いとき「速さどおりに動かなかった＝跳んだ」と見なして前へずれていた・11/27 t166-fix）
     o.g.position.set(px, y, pz); o.g.scale.setScalar(L); o.g.rotation.y = -(p.hdg || 0) * D2R; o.p = p; o.cd = cd;
@@ -7630,15 +7710,28 @@ function a3Sync(ps, now = Date.now()){
       if(o.lo) o.lo.visible = far; for(const c of o.g.userData.hi || []) if(!c.isPoints) c.visible = c === hd ? near : !far && !(near && (o.g.userData.mid || []).includes(c));   // 灯り（点）は遠くても出す
       const mv = o.g.getObjectByName("mv"); if(mv) mv.visible = a3Moving(p); }
     // 姿勢（11/26 3d-real・推定）：傾きは曲がり方から、機首は上昇の角度と迎え角・離陸の引き起こし・着陸の引き起こしから。少しずつ目標へ
-    const dts = o.kt0 ? (now - o.kt0) / 1000 : 0; o.kt0 = now;
+    // 12/5（本人 OK・物理エンジンは使わない）：離陸の機首上げ（Vr から約3秒）・接地の沈みと前輪を下ろす（約3秒）・脚の出し入れ（約4秒）は、本物の位置と速さから計算する
+    const hdm = o.g.getObjectByName("hd"), gnd = !air && !low, full = !A3.lite && A3.q > 0;   // full＝軽い表示でない（軽い表示は沈み・脚の動きを省く）
+    if(gnd && o.wasAir && p.phase === "arr" && (p.kt || 0) > 60){ o.td = now; o.tdPt = o.pt || 0; }   // 接地した（前のこまは空）
+    if(!gnd) o.td = 0;
+    o.wasAir = !gnd;
     if(A3.lite){ o.g.rotation.x = 0; o.g.rotation.z = 0; }
-    else { const fl = A3K.flaps(p); o.fl = A3K.ease(o.fl, fl, dts, 2.5); o.pt = A3K.ease(o.pt, A3K.pitch(p, fl), dts, 1.5); o.bk = A3K.ease(o.bk, A3K.bank(p, p.k ? p.k.rate : 0), dts, 1.2);
+    else { const fl = A3K.flaps(p), tp = A3K.pitch(p, fl); o.fl = A3K.ease(o.fl, fl, dts, 2.5);
+      if(gnd && o.td) o.pt = A3K.derot((now - o.td) / 1000, o.tdPt);   // 接地のあと：約1秒そのまま、約3秒で前輪を下ろす
+      else if(p.phase === "dep" && (gnd || low)){ const r = A3K.vr(p.type).rot; o.pt = A3K.toward(o.pt, tp, dts, tp >= (o.pt || 0) ? r / 3 : 2.5); }   // 離陸：Vr から約3秒で機種の角度へ（一定の速さ）
+      else o.pt = A3K.ease(o.pt, tp, dts, 1.5);
+      o.bk = A3K.ease(o.bk, A3K.bank(p, p.k ? p.k.rate : 0), dts, 1.2);
       o.g.rotation.x = o.pt * D2R; o.g.rotation.z = -o.bk * D2R;   // 右に曲がると右の翼が下がる（右＝+x）
-      if(!air && o.pt > 0) o.g.position.y += L * 0.05 * Math.sin(o.pt * D2R);   // 機首を上げたときは主脚を軸に（尾を地面にめり込ませない）
+      if(!air && o.pt){ const zc = hdm && hdm.userData.mz != null ? hdm.userData.mz : .05, yc = -M.rad * 2.3, th = o.pt * D2R, w = low ? Math.max(0, 1 - p.alt_ft * 0.3048 / 15) : 1;
+        o.g.position.y += L * (yc * (1 - Math.cos(th)) + zc * Math.sin(th)) * w; }   // 機首を上げたときは主脚（地面に着く所）を軸に回す。浮いて 15m までに軸を外す
       for(const f of o.flaps || (o.flaps = a3FlapList(o.g))){ const ang = o.fl * 35 * D2R; f.visible = o.fl > .02 && (f.parent !== o.g || (!o.hd && !(o.lo && o.lo.visible))); f.quaternion.setFromAxisAngle(f.userData.ax, ang); } }
-    { const ge = o.g.getObjectByName("gear"), ld = o.g.getObjectByName("land"); const gv = A3K.gear(p) === 1 && !(!air && o.lo && o.lo.visible);
+    { const ge = o.g.getObjectByName("gear"), ld = o.g.getObjectByName("land"), g1 = A3K.gear(p); const gv = g1 === 1 && !(!air && o.lo && o.lo.visible);
+      o.gr = full ? A3K.toward(o.gr == null ? g1 : o.gr, g1, dts, 1 / 4) : g1;   // 脚は約4秒で出し入れ（胴の中へ縮める）
       if(ge) ge.visible = gv && !o.hd; if(ld) ld.visible = !!ge && A3K.landLight(p) && !(o.lo && o.lo.visible);
-      const gh = o.g.getObjectByName("gearHD"); if(gh) gh.visible = gv; }   // 細かい形のときは、その脚を出す（前の形の脚は隠す）。着陸灯は空で脚を出しているあいだと、滑走路を走っているあいだ
+      const gh = o.g.getObjectByName("gearHD"); if(gh){ gh.visible = o.gr > .03 && !(!air && o.lo && o.lo.visible); gh.scale.y = Math.max(.03, o.gr); }   // 細かい形のときは、その脚を出す（前の形の脚は隠す）。着陸灯は空で脚を出しているあいだと、滑走路を走っているあいだ
+      // 接地の沈み（0.3秒ほど）：胴を下げ、脚は同じだけ上げて車輪は地面のまま（脚が縮んで見える）
+      o.sk = full && gnd && o.td ? A3K.sink((now - o.td) / 1000) : 0;
+      if(hdm && hdm.userData.y0 != null && hdm.userData.gs){ const dm = A3_SINK_M * o.sk / L; hdm.position.y = hdm.userData.y0 - dm; if(gh && gh.parent !== hdm && hdm.userData.gs) gh.position.y = dm / hdm.userData.gs; } }
     if(!A3.lite) a3Fade(o, p.k ? p.k.op : 1);   // 途切れた機体は薄くして消す
     if(o.sh){ o.sh.visible = o.ln.visible = air; if(air){ o.sh.position.set(x, 1.5, z); o.sh.scale.setScalar(L * 0.45);
       o.ln.geometry.setFromPoints([new T.Vector3(x, 1.5, z), new T.Vector3(x, y, z)]); o.ln.computeLineDistances(); } }
@@ -7819,7 +7912,7 @@ function a3Labels(ps){
   const order = [...A3.objs.entries()].sort((a, b) => (a[0] === A3.sel ? -1 : b[0] === A3.sel ? 1 : 0) || (a[1].p.dist_km || 0) - (b[1].p.dist_km || 0));
   let edges = 0;
   // 11/21 の不具合2：名札（MH691 3分）が出典の札と重なっていた。出典の札と左上の札の場所を先に「使っている所」に入れる
-  const s0 = st.getBoundingClientRect();
+  const s0 = st.getBoundingClientRect(), bn = $("a3Ban"), banB = bn && !bn.hidden && bn.offsetParent ? bn.getBoundingClientRect().bottom - s0.top + 6 : null;   // 追っている時の上のカードの下の端
   for(const el of [$("a3Credit"), ...document.querySelectorAll("#a3Chips > *")]){ if(!el || !el.offsetParent) continue; const b = el.getBoundingClientRect(); placed.push([b.left - s0.left - 6, b.top - s0.top - 6, b.right - s0.left + 6, b.bottom - s0.top + 6]); }
   for(const [id, o] of order){
     v.copy(o.g.position).project(A3.cam);
@@ -7847,16 +7940,22 @@ function a3Labels(ps){
       continue;
     }
     // 地上の機体は札を出さない（押した機体だけ便名。11/22）
-    if(!vis || (!a3Air(o.p) && id !== A3.sel) || A3.lite || o.sy > sheetTop - 8 || o.sy < 140 || (A3.view === "plane" && id === A3.sel)) continue;   // 追っている機体の名札は機体に重なるので出さない（ピルに便名が出ている）
-    const lx = Math.max(64, Math.min(W - 64, o.sx)), r = [lx - 60, o.sy - 52, lx + 60, o.sy - 8];   // 画面の端で名札が切れないように
-    if(placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue;   // 重なる名札は出さない（近い機体を先に。選んだ機体も出典の札には重ねない）
+    //   12/5：追っている時は、上の「○○ を追っています」のカードの裏や、札がカードにかかる所の機体の札を、カードのすぐ下に出す（前は隠れていた）
+    const under = banB != null && o.sy >= 120 && o.sy - 52 < banB;
+    if(!vis || (!a3Air(o.p) && id !== A3.sel) || A3.lite || o.sy > sheetTop - 8 || (o.sy < 140 && !under) || (A3.view === "plane" && id === A3.sel)) continue;   // 追っている機体の名札は機体に重なるので出さない（ピルに便名が出ている）
+    let ly = under ? banB + 50 : o.sy - 8;   // 札の下の端（カードの下に出すときは、カードの下 6px から）
+    const lx = Math.max(64, Math.min(W - 64, o.sx)), hit = q => placed.some(t => q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1]);
+    let r = [lx - 60, ly - 44, lx + 60, ly];   // 画面の端で名札が切れないように
+    if(under) for(let k = 0; k < 3 && hit(r) && ly + 38 < sheetTop - 8; k++){ ly += 38; r = [lx - 60, ly - 44, lx + 60, ly]; }   // カードの下の札（位置を受信中など）に重なるときは、その下へずらす
+    if(hit(r)) continue;   // 重なる名札は出さない（近い機体を先に。選んだ機体も出典の札には重ねない）
     placed.push(r); seen.add(id);
     let el = A3.labels.get(id);
     if(!el){ el = document.createElement("span"); el.className = "a3tag"; el.dataset.a3Pick = id; box.appendChild(el); A3.labels.set(id, el); }
     const alt = a3Alt(o.p), es = o.p.est && o.p.est !== "ahead" ? `<i class="a3est">推定</i>` : "", txt = (!a3Air(o.p) ? `<b>${esc(a3No(o.p))}</b> ${o.p.push ? "後ろへ" : a3Moving(o.p) ? "走行中" : "地上"}` : `<b>${esc(a3No(o.p))}</b>${o.p.phase === "dep" && alt != null && alt < 500 ? " 離陸" : alt != null ? ` ${alt.toLocaleString("ja-JP")}m` : ""}`) + es;   // 推定：途切れた機体と誘導路の線に寄せた機体（11/26 3d-real）
     if(el._t !== txt){ el.innerHTML = txt; el._t = txt; }
     el.classList.toggle("on", id === A3.sel); el.classList.remove("edge");
-    el.style.transform = `translate(${lx.toFixed(1)}px,${(o.sy - 14).toFixed(1)}px) translate(-50%,-100%)`;
+    el.classList.toggle("under", under);
+    el.style.transform = `translate(${lx.toFixed(1)}px,${(ly - 6).toFixed(1)}px) translate(-50%,-100%)`;
   }
   for(const [id, el] of A3.labels) if(!seen.has(id)){ el.remove(); A3.labels.delete(id); }
   a3SpotTags(W, H, sheetTop);
