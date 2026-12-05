@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- **【12/5 定時の回・PM 12/5 11時10分の急ぎ（Bundle ID）】PR #327 に足した（68bbb33f・ea9375ee）**：appId と Xcode の PRODUCT_BUNDLE_IDENTIFIER（Debug・Release）を jp.soramemo.ios に、DEVELOPMENT_TEAM に 757VRR7VZP を入れた。README の手順を旅そらのチーム前提に直し、App Store Connect で「新規 App」を作る手順を足した（Personal Team の手順は外した）。報告 report-store-ready.md の4回目。t224 を足した（8/8）。build → build_www → cap sync が通り、t222 も全部成功。web/・src/ は変えていない（変えた関数なし）。main（a77fdae1）は取り込み済み。残りは PM が見て入れることと、本人の Mac での署名と Archive
 - 【12/5 手動の回（「12/5 10時50分の #327 の続きをやって」）】同じ仕事は前の回で PR #327 に出し済み（e1d646d3：①②は 14f985a8、③機材名の切れ・④年齢区分 4+・iPhone だけ）なので、重ねて作らなかった。#327 は open・下書き・ぶつかりなし・コメントなし。main（a77fdae1）は取り込み済み。残りは PM が見て入れることと、PRIVACY_VER の答え
 - **【12/5 定時の回・PM 12/5 10時50分の積み（#327 の続き）】PR #327 に足した（e1d646d3）**：①②は前の回で済み。③紺の時刻表の機材の列で長い機材名（「781/32G」）が切れるのを直した：列 34→40px（行き先から）・「/」のあとで折り返す（ttEq を足した・boardTT で使う・CSS .c-eq／.c-eq .eqp）・短い機材名は1行のまま・行の高さはそのまま。t223 を足した（390・440 の出発と到着 18/18）。t212・t220・t221・t222・t130・t133・t139・t148・t162・t209・t59・t24・t118・t124 成功。写真 docs/pm/shots-store-ready/eq-*.png。④年齢区分 4+・iPhone だけ を report-store-ready.md の一覧に。main（a77fdae1）を取り込み済み・ぶつかりなし。デザイン担当は S2 を撮り直してよい（PM から design.md へ）。決めてほしいことは前の回の PRIVACY_VER（上げないのがおすすめ）だけ
 - 【12/4 本人「すべてok プライバシーポリシーは治して」】PR #327 に足した（14f985a8）：報告の1〜4は本人 OK。privacy.html を直した（確認コード・iPhone のアプリの部品・通知は準備中・画像の保存・改定日 12/4）。振り返りの共有画像の出典に「（時刻表 ○月○日時点）」（ydayOdptAt 新・ydayCard）。t222 全部成功。答え待ち：同意の版 PRIVACY_VER は上げていない（上げると全員に再同意。上げないのをおすすめ）。main を取り込み済み（#329 まで）
@@ -818,6 +819,8 @@
 - 確認コードは6けた。メールは Gmail、Supabase の送信上限は1時間100通
 
 ## 次にやること
+- 【12/5 store-ready・4回目】PR #327：PM が見て入れるのを待つ（Bundle ID まで済み）。入る前に t224・t223・t222・t220・t212・t129・t130・t136・t146・t221 を流す。PRIVACY_VER の答えが来たら直す。残り：アプリの通知（APNs）は準備中（入れるときは Bundle ID jp.soramemo.ios・チーム 757VRR7VZP で鍵を作る）・本人の Mac での Archive
+- 【テストの番号】次は t225（t224 Bundle ID）
 - 【12/5 store-ready】PR #327：PM が見て入れるのを待つ（3回目まで済み）。入る前に t223・t222・t220・t212・t129・t130・t136・t146・t221 を流す。プライバシーポリシーは本人 OK 済み。PRIVACY_VER の答えが来たら直す。残り：アプリの通知（APNs）は準備中・本人の Mac での Archive の確かめ
 - 【テストの番号】次は t224（t223 機材の列）
 - 【手元の道具】build.mjs は tools/ で npm ci してから（根の package-lock.json は消さない）。テストで前の回の写真（shots-hnd-fix など）が撮り直されたら戻す
@@ -1738,4 +1741,4 @@ review-c4：見せてよい。本人の答え（ON／OFF か −／＋ か）を
 
 - **【→ 済み PR #327 の e1d646d3（報告 report-store-ready.md の3回目）】【12/5 10時50分 PM から・本人 OK】#327（checkin/store-ready）の続き**：①プライバシーポリシーの直し（確認コード・iPhone 版は部品をアプリの中に）②きのうの振り返りの共有画像の出典に「時刻表 ○月○日時点」③紺の時刻表の機材の列で「781/3…」のように長い機材名が切れる（390／440 幅）のを直す（デザイン担当の指摘）④年齢区分 4+・iPhone だけ を report-store-ready.md に。同じ PR に足して PM へ。終わったらデザイン担当が紹介画像を撮り直す
 
-- **【12/5 11時10分 PM から・急ぎ】Bundle ID を jp.soramemo.ios に**（#327 に足す）：ios-app/capacitor.config.json の appId・Xcode の PRODUCT_BUNDLE_IDENTIFIER（Debug と Release）・README の手順・report-store-ready.md。チーム ID は 757VRR7VZP（DEVELOPMENT_TEAM に入れてよい。秘密ではない）。jp.soramemo.app は別のチームで登録済みで使えない
+- **【→ 済み PR #327 の 68bbb33f（報告 report-store-ready.md の4回目）】【12/5 11時10分 PM から・急ぎ】Bundle ID を jp.soramemo.ios に**（#327 に足す）：ios-app/capacitor.config.json の appId・Xcode の PRODUCT_BUNDLE_IDENTIFIER（Debug と Release）・README の手順・report-store-ready.md。チーム ID は 757VRR7VZP（DEVELOPMENT_TEAM に入れてよい。秘密ではない）。jp.soramemo.app は別のチームで登録済みで使えない
