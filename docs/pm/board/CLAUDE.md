@@ -171,3 +171,4 @@
 - 12/5 2:20 本人「おｋ」：OpenSky をやめる（#325、案A。照合は全機の記録と航空会社の運航データだけ）。入れて1週間問題なければ OpenSky の鍵（GitHub の OPENSKY_CLIENT_ID・OPENSKY_CLIENT_SECRET・変数 VERIFY_SOURCE、Supabase の OPENSKY_*）を本人が消す（12/12 に PM が知らせる）。adsb.lol の鍵（adhoc）は旅そら名義で申し込み直し、届いたら本人が Supabase の ADSBLOL_API_KEY に入れる
 - 12/5 10:24 本人「OK」：adsb.lol の鍵（adhoc・1日1,000回まで）は便名の問い合わせだけに使い、空港のまわりの取得は鍵なしのまま。上限が足りるのは受信機の鍵か応援プラン。鍵は本人が Supabase の ADSBLOL_LOOKUP_KEY に入れる（チャットに貼らない・「回転」を押さない）
 - 12/5 10:50 本人「おｋ」（ストアの準備・おすすめどおり）：iPhone だけで出す（iPad は出さない）。プライバシーポリシーを直す（ログイン用のリンク→確認コード、iPhone 版は部品をアプリの中に入れていること）。サポートのページは問い合わせ先 ryoairtrip@gmail.com を出す今の中身で。きのうの振り返りの共有画像の出典に「時刻表 ○月○日時点」を足す。年齢区分 4+。紹介画像は6枚とも（修行は6枚目）・デモの帯を隠して「画面の記録は見本です」・見出しはこのまま・紺の地2枚をまぜる
+- 12/5 10:57 本人「できた」：Apple Developer Program に旅そらの Apple ID で登録した（個人）。次は Mac の Xcode でサインイン → App Store Connect でアプリを作る → TestFlight に上げる（手順はチェックイン担当の report-store-ready.md）
