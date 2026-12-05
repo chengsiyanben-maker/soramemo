@@ -39,7 +39,7 @@ def page(name, raw, h, sub, tone, i):
 <div class="n">{NOTE}</div></div></body></html>"""
 for i,(name,raw,h,sub,tone) in enumerate(SHOTS,1):
     open(os.path.join(D,f"{name}.html"),"w").write(page(name,raw,h,sub,tone,i))
-cards = "".join(f'<a href="{n}.html"><img src="png/{n}.png" alt=""><b>{i}. {html.escape("".join(h))}</b><small>{"予備（6枚目）" if i==6 else "6.9 インチ 1320×2868"}</small></a>' for i,(n,r,h,s,t) in enumerate(SHOTS,1))
+cards = "".join(f'<a href="{n}.html"><img src="png/{n}.png" alt=""><b>{i}. {html.escape("".join(h))}</b><small>{"6.9 インチ 1320×2868"}</small></a>' for i,(n,r,h,s,t) in enumerate(SHOTS,1))
 open(os.path.join(D,"index.html"),"w").write(f"""<!doctype html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>ストアの紹介画像 一覧｜そらメモ</title><style>
 body{{margin:0;background:#EEF1F5;color:#374151;font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif}}
@@ -50,6 +50,6 @@ a{{display:block;background:#fff;border-radius:20px;padding:10px;text-decoration
 a img{{width:100%;border-radius:12px;display:block}}a b{{display:block;font-size:14px;color:#1F2937;margin:8px 4px 0;line-height:1.4}}
 a small{{display:block;font-size:12px;color:#6B7280;margin:2px 4px 4px}}
 </style></head><body><main><h1>ストアの紹介画像（iPhone 6.9 インチ）</h1>
-<p class="lead">12/4 の main を「デモで試す」で開いて撮った画面を、1320×2868 の枠に入れた案。5枚＋予備1枚。撮るときだけ「デモモード中」の帯を隠し、下に「画面の記録は見本です」と書いた。</p>
+<p class="lead">2版（12/5）：本人の答え（12/5 10時50分）どおり6枚とも使い、修行は6枚目。12/5 の main（時刻表の機材の列の直し入り）を「デモで試す」で開いて撮り直した画面を 1320×2868 の枠に入れた。撮るときだけ「デモモード中」の帯を隠し、下に「画面の記録は見本です」。見出しは1版のまま、紺の地は2枚目と5枚目。</p>
 <div class="g">{cards}</div></main></body></html>""")
 print("作った", len(SHOTS))

@@ -4,7 +4,7 @@
 // アプリのコードは変えない。撮るときだけ「デモモード中」の帯と「デモ中」の札を隠す（紹介画像の下に「画面は見本の記録」と書く）。
 const {chromium}=require('playwright');
 const OUT=process.argv[2]||'raw';
-const TIME=process.env.SHOT_TIME||'2026-12-04T10:40:00+09:00';
+const TIME=process.env.SHOT_TIME||'2026-12-05T10:40:00+09:00';
 (async()=>{
   const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const ctx=await b.newContext({viewport:{width:440,height:956},deviceScaleFactor:3,
