@@ -94,3 +94,13 @@ src/index.html で変えた関数：odptAtLine（足した）・odptCredit・ops
 - 確かめた結果：t224 を足した（appId・Bundle ID 2つ・チーム ID 2つ・古い ID が残らない・README。8/8 成功）。build → build_www → `npx cap sync ios` が通り、同期された設定も jp.soramemo.ios。t222 も全部成功。Xcode での署名と Archive はこの環境（Linux）ではできないので、本人の Mac で確かめる
 - 本人の Mac で：`git pull` のあと `cd ios-app && npm run sync && npm run open`。前に jp.soramemo.app で iPhone に入れたアプリは別のアプリとして残るので、要らなければ iPhone から消してよい（ログインしていれば記録はサーバーにある。デモの記録とログインしていない間のメモはその古いアプリの中だけなので消える）
 - **決めてほしいこと**：新しくはなし（前の回の PRIVACY_VER は上げないまま）
+
+## 5回目（12/5 11時25分 PM から・取り消し：Bundle ID は jp.soramemo.app のまま）
+- 作ったもの：4回目の jp.soramemo.ios を **jp.soramemo.app に戻した**（旅そらのチームに「XC jp soramemo app」として登録済みだった）。上の4回目の「jp.soramemo.ios に」は取り消し
+  - ios-app/capacitor.config.json の appId・Xcode の PRODUCT_BUNDLE_IDENTIFIER（Debug と Release）を jp.soramemo.app に
+  - DEVELOPMENT_TEAM 757VRR7VZP はそのまま
+  - ios-app/README.md：Bundle Identifier は jp.soramemo.app を確かめるだけ。App Store Connect の「新規 App」を作る手順は外し、「アプリ『そらメモ』（Apple ID 6843208033・jp.soramemo.app・旅行／ナビゲーション）は作成済み。新しく作らない」に
+  - web/・src/ は変えていない（変えた関数なし）
+- 確かめた結果：t224 を jp.soramemo.app に合わせた（jp.soramemo.ios が設定にも README にも残らないことも確かめる。9/9 成功）。build → build_www → `npx cap sync ios` が通り、同期された設定も jp.soramemo.app。t222 も全部成功。main（a77fdae1）は取り込み済み・ぶつかりなし
+- 本人の Mac で：`git pull` のあと `cd ios-app && npm run sync && npm run open`。前に入れた jp.soramemo.app のアプリにそのまま上書きされる（4回目に書いた「古いアプリが別に残る」は起きない）
+- **決めてほしいこと**：新しくはなし（前の回の PRIVACY_VER は上げないまま）

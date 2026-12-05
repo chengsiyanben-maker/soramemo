@@ -32,7 +32,7 @@ Xcode が開いたら：上の真ん中で「iPhone 17」などのシミュレ�
 
 自分の iPhone で動かすとき：
 1. iPhone を USB でつなぎ、Xcode の上の真ん中でその iPhone を選ぶ
-2. 左の「App」→「Signing & Capabilities」→ Team が旅そらのチーム（757VRR7VZP）になっているか確かめる（はじめから入れてある。出ていなければ Xcode の 設定 → Accounts で旅そらの Apple ID にサインイン）。Bundle Identifier は `jp.soramemo.ios`（`jp.soramemo.app` は別のチームで登録済みなので使わない）
+2. 左の「App」→「Signing & Capabilities」→ Team が旅そらのチーム（757VRR7VZP）になっているか確かめる（はじめから入れてある。出ていなければ Xcode の 設定 → Accounts で旅そらの Apple ID にサインイン）。Bundle Identifier は `jp.soramemo.app`（旅そらのチームに「XC jp soramemo app」として登録済み）
 3. iPhone の 設定 → プライバシーとセキュリティ → デベロッパモード を ON（再起動する）
 4. ▶ を押す。はじめは iPhone の 設定 → 一般 → VPNとデバイス管理 で自分の Apple ID を「信頼」
 5. 有料の Apple Developer のチームなので、7日で開けなくなることはない（前の無料の Personal Team の形のときだけ7日）
@@ -44,8 +44,8 @@ cd ~/dev/soramemo && git pull && cd ios-app && npm run sync
 
 ## ストアに出す（TestFlight・審査）
 1. `cd ~/dev/soramemo && git switch main && git pull && cd ios-app && npm ci && npm run sync`
-2. `npm run open` → Xcode の左の「App」→「Signing & Capabilities」→ Team が旅そら（757VRR7VZP）・Bundle Identifier が `jp.soramemo.ios` か確かめる（どちらもはじめから入れてある）
-   - はじめの1回だけ：App Store Connect の「マイ App」→ ＋「新規 App」→ プラットフォーム iOS・名前「そらメモ」・言語 日本語・バンドル ID `jp.soramemo.ios`・SKU（例 soramemo-ios）でアプリを作る
+2. `npm run open` → Xcode の左の「App」→「Signing & Capabilities」→ Team が旅そら（757VRR7VZP）・Bundle Identifier が `jp.soramemo.app` か確かめる（どちらもはじめから入れてある）
+   - App Store Connect のアプリ「そらメモ」（Apple ID 6843208033・バンドル ID `jp.soramemo.app`・カテゴリ 旅行／ナビゲーション）は作成済み。新しく作らない
 3. 「General」の Version（例 1.0.0）と Build（出すたびに1ずつ上げる）を確かめる
 4. 上の真ん中の行き先を「Any iOS Device (arm64)」→ メニューの Product → Archive
 5. できた一覧（Organizer）で「Distribute App」→「App Store Connect」→「Upload」
