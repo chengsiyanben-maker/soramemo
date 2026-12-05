@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- 【12/5 手動の回（「12/5 11時10分の急ぎ（Bundle ID）を #327 に足して」）】すぐ前の定時の回で PR #327 に足し済み（68bbb33f・ea9375ee）なので、重ねて作らなかった。#327 は open・下書き・ぶつかりなし（clean）。main（a77fdae1）は変わらず。残りは PM が見て入れることと、本人の Mac での署名と Archive
 - **【12/5 定時の回・PM 12/5 11時10分の急ぎ（Bundle ID）】PR #327 に足した（68bbb33f・ea9375ee）**：appId と Xcode の PRODUCT_BUNDLE_IDENTIFIER（Debug・Release）を jp.soramemo.ios に、DEVELOPMENT_TEAM に 757VRR7VZP を入れた。README の手順を旅そらのチーム前提に直し、App Store Connect で「新規 App」を作る手順を足した（Personal Team の手順は外した）。報告 report-store-ready.md の4回目。t224 を足した（8/8）。build → build_www → cap sync が通り、t222 も全部成功。web/・src/ は変えていない（変えた関数なし）。main（a77fdae1）は取り込み済み。残りは PM が見て入れることと、本人の Mac での署名と Archive
 - 【12/5 手動の回（「12/5 10時50分の #327 の続きをやって」）】同じ仕事は前の回で PR #327 に出し済み（e1d646d3：①②は 14f985a8、③機材名の切れ・④年齢区分 4+・iPhone だけ）なので、重ねて作らなかった。#327 は open・下書き・ぶつかりなし・コメントなし。main（a77fdae1）は取り込み済み。残りは PM が見て入れることと、PRIVACY_VER の答え
 - **【12/5 定時の回・PM 12/5 10時50分の積み（#327 の続き）】PR #327 に足した（e1d646d3）**：①②は前の回で済み。③紺の時刻表の機材の列で長い機材名（「781/32G」）が切れるのを直した：列 34→40px（行き先から）・「/」のあとで折り返す（ttEq を足した・boardTT で使う・CSS .c-eq／.c-eq .eqp）・短い機材名は1行のまま・行の高さはそのまま。t223 を足した（390・440 の出発と到着 18/18）。t212・t220・t221・t222・t130・t133・t139・t148・t162・t209・t59・t24・t118・t124 成功。写真 docs/pm/shots-store-ready/eq-*.png。④年齢区分 4+・iPhone だけ を report-store-ready.md の一覧に。main（a77fdae1）を取り込み済み・ぶつかりなし。デザイン担当は S2 を撮り直してよい（PM から design.md へ）。決めてほしいことは前の回の PRIVACY_VER（上げないのがおすすめ）だけ
