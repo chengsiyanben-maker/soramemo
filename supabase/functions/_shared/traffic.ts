@@ -1,4 +1,5 @@
-// 空港の周りを今飛んでいる機体（OpenSky の /states/all）を、地図に描ける形にする。取得とは分けて、テストしやすくしている。
+// 空港の周りを今飛んでいる機体を、地図に描ける形にする。取得とは分けて、テストしやすくしている。
+//   機体の位置は adsb.lol（planesFromAdsb が下の並びに直してから planesFrom に渡す。並びは昔の OpenSky の /states/all と同じ。OpenSky には問い合わせない）
 //   states の1件：[icao24, callsign, 国, 位置の時刻, 最後の受信, 経度, 緯度, 気圧高度m, 地上か, 速度m/s, 進行方向, 昇降率m/s, …]
 
 export type Plane = {
