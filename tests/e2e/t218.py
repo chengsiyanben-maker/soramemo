@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 # 羽田の3D の飛行機を、本人がくれた機体の3D（glb 23機種）に置き換える（PM 12/1・checkin/a3-planes-glb）
 #   0 glb を読む部品の単体テスト（tests/kin/a3glb.test.mjs・ブラウザなし）
 #   1 出た機種の glb だけを読む（同じ機種は1回）・表にない機種は近い機種・A340 は手作りの形のまま
-#   2 尾翼と胴の線は会社ごとの色（JAL 赤・ANA 青・ピーチ・ソラシド）・特別塗装機は昼だけ金・夜は会社の色を使わない
+#   2 尾翼と胴の線は会社ごとの色（JAL 赤・ANA 青・ピーチ・ソラシド）・特別塗装機は昼だけ金・夜は会社の色をうっすら（12/5 t225 で変えた）
 #   3 同じ機種は形を使い回す（形の数は機種の数だけ）・巡航は脚をしまう・地上は脚を出す
 #   4 ページの防御設定（CSP）を外さずに開いても、圧縮を解く部品（WebAssembly）が動く
 #   5 14機を出したときの重さ（こまの間隔・描く回数・三角形の数）を、手作りの形と比べる（swiftshader なので参考）
@@ -156,7 +156,8 @@ async def main():
             c, pg, errs = await open3d(b, port, sky, 375, 667)
             if sky == 'night':
                 inf = await pg.evaluate(INFO)
-                check('2 夜は会社の色を使わない（尾翼も白っぽい色）', inf['t1']['acc'] == 0xF0F2F5 and inf['a2']['acc'] == 0xF0F2F5, hex(inf['t1']['acc'] or 0))
+                want = await pg.evaluate("[a3FinNight(0xC8102E), a3FinNight(0x13317D)]")
+                check('2 夜は尾翼の会社の色をうっすら（12/5 本人：真っ白にしない。JAL は赤み・ANA は青み）', inf['t1']['acc'] == want[0] and inf['a2']['acc'] == want[1] and want[0] != 0xF0F2F5, (hex(inf['t1']['acc'] or 0), hex(inf['a2']['acc'] or 0)))
             await pg.evaluate("a3Select('a2', true)"); await pg.evaluate("A3.fside = 1; A3.fk = .5; A3.fup = .6; A3.yaw = -0.5; A3.dirty = true"); await pg.wait_for_timeout(2500)
             await pg.screenshot(path=os.path.join(SHOTS, f'{sky}-approach-375.png'))
             await pg.evaluate("document.querySelector('[data-a3-uncard]') && document.querySelector('[data-a3-uncard]').click()")
