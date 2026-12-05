@@ -1,6 +1,7 @@
 # チェックイン担当の帳面
 
 ## いま持っている仕事
+- 【12/5 11時46分】**#327（store-ready）が main に入った**。見張りは外れた。残り：同意の版 PRIVACY_VER を上げるかの答え（上げないのをおすすめ）・本人の Mac で Archive が通るかの確かめ・アプリの通知（APNs）はまだ
 - 【12/5 手動の回（「11時25分の取り消しを見て」）】すぐ前の定時の回で PR #327 に戻し済み（ed17b81a・appId と Xcode の2つとも jp.soramemo.app）なので、重ねて作らなかった。#327 は open・下書き。main（a77fdae1）は変わらず。残りは PM が見て入れることと、本人の Mac での署名と Archive
 - **【12/5 定時の回・PM 12/5 11時25分の取り消し】PR #327 に足した（ed17b81a）**：Bundle ID を jp.soramemo.app に戻した（appId・Xcode の PRODUCT_BUNDLE_IDENTIFIER の Debug と Release）。DEVELOPMENT_TEAM 757VRR7VZP はそのまま。README は「App Store Connect のアプリ（Apple ID 6843208033）は作成済み・新しく作らない」に。t224 を合わせた（9/9）。build → build_www → cap sync が通り、t222 も全部成功。報告 report-store-ready.md の5回目。web/・src/ は変えていない（変えた関数なし）。main（a77fdae1）は取り込み済み・ぶつかりなし。残りは PM が見て入れることと、本人の Mac での署名と Archive
 - 【12/5 手動の回（「12/5 11時10分の急ぎ（Bundle ID）を #327 に足して」）】すぐ前の定時の回で PR #327 に足し済み（68bbb33f・ea9375ee）なので、重ねて作らなかった。#327 は open・下書き・ぶつかりなし（clean）。main（a77fdae1）は変わらず。残りは PM が見て入れることと、本人の Mac での署名と Archive
