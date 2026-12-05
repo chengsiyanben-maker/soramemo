@@ -76,6 +76,8 @@ Deno.test("鍵は便名の問い合わせ（/v2/callsign）にだけ：空港の
   assertEquals(/v2\/lat\//.test(traffic) && /adsbLolHeaders\("airport-traffic"\)/.test(traffic), true);
   assertEquals(/adsbLolLookupHeaders\("flight-live", take\)/.test(live) && /v2\/callsign/.test(live), true);
   assertEquals(/adsbLolHeaders\(/.test(live), false);
+  const dep = read("../functions/livery-depart/index.ts");
+  assertEquals(/adsbLolLookupHeaders\("livery-depart", take\)/.test(dep) && /v2\/callsign/.test(dep) && !/adsbLolHeaders\(/.test(dep), true);
   assertEquals(/ADSBLOL_API_KEY/.test(read("../functions/_shared/adsblol.ts").replace(/^\s*\/\/.*$/gm, "").replace(/console\.warn\([^)]*\)/g, "")), true);   // 読むのは警告のためだけ
 });
 

@@ -16,6 +16,7 @@ import { type ArrWatch, arrStep } from "../_shared/rwy_learn.ts";
 import { LIVERIES, type Livery, liveryMap } from "../_shared/liveries.ts";
 import { type Dest, inboundEtaMin, inboundMessage, mergeLiveries, pickDest, type Seen, wantsInbound, wantsLiveryPush } from "../_shared/livery_extra.ts";
 import { parseRoutes } from "../_shared/foreign_now.ts";
+import { DEPART_MARK_HOURS, departedRecently } from "../_shared/livery_depart.ts";
 import { notifyRegFly as notifyRegFlyWith, wantsRegFly } from "../_shared/livery_push.ts";
 import { normCallsign } from "../_shared/flight_watch.ts";
 import { applyRoutes, knownOf, lookupRoutes, type RouteSource } from "../_shared/flight_dest.ts";
@@ -397,9 +398,11 @@ async function notifyInbound(list: Seen[]) {
   const pub = Deno.env.get("VAPID_PUBLIC_KEY"), priv = Deno.env.get("VAPID_PRIVATE_KEY");
   if (!pub || !priv) return 0;
   const now = Date.now(), cs = (v: Seen) => normCallsign(v.callsign!);
+  // 出発したときの知らせ（livery-depart、12/4）で送った便（D:呼び出し符号）は20時間、ここでは送らない。I: は今までどおり12時間
   const { data: marks } = await admin.from("livery_notified").select("reg, iata, notified_at").in("reg", want.map((v) => v.reg))
-    .gt("notified_at", new Date(now - 12 * 3600_000).toISOString());
-  const done = (v: Seen) => (marks ?? []).some((m) => m.reg === v.reg && (m.iata === `I:${cs(v)}` || (m.iata === `Q:${cs(v)}` && Date.parse(m.notified_at) > now - 15 * 60_000)));
+    .gt("notified_at", new Date(now - DEPART_MARK_HOURS * 3600_000).toISOString());
+  const done = (v: Seen) => departedRecently(marks ?? [], cs(v), now) || (marks ?? []).some((m) => m.reg === v.reg && Date.parse(m.notified_at) > now - 12 * 3600_000 &&
+    (m.iata === `I:${cs(v)}` || (m.iata === `Q:${cs(v)}` && Date.parse(m.notified_at) > now - 15 * 60_000)));
   const todo = want.filter((v) => !done(v));
   if (!todo.length) return 0;
   const airports = await japanAirports();
