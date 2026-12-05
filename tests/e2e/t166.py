@@ -50,7 +50,7 @@ G = [["JAL98", 35.54807, 139.77256, 240, 10, "B789", "JA877J"], ["ANA860", 35.55
      ["ANA39", 35.53615, 139.80217, 152, 16, "B788", "JA821A"], ["JAL499", 35.52788, 139.80332, 222, 22, "B738", "JA335J"], ["ANA617", 35.52666, 139.80346, 222, 20, "B738", "JA84AN"],
      ["UAL882", 35.53947, 139.80433, 60, 7, "B78X", "N14016"], ["JAL485", 35.53034, 139.8106, 42, 118, "B738", "JA319J"]]
 GROUND = [{'id': 'g%d' % i, 'callsign': g[0], 'lat': g[1], 'lon': g[2], 'hdg': g[3], 'kt': g[4], 'type': g[5], 'reg': g[6], 'moving': (g[4] or 0) >= 5} for i, g in enumerate(G)]
-N_MOVE = sum(1 for g in GROUND if g['moving'])
+N_MOVE = sum(1 for g in GROUND if g['moving'] and (g['kt'] or 0) < 40)   # 12/5 a3-real：滑走路を走る機体（40ノットより速い）には矢印を出さない
 NOWD = {'at': iso(-20), 'weather': {'time': iso(-600), 'wdir': 170, 'wspd': 14, 'wgst': None, 'vis_m': 10000, 'vis_plus': True, 'sky': '晴れ', 'ceil_ft': None}, 'taf': None, 'flights': {'arr': [], 'dep': []}}
 NEW = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.persona','all'); localStorage.setItem('soramemo.zk.notice','new'); localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.zk.swipe','1');"
 async def open3d(b, sky, port, ground=True):
