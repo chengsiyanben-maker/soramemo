@@ -93,6 +93,39 @@ export const LIVERIES: Livery[] = [
   { reg: "B-7882", name: "中国国家博物館塗装（777-300ER）", airline: "中国東方航空", src: "https://www.planespotters.net/photo/news/archive/2025/09" },
   { reg: "B-6520", name: "アジアビーチゲームズ塗装（A330）", airline: "海南航空", src: "https://www.planespotters.net/photo/news/archive/2026/01" },
   { reg: "B-16740", name: "ハローキティ Lolly Jet（777）", airline: "エバー航空", src: "https://www.planespotters.net/photo/news/archive/2024/12" },
+  // 2026-12-04：日本に就航する会社の調べ（本人の指示）で足した。出典は公式・航空の報道
+  { reg: "JA871A", name: "ANA Future Promise（787-9・水と緑）", airline: "ANA", src: "https://www.aviationwire.jp/archives/261191" },
+  { reg: "JA874A", name: "ANA Green Jet（787-8）", airline: "ANA", src: "https://travel.watch.impress.co.jp/docs/news/1455560.html" },
+  { reg: "JA868J", name: "CONTRAIL 大気観測機", airline: "JAL", src: "https://press.jal.co.jp/ja/release/202512/009167.html" },
+  { reg: "JA17FJ", name: "FDA ブラックレッド（17号機）", airline: "FDA", src: "https://worldairlinenews.com/2026/11/28/fuji-dream-unveils-its-17th-embraer-e175-registration-ja17fj-in-a-striking-black-and-red-special-livery-known-as-black-red/" },
+  { reg: "B-16217", name: "ハローキティ 粉萌機（A321）", airline: "エバー航空", src: "https://www.evaair.com/zh-tw/fly-prepare/our-fleets/eva-special-livery-jets/" },
+  { reg: "B-16332", name: "ハローキティ 夢想機（A330）", airline: "エバー航空", src: "https://www.evaair.com/zh-tw/fly-prepare/our-fleets/eva-special-livery-jets/" },
+  { reg: "B-16333", name: "ハローキティ 派對機（A330）", airline: "エバー航空", src: "https://www.evaair.com/zh-tw/fly-prepare/our-fleets/eva-special-livery-jets/" },
+  { reg: "LX-VCM", name: "Cutaway（747-8F 貨物機）", airline: "カーゴルックス", src: "https://worldairlinenews.com/tag/747-800/" },
+  // 2026-12-04 本人「すべて入れて」：登録記号か現役が確かめきれなかった候補と、日本に来ない機体も入れた（出典は一覧サイト・撮る人の記録を含む）
+  { reg: "JA461A", name: "ANA Future Promise Prop（Q400）", airline: "ANA", src: "https://viaflight-jp.com/special-livery-japan/" },
+  { reg: "JA882A", name: "787 受け取り50機目の記念ロゴ", airline: "ANA", src: "https://viaflight-jp.com/special-livery-japan/" },
+  { reg: "JA245J", name: "JAL×USJ ジェット2", airline: "J-AIR", src: "https://oyaji-photo.club/2026%E5%B9%B44%E6%9C%8816%E6%97%A5jal%E7%89%B9%E5%88%A5%E5%A1%97%E8%A3%85%E6%A9%9F%E9%81%8B%E8%88%AA%E6%83%85%E5%A0%B1/" },
+  { reg: "JA08XJ", name: "DREAM SHO JET", airline: "JAL", src: "https://oyaji-photo.club/2026%E5%B9%B44%E6%9C%8816%E6%97%A5jal%E7%89%B9%E5%88%A5%E5%A1%97%E8%A3%85%E6%A9%9F%E9%81%8B%E8%88%AA%E6%83%85%E5%A0%B1/" },
+  { reg: "JA01JC", name: "ハイビスカス", airline: "JAC", src: "https://viaflight-jp.com/special-livery-japan/" },
+  { reg: "JA02JC", name: "ハイビスカス", airline: "JAC", src: "https://viaflight-jp.com/special-livery-japan/" },
+  { reg: "JA05JC", name: "コウノトリ TAJIMA 号", airline: "JAC", src: "https://flyteam.jp/airline/japan-air-commuter" },
+  { reg: "JA06JC", name: "ATR 1500機目記念", airline: "JAC", src: "https://viaflight-jp.com/special-livery-japan/" },
+  { reg: "JA81YA", name: "クロネコ貨物機（1号機）", airline: "ヤマト運輸", src: "https://www.aviationwire.jp/archives/288543" },
+  { reg: "JA82YA", name: "クロネコ貨物機（2号機）", airline: "ヤマト運輸", src: "https://www.aviationwire.jp/archives/288543" },
+  { reg: "JA83YA", name: "クロネコ貨物機（3号機）", airline: "ヤマト運輸", src: "https://www.aviationwire.jp/archives/288543" },
+  { reg: "JA08VA", name: "Fly Peach to AMAMI", airline: "ピーチ", src: "https://viaflight-jp.com/special-livery-japan/" },
+  { reg: "JA03RK", name: "憩うよ、沖縄", airline: "JTA", src: "https://viaflight-jp.com/special-livery-japan/" },
+  { reg: "JA18JJ", name: "ブランド移行のトランジション塗装", airline: "ジェットスター・ジャパン", src: "https://sky-budget.com/2026/09/24/jetstar-japan-unveils-transition-livery-aircraft-bridging-to-new-brand/" },
+  { reg: "B-16331", name: "ハローキティ 郊遊機（A330）", airline: "エバー航空", src: "https://www.evaair.com/zh-hk/fly-prepare/our-fleets/eva-special-livery-jets/" },
+  { reg: "B-18007", name: "ドリームライナー 藍鯨（777）", airline: "チャイナエアライン", src: "https://nonstopflying.tw/230104ci105/" },
+  { reg: "B-18055", name: "ズートピア2（777）", airline: "チャイナエアライン", src: "https://slickdeals.net/f/18713593-china-airlines-new-disney-zootopia-2-themed-livery-planes-up-to-30-off-airfares-from-lax-ont-phx-to-taiwan-japan-or-thailand" },
+  { reg: "B-18130", name: "Airbus A321neo のロゴ", airline: "チャイナエアライン", src: "https://zh.wikipedia.org/wiki/%E4%B8%AD%E8%8F%AF%E8%88%AA%E7%A9%BA" },
+  { reg: "N381HA", name: "モアナ（A330）", airline: "ハワイアン航空", src: "https://hnlrarebirds.blogspot.com/2026/" },
+  { reg: "N227HA", name: "モアナ（A321neo）", airline: "ハワイアン航空", src: "https://en.traicy.com/posts/2026061336664/" },
+  { reg: "N78285", name: "Stars and Stripes（737-800）", airline: "ユナイテッド航空", src: "https://simpleflying.com/united-airlines-stunning-boeing-737-787-america-250-liveries/" },
+  { reg: "N531DN", name: "Team USA（A350）", airline: "デルタ航空", src: "https://www.airportspotting.com/delta-adding-new-team-usa-special-livery-to-a350-for-2026-winter-games/" },
+  { reg: "LX-VCC", name: "50周年記念（747-8F 貨物機）", airline: "カーゴルックス", src: "https://www.jetphotos.com/registration/LX-VCC" },
   { reg: "B-16722", name: "ハローキティ Besties Jet（777）", airline: "エバー航空", src: "https://www.planespotters.net/photo/news/archive/2024/08" },
   { reg: "B-LHR", name: "大公報塗装（A330）", airline: "香港航空", src: "https://www.planespotters.net/photo/news/archive/2024/12" },
   { reg: "B-LPP", name: "オーシャンパーク・パンダ塗装（A320）", airline: "香港航空", src: "https://www.planespotters.net/photo/news/archive/2026/03" },
@@ -138,9 +171,15 @@ const ALLIANCE: [string, string, string, string, string?][] = [   // 登録記�
   //   G-YMMT は Flightradar24 の画面で見ただけなので入れない（docs/pm/report-g-ymmt.md）
   ["G-YMMU", "ブリティッシュ・エアウェイズ", "777-200ER", "https://www.airhistory.net/registration/G-YMMU"],
   ["G-YMME", "ブリティッシュ・エアウェイズ", "777-200ER", "https://www.airhistory.net/photo/674618/G-YMME"],
+  // 2026-12-04：日本に就航する会社の調べで足した（アライアンス塗装は撮る人の記録も出典に認める）
+  ["JA880A", "ANA", "787-9", "https://flyteam.jp/registration/JA880A"], ["JA869J", "JAL", "787-9", "https://flyteam.jp/airline/jal"],
+  ["B-18311", "チャイナエアライン", "A330-300", "https://zh.flightaware.com/photos/view/4806158-3ce8cd6871cd308bc860a8b2d4f0f02ec344f930"],
+  ["JA872A", "ANA", "787-9", "https://viaflight-jp.com/special-livery-japan/"], ["JA875A", "ANA", "787-9", "https://viaflight-jp.com/special-livery-japan/"],
+  ["B-HLU", "キャセイパシフィック航空", "A330-300", "https://en.wikipedia.org/wiki/Cathay_Pacific_fleet"], ["B-KPL", "キャセイパシフィック航空", "777-300ER", "https://en.wikipedia.org/wiki/Cathay_Pacific_fleet"], ["B-KPD", "キャセイパシフィック航空", "777-300ER", "https://en.wikipedia.org/wiki/Cathay_Pacific_fleet"],
+  ["EI-EIB", "ITAエアウェイズ", "A320", "https://www.airliners.net/forum/viewtopic.php?t=1508963"],
 ];
 const ONEWORLD = new Set(["JAL", "北海道エアシステム", "ブリティッシュ・エアウェイズ", "アメリカン航空", "キャセイパシフィック航空", "カンタス航空", "カタール航空", "マレーシア航空", "スリランカ航空", "ハワイアン航空"]);
-const SKYTEAM = new Set(["ベトナム航空", "大韓航空", "中国東方航空", "デルタ航空", "エールフランス", "KLM"]);
+const SKYTEAM = new Set(["ベトナム航空", "チャイナエアライン", "大韓航空", "中国東方航空", "デルタ航空", "エールフランス", "KLM"]);
 for (const [reg, airline, type, src, until] of ALLIANCE) {
   if (LIVERIES.some((l) => l.reg === reg)) continue;
   const name = `${ONEWORLD.has(airline) ? "ワンワールド" : SKYTEAM.has(airline) ? "スカイチーム" : "スターアライアンス"}塗装（${type}）`;
