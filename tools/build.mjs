@@ -47,7 +47,7 @@ function airportFacts() {
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { minify } from "terser";
@@ -121,6 +121,22 @@ for (const f of files) {
   writeFileSync(new URL(`../web/${f}`, import.meta.url), out);
   const kb = (b) => (b / 1024).toFixed(0) + "KB";
   console.log(`${f}: ${kb(Buffer.byteLength(src))} → ${kb(Buffer.byteLength(out))}（圧縮配信 ${kb(gzipSync(src).length)} → ${kb(gzipSync(out).length)}）`);
+}
+
+// 羽田の3D の物理の部品（Rapier・12/5 checkin/a3-real）：npm の同じ版（tools/package.json）を web/vendor に写す。外の CDN からは読まない。
+//   アプリは羽田の3D を開いたときだけ読む（src/index.html の A3_RAPIER）。iPhone 版は web をそのまま写すので www/vendor にも入る
+{
+  const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).dependencies["@dimforge/rapier3d-compat"];
+  const dir = new URL("./node_modules/@dimforge/rapier3d-compat/", import.meta.url);
+  const ver = JSON.parse(readFileSync(new URL("package.json", dir), "utf8")).version;
+  if (ver !== pkg) throw new Error(`Rapier の版が package.json（${pkg}）と違う（${ver}）。tools で npm ci を流す`);
+  const app = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
+  if (!app.includes(`./vendor/rapier3d-compat-${ver}.mjs`)) throw new Error(`src/index.html の A3_RAPIER が ./vendor/rapier3d-compat-${ver}.mjs ではない`);
+  mkdirSync(new URL("../web/vendor/", import.meta.url), { recursive: true });
+  const js = readFileSync(new URL("dist/rapier.mjs", dir), "utf8").replace(/\n\/\/# sourceMappingURL=.*\s*$/, "\n");
+  writeFileSync(new URL(`../web/vendor/rapier3d-compat-${ver}.mjs`, import.meta.url), js);
+  writeFileSync(new URL("../web/vendor/rapier3d-compat-LICENSE.txt", import.meta.url), `@dimforge/rapier3d-compat@${ver}（Apache-2.0）\n\n` + readFileSync(new URL("LICENSE", dir), "utf8"));
+  console.log(`Rapier ${ver}: web/vendor に写した（${(Buffer.byteLength(js) / 1024).toFixed(0)}KB・圧縮配信 ${(gzipSync(js).length / 1024).toFixed(0)}KB）`);
 }
 
 // 「空港のいま」の空港ごとのページ（now-hnd.html など）：共有したときに空港名と空港ごとの画像（web/og/）が出るよう、題名と OGP だけ変えて写す

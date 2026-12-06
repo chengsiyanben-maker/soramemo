@@ -56,7 +56,8 @@ for (const [url, from, to] of VENDOR) {
 // leaflet の絵（印の形・重ねの切り替え）は leaflet.css から相対で読む
 fs.cpSync(path.join(NM, "leaflet/dist/images"), path.join(VOUT, "leaflet/images"), { recursive: true });
 // 中に入れた部品の使用許諾の文（どれも MIT・BSD・ISC・Apache-2.0。文を一緒に配る）
-const LIC = ["@supabase/supabase-js", "three", "leaflet", "maplibre-gl", "@maplibre/maplibre-gl-leaflet", "@zxing/library"].map((n) => {
+// 羽田の3D の物理の部品（Rapier・12/5 a3-real）は web/vendor に入っていて、上の web の写しでそのまま入る。使用許諾の文も web/vendor/rapier3d-compat-LICENSE.txt に一緒にある
+const LIC = ["@supabase/supabase-js", "three", "leaflet", "maplibre-gl", "@maplibre/maplibre-gl-leaflet", "@zxing/library", "@dimforge/rapier3d-compat"].map((n) => {
   const d = path.join(NM, n), f = fs.readdirSync(d).find((x) => /^licen[cs]e/i.test(x));
   const v = JSON.parse(fs.readFileSync(path.join(d, "package.json"), "utf8")).version;
   return `===== ${n}@${v} =====\n` + (f ? fs.readFileSync(path.join(d, f), "utf8") : `license: ${JSON.parse(fs.readFileSync(path.join(d, "package.json"), "utf8")).license}\n`);

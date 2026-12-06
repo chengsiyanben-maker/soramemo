@@ -185,12 +185,12 @@ async def main():
         r = await pg.evaluate("A3.r.shadowMap.enabled")
         check('「軽い」表示では影を描かない（今のまま）', r is False, r)
         allerr += errs; await c.close()
-        # 夜：窓が灯る・尾翼に会社の色を使わない
+        # 夜：窓が灯る・尾翼は会社の色をうっすら（12/5 a3-real で変更：前は会社の色を使わない）
         c, pg, errs = await open3d(b, 'night', PORT)
         await view(pg, 'tower', SE); await pg.evaluate("id => { a3Select(id, true); }", 'g3'); await pg.wait_for_timeout(1200)
         r = await pg.evaluate("""(() => { const o = A3.objs.get('g3'), hd = o.g.getObjectByName('hd'), g = a3HdGeo('787'); const fin = hd.children.find(c => c.geometry === g.fin), body = hd.children.find(c => c.geometry === g.body);
-            return { fin: fin.material.color.getHexString(), em: body.material.emissiveIntensity, emMap: !!body.material.emissiveMap, envDay: !!A3.envDay, post: !!A3.post, bk: A3.post && A3.post.outM.uniforms.bk.value }; })()""")
-        check('夜は窓が灯る・尾翼に会社の色を使わない', r['em'] == 1 and r['emMap'] and r['fin'] == 'f0f2f5', r)
+            return { fin: fin.material.color.getHexString(), want: a3FinCol(o.p).toString(16).padStart(6, '0'), finE: fin.material.emissive.getHex(), em: body.material.emissiveIntensity, emMap: !!body.material.emissiveMap, envDay: !!A3.envDay, post: !!A3.post, bk: A3.post && A3.post.outM.uniforms.bk.value }; })()""")
+        check('夜は窓が灯る・尾翼は会社の色（12/5 a3-real：真っ白にしない）', r['em'] == 1 and r['emMap'] and r['fin'] == r['want'] and r['fin'] != 'f0f2f5', r)
         check('夜は昼の映り込みの絵を使わない・灯りのにじみは強め', not r['envDay'] and r['post'] and r['bk'] > .5, r)
         allerr += errs; await c.close()
         # 比べ写真：同じ視点（全体・駐機場・寄り・夜）

@@ -90,7 +90,7 @@ async def main():
         check('1 旋回中（右へ1.2度/秒）は右に傾く：右の翼が下がる（rotation.z が負）・30度まで', t1 and t1['bk'] > 8 and t1['bk'] <= 30 and t1['rz'] < 0, t1)
         check('1 巡航（12,000ft）はフラップも脚もしまう・傾かない', a3 and a3['flapOn'] == 0 and not a3['gear'] and abs(a3['bk']) < .5, a3)
         a2 = await pg.evaluate(ST, 'a2')
-        check('2 着陸に向かう（1,000ft あたり）はフラップを出す（約35度）・脚を出す', a2 and a2['fl'] > .8 and a2['flapOn'] >= 1 and a2['flapAng'] > 25 and a2['gear'], a2)
+        check('2 着陸に向かう（約1,300ft）はフラップを出す（約35度）・脚はまだ（12/5 a3-real：脚は約300m＝1,000ft で出す）', a2 and a2['fl'] > .8 and a2['flapOn'] >= 1 and a2['flapAng'] > 25 and not a2['gear'], a2)
         check('2 フラップは前の形と細かい形の両方にある（左右）', a2['flaps'] >= 4, a2['flaps'])
         gp = await pg.evaluate(ST, 'gp'); q = await pg.evaluate("(() => { const q = a3Planes().find(x => x.id === 'gp'); return q && { est: q.est, op: q.k.op, alt: Math.round(q.alt_ft) }; })()")
         check('3 途切れた着陸機は消さずに最終進入で進む（推定・高さが下がる）', q and q['est'] == 'gap' and q['alt'] < 2800, q)
