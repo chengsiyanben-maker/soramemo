@@ -4,6 +4,8 @@
 #                      提出準備中の版の日本語の「6.9インチ」の欄に、この順で入れ直す（その欄の前の画像は外す）
 #   what=both        … 両方
 #   what=read        … 掲載の中身（説明・URL・年齢区分・審査のメモ・ビルド）を読んでログに出すだけ
+#   what=auth-read   … Supabase のログインの設定（ロボット除け・メールの送り方・送信の上限）を読むだけ（秘密の値は出さない）
+#   what=captcha-off … Supabase のロボット除け（CAPTCHA）を切る（12/8 アプリの中で登録できないため。本人の了承のうえ）
 #   what=listing     … docs/store/listing-ja.json の値を空の欄に入れ、ビルドを版に付ける（「審査に提出」はしない。本人が押す）
 #   必要な設定（リポジトリの Settings → Secrets and variables → Actions → Secrets）。値はこのファイル・ログ・プルリクエストに書かない：
 #     ASC_KEY_ID     … App Store Connect API の鍵の Key ID
@@ -19,7 +21,7 @@ on:
         required: true
         default: both
         type: choice
-        options: [both, testflight, screenshots, read, listing]
+        options: [both, testflight, screenshots, read, listing, auth-read, captcha-off]
 concurrency:
   group: app-store
   cancel-in-progress: false
@@ -74,6 +76,28 @@ jobs:
           WHAT: ${{ inputs.what }}
         run: |
           if [ "$WHAT" = "read" ]; then node tools/asc_listing.mjs read; else node tools/asc_listing.mjs apply docs/store/listing-ja.json; fi
+
+  auth:
+    name: ログインの設定
+    if: ${{ inputs.what == 'auth-read' || inputs.what == 'captcha-off' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: 読む・切る
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          WHAT: ${{ inputs.what }}
+        run: |
+          set -euo pipefail
+          U="https://api.supabase.com/v1/projects/$REF/config/auth"
+          show() { curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$U" | jq '{security_captcha_enabled, security_captcha_provider, external_email_enabled, disable_signup, mailer_otp_length, smtp_host, smtp_port, smtp_user_set: (.smtp_user != null and .smtp_user != ""), smtp_admin_email, smtp_max_frequency, rate_limit_email_sent, rate_limit_otp, site_url, uri_allow_list}'; }
+          show
+          if [ "$WHAT" = "captcha-off" ]; then
+            curl -sf -X PATCH -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d '{"security_captcha_enabled": false}' "$U" > /dev/null
+            echo "ロボット除けを切った。切ったあと："
+            show
+          fi
 
   testflight:
     name: TestFlight
