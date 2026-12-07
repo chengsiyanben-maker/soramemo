@@ -20,6 +20,8 @@ Deno.test("状況：欠航・到着済み・搭乗中・遅れ・定刻", () => 
   assertEquals(kindOf("odpt.FlightStatus:Boarding", "10:00", null), "board");
   assertEquals(kindOf("odpt.FlightStatus:Delayed", "10:00", "10:20"), "late");
   assertEquals(kindOf("odpt.FlightStatus:OnTime", "10:00", null), "ok");
+  assertEquals(kindOf("odpt.FlightStatus:Diverted", "10:00", "10:40"), "divert");   // 12/7 理由の札：ダイバートは「到着済み」でも「遅れ」でもない
+  assertEquals(kindOf("odpt.FlightStatus:Returned", "10:00", null), "return");
   assertEquals(kindOf(undefined, "10:00", "10:25"), "late");   // 知らない状況でも、時刻が遅れていれば遅れ
 });
 
