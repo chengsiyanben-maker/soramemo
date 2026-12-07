@@ -171,3 +171,4 @@
 - **【12/7 20時45分 PM から・急ぎ】Supabase の使用量**（本人は Pro に切り替える。それでも無駄は減らす）
   - いまの数字（12/7 夜・ダッシュボード）：データベース 0.641GB（無料枠 0.5GB）・送り出し（Egress）は 12/4〜の3日で 0.92GB（1か月にすると約9GB。前の期間は5GB を超えた）・ログ 0.636GB・Edge Function 呼び出し 20,801
   - やること：①何が送り出しを使っているか（PostgREST の大きな応答・Edge Function の応答・pooler・ログ）を読むだけの SQL と、本人がダッシュボードで見る場所で調べる ②大きい表の上位（pg_total_relation_size）と、圧縮で減らせる分の見積もり（消さない） ③送り出しを減らす案（キャッシュ・応答を小さく・取りに行く回数）を PR に。画面に関わるものはチェックイン担当への依頼に
+  - **PM が測った大きさの上位（12/7 夜・pm_reader の db_size.sql）**：rwy_samples 200MB（表147・索引53・約29万行）・reg_legs 48MB・airport_tracks_all 38MB・cron.job_run_details 36MB・rot_pairs 36MB・ops_log 31MB・flight_history 29MB・flight_changes 25MB・flight_schedule 18MB・track_points 17MB・flight_watch 16MB・flight_tracks 15MB・wx_obs 14MB。**rwy_samples が全体の約3割**。cron.job_run_details（cron の実行記録・記録の決まりの外）は古い分を消してよい候補（消す前に本人に聞く）
