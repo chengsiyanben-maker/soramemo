@@ -20996,11 +20996,27 @@ const auSendErr = (e, login) => {
 };
 // 登録していないメールでログインしようとしたとき（Supabase は shouldCreateUser:false のとき、この形で断る）
 const auNoUser = e => !!e && (e.code === "otp_disabled" || e.code === "user_not_found" || /signups? not allowed|user not found/i.test(e.message || ""));
+// アプリの中ではロボット除け（Turnstile）が動かないので、コードは soramemo.jp の app-code.html を Safari の画面で開いて送る（12/8 審査で登録できなかった）。
+//   ページで確かめて送ったら、利用者は「完了」で戻る。閉じたらコードを入れる段へ進む（送れたかはページで伝える。コードの確かめはアプリの中）
+const APP_CODE_URL = "https://soramemo.jp/app-code.html";
+const appCodeOn = () => NATIVE && !!(SORAMEMO_CONFIG.turnstileSiteKey) && !!capPlugin("Browser");
+async function appCodeSend(email, create){
+  const B = capPlugin("Browser"); let h = null;
+  try{ h = await B.addListener("browserFinished", () => {
+    try{ h && h.remove(); }catch(e){}
+    LOGIN_GUARD.set("sentAt", Date.now()); if(create) AU.started = Date.now();
+    track(create ? "signup" : "login", "sent_app");
+    AU.step = "code"; AU.code = ""; AU.msg = "メールに届いた6けたのコードを入れてください。届いていなければ、戻ってもう一度送ってください。"; AU.err = false; authRender();
+  }); }catch(e){ h = null; }
+  try{ await B.open({ url: `${APP_CODE_URL}?e=${encodeURIComponent(email)}&m=${create ? "signup" : "login"}`, presentationStyle:"popover" }); }
+  catch(e){ try{ h && h.remove(); }catch(_){} auSay("ページを開けませんでした。もう一度押してください。", true); }
+}
 async function auSend(create){
   const email = String(($("auEmail") && $("auEmail").value) || AU.email).trim(); AU.email = email;
   const w = auWait(); if(w > 0){ auSay(`コードは1分に1回まで送れます。あと${w}秒待ってください。`, true); return; }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ auSay("メールアドレスを確かめてください。", true); return; }
   if(!sb){ auSay("サーバーにつながっていません。開き直してください。", true); return; }
+  if(appCodeOn()){ appCodeSend(email, create); return; }
   if(captchaOn() && !AU_CAP.token){ auSay("確認の表示が出ていれば、それを済ませてからもう一度押してください。", true); initAuthCaptcha(); return; }
   AU.busy = true; const b = document.querySelector('#auFoot .cta'); if(b) b.disabled = true;
   let error = null;
