@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>欠航・ダイバートの理由｜そらメモの画面案</title>
+<style>
+:root{
+  --gothic:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;
+  --bg:#F4F5F7; --card:#FFFFFF; --ink:#374151; --ink-strong:#1F2937; --sub:#6B7280; --mute:#9CA3AF;
+  --pill:rgba(17,24,39,.05); --well:#F3F4F6;
+  --shadow:0 1px 2px rgba(17,24,39,.04),0 10px 30px -8px rgba(17,24,39,.10),inset 0 0 0 1px rgba(17,24,39,.07);
+  --jal:#C8102E; --ana:#1C4FA0; --ana-wash:#EEF3FB; --bad:#B42318; --bad-wash:#FDECEA; --gold:#856620;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--gothic);font-size:16px;line-height:1.7}
+.wrap{max-width:1000px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:24px;color:var(--ink-strong);margin:0 0 6px;font-weight:800}
+.lead{color:var(--sub);font-size:14px;margin:0 0 32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+.phone{background:var(--bg);border-radius:32px;box-shadow:var(--shadow);padding:22px 16px 26px}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--sub);background:var(--pill);border-radius:999px;padding:4px 12px;margin-bottom:12px}
+.tag.rec{color:var(--ana);background:var(--ana-wash)}
+h2{font-size:18px;color:var(--ink-strong);margin:0 0 4px;font-weight:800}
+.hint{font-size:12px;color:var(--mute);margin:4px 0 16px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:14px 14px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs span{font-size:13px;font-weight:700;padding:5px 14px;border-radius:999px;background:var(--pill);color:var(--sub)}.tabs span.on{background:var(--ink-strong);color:#fff}
+/* 発着一覧 */
+.fl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.fl li{background:var(--well);border-radius:12px;padding:9px 10px;display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:2px 10px;align-items:start}
+.fl .tm b{font-size:16px;font-weight:800;color:var(--ink-strong);font-variant-numeric:tabular-nums}.fl .tm b.old{text-decoration:line-through;color:var(--mute);font-weight:600}
+.fl .tm i{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--gold)}
+.fl .pl b{display:block;font-size:15px;color:var(--ink-strong)}.fl .pl small{display:block;font-size:12px;color:var(--sub)}
+.fl .pl .raw{font-size:12px;color:var(--sub);margin-top:2px}
+.why{display:inline-flex;white-space:nowrap;align-items:center;gap:4px;margin-top:4px;font-size:12px;font-weight:700;color:var(--bad);background:var(--bad-wash);border-radius:999px;padding:2px 10px}
+.why.maybe{color:var(--gold);background:#FBF3E2}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap;background:var(--pill);color:var(--sub)}
+.st.cancel{background:var(--ink-strong);color:#fff}.st.late{background:var(--gold);color:#fff}.st.div{background:var(--bad);color:#fff}
+/* お知らせのカード */
+.fwc{background:var(--well);border-radius:14px;padding:10px 12px 9px 14px;border-left:4px solid var(--ana);display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.fwc.jal{border-left-color:var(--jal)}
+.fwc .r1{display:flex;align-items:center;gap:8px}.fwc .fn{font:700 15px ui-monospace,Menlo,monospace;color:var(--ink-strong)}.fwc .t{margin-left:auto;font-size:12px;color:var(--sub)}
+.fwb{white-space:nowrap;font-size:12px;font-weight:900;padding:3px 9px;border-radius:999px;background:var(--bad);color:#fff}
+.fwc .r2{font-size:14px;color:var(--ink-strong);font-weight:700}.fwc .r2 small{font-weight:500;color:var(--sub);margin-left:4px}
+.fwc .r3{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.old-tag{font-size:12px;padding:2px 8px;border-radius:999px;background:#fff;color:var(--mute);text-decoration:line-through}
+.raw2{font-size:12px;color:var(--sub)}
+/* 3D */
+.sky3d{position:relative;height:300px;border-radius:20px;overflow:hidden;background:linear-gradient(#BFD4EA,#E9EEF4 70%,#C9CFC4 70%);box-shadow:var(--shadow)}
+.rwy{position:absolute;left:-10%;right:-10%;top:76%;height:16px;background:#5B6168;transform:rotate(-6deg)}
+.plane{position:absolute;width:36px;height:36px}
+.plane svg{width:100%;height:100%;fill:#fff;stroke:#4B5563;stroke-width:1}
+.lbl{position:absolute;max-width:62%;background:rgba(255,255,255,.94);border-radius:12px;padding:5px 9px;box-shadow:0 4px 14px rgba(17,24,39,.15);font-size:12px;line-height:1.4;white-space:nowrap}
+.lbl b{font:700 13px ui-monospace,Menlo,monospace;color:var(--ink-strong)}.lbl small{display:block;color:var(--sub)}
+.lbl .why{margin-top:3px}
+.memo{font-size:13px;color:var(--sub);margin-top:10px;line-height:1.7}
+table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+td,th{padding:8px 12px;text-align:left;vertical-align:top}th{color:var(--sub);font-weight:700;font-size:12px;background:var(--well)}
+tr+tr td{box-shadow:inset 0 1px 0 #EEF0F3}
+h3{font-size:16px;color:var(--ink-strong);margin:40px 0 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>欠航・ダイバートに理由を添える</h1>
+<p class="lead">JAL・ANA が出している運航情報の文（ODPT）から「〇〇のため」を抜き出し、欠航・ダイバート・引き返しの便にだけ短い札で添えます。遅れだけの便は今のまま。表示する場所を A〜C から選んでください（いくつでも）。</p>
+
+<div class="grid">
+  <!-- A -->
+  <div class="phone">
+    <span class="tag rec">A　おすすめ</span>
+    <h2>空港ページの発着一覧</h2>
+    <p class="hint">羽田のページの「到着・出発」。いまは文がそのまま太字で出ている所を、理由の札に替える</p>
+    <div class="card">
+      <div class="tabs"><span>到着</span><span class="on">出発</span></div>
+      <ul class="fl">
+        <li><div class="tm"><b class="old">10:15</b></div><div class="pl"><b>新千歳へ</b><small>NH 59・T2・搭乗口 62</small><span class="why">雪のため</span></div><span class="st cancel">欠航</span></li>
+        <li><div class="tm"><b class="old">10:20</b></div><div class="pl"><b>旭川へ</b><small>JL 551・T1</small><span class="why">強風のため</span></div><span class="st cancel">欠航</span></li>
+        <li><div class="tm"><b class="old">10:30</b><i>→11:05</i></div><div class="pl"><b>高松へ</b><small>JL 487・T1・搭乗口 12</small><span class="why maybe">視界不良で引き返すことも</span></div><span class="st late">遅れ</span></li>
+        <li><div class="tm"><b class="old">10:40</b><i>→11:00</i></div><div class="pl"><b>伊丹へ</b><small>NH 29・T2</small><span class="raw">使用する飛行機の到着遅れのため出発が遅れます。</span></div><span class="st late">遅れ</span></li>
+        <li><div class="tm"><b>10:50</b></div><div class="pl"><b>福岡へ</b><small>JL 315・T1</small></div><span class="st">定刻</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="tabs"><span class="on">到着</span><span>出発</span></div>
+      <ul class="fl">
+        <li><div class="tm"><b class="old">11:25</b></div><div class="pl"><b>女満別から</b><small>JL 564・T1</small><span class="why">雪のため</span><small>新千歳に着陸（航空会社が書いたときだけ）</small></div><span class="st div">ダイバート</span></li>
+      </ul>
+    </div>
+    <p class="memo">・札を押すと航空会社の文がそのまま開く<br>・ダイバートは今「到着済み」と出てしまうので、状態の札も「ダイバート」に直す</p>
+  </div>
+
+  <!-- B -->
+  <div class="phone">
+    <span class="tag">B</span>
+    <h2>遅れ・欠航・ダイバートのお知らせ</h2>
+    <p class="hint">空港ページと運用の画面のカード。いまは理由が「天候」とひとまとめなので、具体的にする</p>
+    <div class="card">
+      <div class="fwc"><div class="r1"><span class="fwb">欠航</span><b class="fn">NH59</b><span class="t">航空会社・9:42</span></div>
+        <div class="r2">HND → CTS<small>羽田→新千歳</small></div>
+        <div class="r3"><span class="old-tag">天候</span><span class="why">雪のため</span></div></div>
+      <div class="fwc jal"><div class="r1"><span class="fwb">ダイバート</span><b class="fn">JL564</b><span class="t">航空会社・10:58</span></div>
+        <div class="r2">MMB → HND<small>女満別→羽田</small></div>
+        <div class="r3"><span class="why">雪のため</span><span class="raw2">新千歳に着陸</span></div></div>
+      <div class="fwc"><div class="r1"><span class="fwb">引き返し</span><b class="fn">NH639</b><span class="t">航空会社・11:10</span></div>
+        <div class="r2">HND → KMJ<small>羽田→熊本</small></div>
+        <div class="r3"><span class="why">雷のため</span></div></div>
+    </div>
+    <p class="memo">・灰色の打ち消し線は「いまの表示」。新しい札に置き換わる<br>・通知の文にはもう理由が入っているので、通知はそのまま</p>
+  </div>
+
+  <!-- C -->
+  <div class="phone">
+    <span class="tag">C</span>
+    <h2>羽田の3Dの機体の札</h2>
+    <p class="hint">欠航の便は飛ばないので、3Dで出せるのはダイバート・引き返し（とその可能性）だけ</p>
+    <div class="sky3d">
+      <div class="rwy"></div>
+      <div class="plane" style="left:58%;top:30%"><svg viewBox="0 0 24 24"><path d="M12 2l1.6 7.5 8.4 4v2l-8.4-2.2-.6 5.2 2.6 1.8v1.7L12 21l-3.6 1v-1.7l2.6-1.8-.6-5.2L2 15.5v-2l8.4-4z"/></svg></div>
+      <div class="lbl" style="left:12%;top:12%"><b>NH639</b><small>熊本へ・高度 4,200m</small><span class="why maybe">雷で引き返すことも</span></div>
+      <div class="plane" style="left:22%;top:58%"><svg viewBox="0 0 24 24"><path d="M12 2l1.6 7.5 8.4 4v2l-8.4-2.2-.6 5.2 2.6 1.8v1.7L12 21l-3.6 1v-1.7l2.6-1.8-.6-5.2L2 15.5v-2l8.4-4z"/></svg></div>
+      <div class="lbl" style="left:36%;top:52%"><b>JL487</b><small>高松へ・離陸</small><span class="why maybe">視界不良で引き返すことも</span></div>
+    </div>
+    <p class="memo">・札が大きくなり3Dが見にくくなるので、追っている機体だけに出す形が無難<br>・ほかと比べて手間が大きい（機体と便名を結ぶ所が要る）</p>
+  </div>
+</div>
+
+<h3>理由の読み取り方（案）</h3>
+<table>
+<tr><th>航空会社の文に入っている言葉</th><th>札</th></tr>
+<tr><td>雪・降雪・積雪・除雪</td><td>雪のため</td></tr>
+<tr><td>強風・横風</td><td>強風のため</td></tr>
+<tr><td>視界不良・霧</td><td>視界不良のため</td></tr>
+<tr><td>雷 ／ 台風 ／ 大雨</td><td>雷のため ／ 台風のため ／ 大雨のため</td></tr>
+<tr><td>整備 ／ 乗務員 ／ 使用する飛行機の到着遅れ</td><td>機材整備のため ／ 乗務員の調整のため ／ 前の便の遅れのため</td></tr>
+<tr><td>「〜引き返す可能性」「〜引き返すことがあります」</td><td>〇〇で引き返すことも（黄色の札。まだ起きていない）</td></tr>
+<tr><td>上のどれにも当たらない「〇〇のため」</td><td>その「〇〇のため」をそのまま（14文字まで）</td></tr>
+<tr><td>理由が書かれていない</td><td>札は出さない（推測で理由を作らない）</td></tr>
+</table>
+<p class="memo">きょう（12/7）の本物の文の例：「視界不良のため東京(羽田)空港へ引き返す可能性がございます。」「使用する飛行機の手配ができないため出発が遅れます。雷のため東京(羽田)空港へ引き返す可能性がございます。」「高松空港 視界不良のため引き返すことがあります。」<br>
+出典：公共交通オープンデータセンター（JAL・ANAグループの便のみ）。天気そのものは出さず、航空会社が書いた理由だけを添えます。</p>
+</div>
+</body>
+</html>
