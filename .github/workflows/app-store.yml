@@ -1,0 +1,132 @@
+# App Store Connect に上げる（12/7 本人「君がやって」：Mac を使わずに GitHub から上げる）
+#   what=testflight  … GitHub の Mac で iPhone のアプリを組み立て（Archive）、TestFlight に上げる
+#   what=screenshots … ストアの紹介画像6枚（ブランチ design/store-shots の docs/design/store-shots/png/S1〜S6）を
+#                      提出準備中の版の日本語の「6.9インチ」の欄に、この順で入れ直す（その欄の前の画像は外す）
+#   what=both        … 両方
+#   必要な設定（リポジトリの Settings → Secrets and variables → Actions → Secrets）。値はこのファイル・ログ・プルリクエストに書かない：
+#     ASC_KEY_ID     … App Store Connect API の鍵の Key ID
+#     ASC_ISSUER_ID  … 同じ画面の Issuer ID
+#     ASC_KEY_P8     … 落とした AuthKey_XXXX.p8 の中身（-----BEGIN PRIVATE KEY----- から END まで全部）
+#   鍵の役割は「Admin」（署名の証明書を GitHub の Mac から自動で作るため。App Manager では作れない）
+name: App Store Connect に上げる
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "testflight / screenshots / both"
+        required: true
+        default: both
+        type: choice
+        options: [both, testflight, screenshots]
+concurrency:
+  group: app-store
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: 紹介画像
+    if: ${{ inputs.what != 'testflight' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: design/store-shots
+          path: shots
+          sparse-checkout: docs/design/store-shots/png
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 画像を上げる
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: >
+          node tools/asc_screenshots.mjs jp.soramemo.app ja
+          shots/docs/design/store-shots/png/S1-checkin.png
+          shots/docs/design/store-shots/png/S2-board.png
+          shots/docs/design/store-shots/png/S3-flight.png
+          shots/docs/design/store-shots/png/S4-zukan.png
+          shots/docs/design/store-shots/png/S5-plane3d.png
+          shots/docs/design/store-shots/png/S6-shugyo.png
+
+  testflight:
+    name: TestFlight
+    if: ${{ inputs.what != 'screenshots' }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Xcode を選ぶ（入っている中でいちばん新しいもの）
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: web を組み立てる（反映と同じ手順）
+        run: |
+          pip install fonttools brotli
+          (cd tools && npm install --no-audit --no-fund)
+          node tools/build.mjs
+      - name: iPhone のアプリに写す
+        working-directory: ios-app
+        run: npm ci && npm run sync
+      - name: 鍵を置く（終わったら消す）
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_KEY_P8" ]; then echo "ASC_KEY_ID・ASC_KEY_P8 がまだ入っていない"; exit 1; fi
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          chmod 600 "$RUNNER_TEMP/asc.p8"
+      - name: Archive（版の番号は日時で毎回大きくする）
+        working-directory: ios-app/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          BUILD="1.$(TZ=Asia/Tokyo date +%y%m%d).$(TZ=Asia/Tokyo date +%H%M)"
+          echo "ビルド番号 $BUILD"
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD" \
+            archive | tail -40
+          test -d "$RUNNER_TEMP/App.xcarchive"
+      - name: TestFlight に上げる
+        working-directory: ios-app/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/export.plist" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>757VRR7VZP</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | tail -40
+      - name: 鍵を消す
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc.p8"
