@@ -212,6 +212,20 @@ async def main():
           return { top: r.top, bottom: r.bottom, banBottom: bn.bottom, moved: el.classList.contains('moved'), over: r.top < bn.bottom && r.bottom > bn.top && r.left < bn.right && r.right > bn.left }; })()""")
         await pg.screenshot(path=os.path.join(SHOTS, 'day-follow-label-390.png'))
         check('7 追っているときの上のカードに札が重ならない（カードの下に出す）', not lab.get('none') and not lab['over'] and lab['top'] >= lab['banBottom'], lab)
+        # ---- 10 開いてすぐの1分（答えが1つだけ）：地上を走る機体は誘導路に沿って動く・札は「推定」（12/7）
+        g1 = await pg.evaluate("""(() => { const S = A3.tws; let i = 0, L = 0; for(let k = 0; k < S.length; k += 4){ const l = Math.hypot(S[k + 2] - S[k], S[k + 3] - S[k + 1]); if(l > L){ L = l; i = k; } }
+          const mx = (S[i] + S[i + 2]) / 2, mz = (S[i + 1] + S[i + 3]) / 2, hdg = (Math.atan2(S[i + 2] - S[i], -(S[i + 3] - S[i + 1])) * 180 / Math.PI + 360) % 360, M = 110574, ml = 111320 * Math.cos(A3_C[0] * D2R);
+          const T0 = window.__T, mk = (kt, id, dx) => ({ id, callsign: id, type: 'B738', lat: A3_C[0] - mz / M, lon: A3_C[1] + (mx + dx) / ml, alt_ft: 0, ground: true, phase: 'dep', hdg, kt, fpm: 0, trail: [] });
+          A3.snaps = [{ t: T0, planes: [mk(18, 'tx', 0), mk(0, 'st', 40)] }]; A3.gp = null;
+          const at = (t, id) => a3Planes(t).find(p => p.id === id), xz = p => a3XZ(p.lat, p.lon), out = [];
+          for(const s of [0, 20, 40, 60]){ const q = at(T0 + s * 1000, 'tx'), [x, z] = xz(q), sn = A3K.snap(x, z, q.hdg, S, 60); out.push({ s, x, z, d: sn ? sn.d : 99, est: q.est, mv: q.k.mv }); }
+          const st0 = xz(at(T0, 'st')), st1 = xz(at(T0 + 40e3, 'st'));
+          return { out, len: L, stMoved: Math.hypot(st1[0] - st0[0], st1[1] - st0[1]), stEst: at(T0, 'st').est, end: xz(at(T0 + 60e3, 'tx')), b: [a3XZ(A3.snaps[0].planes[0].lat, A3.snaps[0].planes[0].lon)] }; })()""")
+        o = g1['out']; mv = [round(((o[k + 1]['x'] - o[k]['x']) ** 2 + (o[k + 1]['z'] - o[k]['z']) ** 2) ** .5) for k in range(3)]
+        check('10 開いてすぐ（答えが1つ）：18ノットの地上の機体は20秒ごとに約185m 動く', all(120 < m < 200 for m in mv), mv)
+        check('10 動く先も誘導路の中心線の上（5m 以内）・札は推定・動きとして描く', all(x['d'] < 5 for x in o) and all(x['est'] == 'gnd' and x['mv'] for x in o[:3]), [(round(x['d'], 1), x['est'], x['mv']) for x in o])
+        check('10 1分たつと答えの位置にぴったり（その後の答えへ途切れずにつながる）', ((g1['end'][0] - g1['b'][0][0]) ** 2 + (g1['end'][1] - g1['b'][0][1]) ** 2) ** .5 < 2, (g1['end'], g1['b']))
+        check('10 止まっている機体（0ノット）は動かさない・推定にしない', g1['stMoved'] < .5 and g1['stEst'] is None, (g1['stMoved'], g1['stEst']))
         # ---- 8 重さ（参考）・軽い表示では Rapier を読まない
         await pg.evaluate("a3ToFree(); A3.orb = { tx: 0, tz: 0, d: 2600, p: .55 }; A3.orbMoved = true; A3.dirty = true")
         res['perf'] = await pg.evaluate(PERF); print('重さ（swiftshader・参考）', res['perf'])

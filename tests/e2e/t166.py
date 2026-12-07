@@ -144,6 +144,8 @@ async def main():
         await pg.screenshot(path=os.path.join(SHOTS, 'new_tower_day.png'))
         await view(pg, 'tower', SE); info['new_towerSE_day'] = await pg.evaluate(INFO); await pg.screenshot(path=os.path.join(SHOTS, 'new_towerSE_day.png'))
         await view(pg, 'tower')
+        # 12/7：開いてすぐの1分は走っている地上の機体を誘導路に沿って動かす（推定）ようになった。ここからは答えの位置のまま描く場面を見るので、答えを70秒前にずらして「1分たったあと」にする
+        await pg.evaluate("for(const s of A3.snaps) s.t -= 70e3; A3.dirty = true"); await pg.wait_for_timeout(600)
         # 11/27 t166-fix：こまの間が長い（重い端末・同時に流す）とき、答えの位置のまま描く地上の機体（走行中の速さつき）が前へずれていた（押す所から外れて選ばれない）。
         #   1.2 秒おきのこまを6回まねて、地上の機体の描く位置が答えの位置から動かないことを確かめる
         dr = await pg.evaluate("""(() => { let t = Date.now(), mx = 0, who = null;

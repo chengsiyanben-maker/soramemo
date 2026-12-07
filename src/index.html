@@ -6976,6 +6976,25 @@ const A3K = (() => {
     if(hdg != null){ if(Math.abs(dh(hdg, h)) > 90) h = (h + 180) % 360; if(Math.abs(dh(hdg, h)) > 50) h = hdg; }
     return { x:best[0], z:best[1], hdg:h, d:Math.sqrt(bd) };
   }
+  // 誘導路に沿って dist m 進める（負なら後ろへ戻す）。約10m ずつ「線に寄せる→線の向きへ進む」をくり返す。線が近くにないところはまっすぐ（12/7 開いてすぐの1分）
+  function alongTwy(x, z, hdg, dist, S, step = 10){
+    const n = Math.max(1, Math.ceil(Math.abs(dist) / step)), st = dist / n, pts = []; let h = hdg ?? 0;
+    // 線の端まで来たら、そこから出ている線のうち曲がりがいちばん小さいもの（120度まで）へ乗り換える
+    const turn = (x, z, h) => { let best = null, bd = 121, sg = st >= 0 ? 1 : -1;
+      for(let i = 0; i < S.length; i += 4) for(const [ex, ez, fx, fz] of [[S[i], S[i + 1], S[i + 2], S[i + 3]], [S[i + 2], S[i + 3], S[i], S[i + 1]]]){
+        if((ex - x) ** 2 + (ez - z) ** 2 > 225) continue;
+        let g = (Math.atan2(fx - ex, -(fz - ez)) / D + 360) % 360; if(sg < 0) g = (g + 180) % 360;
+        const a = Math.abs(dh(h, g)); if(a < bd && Math.hypot(fx - ex, fz - ez) > 1){ bd = a; best = g; } }
+      return best; };
+    for(let i = 0; i < n; i++){ const sn = S && S.length ? snap(x, z, h, S) : null;
+      if(sn){ x = sn.x; z = sn.z; h = sn.hdg; }
+      const nx = x + Math.sin(h * D) * st, nz = z - Math.cos(h * D) * st, s2 = S && S.length ? snap(nx, nz, h, S) : null;
+      if(s2 && Math.hypot(s2.x - x, s2.z - z) < Math.abs(st) * .5){ const g = turn(x, z, h); if(g != null) h = g; }
+      pts.push([x, z, h]); x += Math.sin(h * D) * st; z -= Math.cos(h * D) * st; }
+    const sn = S && S.length ? snap(x, z, h, S) : null; if(sn){ x = sn.x; z = sn.z; h = sn.hdg; }
+    pts.push([x, z, h]);
+    return { x, z, hdg:(h % 360 + 360) % 360, pts, st };
+  }
   // 途切れた着陸機：最後の答えから s 秒。向きが合う滑走路の延長線（rw：[[緯度, 経度, 向こうの端の緯度, 経度], …]）に寄せながら、
   //   その速さで3度の角度で降ろす。10秒を過ぎたら薄くし、60秒か滑走路の端で消す（null）。合う滑走路がなければまっすぐ先へ、20秒で消す
   function approach(p, s, rw){
@@ -7005,7 +7024,11 @@ const A3K = (() => {
   }
   // 姿勢を少しずつ目標へ（tau 秒）：答えが変わる所で傾きがかくっと変わらないように
   const ease = (cur, to, dt, tau = 1.2) => cur == null || !isFinite(cur) ? to : cur + (to - cur) * (1 - Math.exp(-Math.max(0, dt) / tau));
-  return { dh, turnRate, between, ahead, bank, vr, pitch, gear, gearStep, spring, flaps, landLight, pushback, segs, snap, approach, smooth, ease };
+  // alongTwy の道すじ（pts は st m ごと）の d m の所。毎こま道すじを作り直さないように（12/7）
+  function alongAt(r, d){ const P = r.pts, k = clamp(d / (r.st || 1), 0, P.length - 1), i = Math.min(P.length - 2, Math.floor(k)), f = k - i;
+    if(P.length < 2) return { x:P[0][0], z:P[0][1], hdg:P[0][2] };
+    const A = P[i], B = P[i + 1]; return { x:A[0] + (B[0] - A[0]) * f, z:A[1] + (B[1] - A[1]) * f, hdg:((A[2] + dh(A[2], B[2]) * f) % 360 + 360) % 360 }; }
+  return { dh, turnRate, between, ahead, alongTwy, alongAt, bank, vr, pitch, gear, gearStep, spring, flaps, landLight, pushback, segs, snap, approach, smooth, ease };
 })();
 /*@A3_KIN_END@*/
 // 見せる時刻（約1分前）の位置。前後の答えがあればその間を曲線でつなぎ（A3K.between）、なければ速さ・向き・曲がり方で先を読む（前後90秒まで）。
@@ -7030,7 +7053,15 @@ function a3Planes(now = Date.now()){
       if(gone && a && rt > last.t){   // 途切れた機体
         if(!a3Air(last.p)){ if(rt > last.t + 10e3) continue; q = { ...last.p }; }
         else { q = A3K.approach(last.p, (rt - last.t) / 1000, A3.rwEnds || (A3.rwEnds = HND_RWY.flatMap(r => [[r[1], r[2], r[5], r[6]], [r[5], r[6], r[1], r[2]]]))); if(!q) continue; est = "gap"; }
-      } else { q = a3Air(h.p) ? A3K.ahead(h.p, dt, rate) : { ...h.p }; if(Math.abs(dt) > 5 && a3Air(h.p)) est = "ahead"; }
+      } else if(a3Air(h.p)){ q = A3K.ahead(h.p, dt, rate); if(Math.abs(dt) > 5) est = "ahead"; }
+      else if(!a && (h.p.kt || 0) >= 5 && h.p.hdg != null){   // 開いてすぐ（前の答えがまだない）：地上を走る機体を速さと向きで動かす（12/7 開いてすぐの1分）。誘導路の速さは線に沿って、滑走路の速さはまっすぐ 800m まで
+        const v = h.p.kt * 0.5144, [x0, z0] = a3XZ(h.p.lat, h.p.lon), fast = h.p.kt >= 35, d = fast ? Math.max(-800, Math.min(800, v * dt)) : v * dt;
+        let r; if(fast) r = { x:x0 + Math.sin(h.p.hdg * D2R) * d, z:z0 - Math.cos(h.p.hdg * D2R) * d, hdg:h.p.hdg };
+        else { const key = p.id + ":" + h.t, gp = A3.gp || (A3.gp = new Map()); let w = gp.get(key);
+          if(!w){ if(gp.size > 400) gp.clear(); w = A3K.alongTwy(x0, z0, h.p.hdg, Math.sign(dt || -1) * v * 90, A3.tws); gp.set(key, w); }   // 90秒ぶんの道すじを1度だけ作り、毎こまはその上を読む
+          r = Math.sign(dt) === Math.sign(w.st) || !dt ? A3K.alongAt(w, d) : { x:x0, z:z0, hdg:h.p.hdg }; }
+        q = { ...h.p, lat:A3_C[0] - r.z / 110574, lon:A3_C[1] + r.x / (111320 * Math.cos(A3_C[0] * D2R)), hdg:r.hdg }; if(dt) est = "gnd";
+      } else q = { ...h.p };
     }
     if(!A3.lite && !a3Air(q)){
       const prev = a && ia > 0 ? hist[ia - 1].p : null, pb = A3K.pushback(prev || (a && b ? a.p : null), a && b ? b.p : q);
@@ -7039,7 +7070,7 @@ function a3Planes(now = Date.now()){
         if(sn && sn.d > 1){ q.lat = A3_C[0] - sn.z / 110574; q.lon = A3_C[1] + sn.x / (111320 * Math.cos(A3_C[0] * D2R)); q.hdg = sn.hdg; est = est || "twy"; } }
     }
     // mv＝描く位置が時刻とともに動く（前後の答えのあいだ・空の先読み・途切れた着陸機）。地上で答えの位置のまま描く機体は動かない（11/27 t166-fix）
-    const mv = !A3.lite && (!!(a && b) || a3Air(q) || est === "gap");
+    const mv = !A3.lite && (!!(a && b) || a3Air(q) || est === "gap" || est === "gnd");
     q.k = { rate, est, op:q.op == null ? 1 : q.op, mv }; q.est = est;
     out.push(q);
   }
@@ -8199,7 +8230,7 @@ function a3CardHTML(el, p){
     <div><small>高さ</small><b>${alt == null || !a3Air(p) ? "地上" : `<span class="num">${alt.toLocaleString("ja-JP")}</span><span class="u">m</span>`}</b></div>
     <div><small>${arr ? "着陸まで" : "いま"}</small><b>${arr && /約(\d+)分/.test(s1) ? `約<span class="num">${s1.match(/約(\d+)分/)[1]}</span><span class="u">分</span>` : esc(s1)}</b>${s2 ? `<span>${esc(s2)}</span>` : ""}</div></div>
     <p class="a3note">位置は約1分遅れ。高さは機体が送る気圧の高さ。形は機種ごとに寸法を合わせた模型で（近くの機体だけ細かい形）、大きさは機種どおり${lenTxt}。色は尾翼の大まかな色だけで、ロゴや社名は付けていません。</p>
-    <p class="a3note a3estn">${p.est === "gap" ? "<b>この機体の位置は推定です。</b>データが途切れたので、最終進入の道すじに沿って進め、少しずつ薄くしています。" : p.est === "twy" ? "<b>地上の道すじは推定です。</b>誘導路の中心線に寄せて描いています。" : ""}傾き・機首の上げ下げ・脚・フラップ・着陸灯は、速さ・向き・高さの変わり方からの推定です（実際の操作の記録ではありません）。</p></div>`;
+    <p class="a3note a3estn">${p.est === "gap" ? "<b>この機体の位置は推定です。</b>データが途切れたので、最終進入の道すじに沿って進め、少しずつ薄くしています。" : p.est === "twy" ? "<b>地上の道すじは推定です。</b>誘導路の中心線に寄せて描いています。" : p.est === "gnd" ? "<b>この機体の位置は推定です。</b>開いてすぐで前の位置がまだないので、速さと向きから誘導路に沿って動かしています。" : ""}傾き・機首の上げ下げ・脚・フラップ・着陸灯は、速さ・向き・高さの変わり方からの推定です（実際の操作の記録ではありません）。</p></div>`;
 }
 function a3SrcHTML(el){
   el.classList.remove("a3picking");

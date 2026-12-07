@@ -77,6 +77,16 @@ const xy = (o, p) => [(p.lon - o.lon) * mlon(o.lat), (p.lat - o.lat) * MLAT];
   check("誘導路：35m より遠いと寄せない・横切る機体は向きそのまま", s3 === null && s4 && s4.hdg === 0, [s3, s4]);
   check("誘導路：形のファイルの線を線分に（2点で1本）", A3K.segs([[30, 0, 0, 10, 0, 10, 10]]).length === 8); }
 
+// ---- 開いてすぐの1分：誘導路に沿って進める（12/7）
+{ const S = A3K.segs([[30, 0, 0, 500, 0, 500, -500]]);   // 東へ 500m → 北へ曲がる（z は南が正）
+  const f = A3K.alongTwy(100, 5, 88, 200, S), c = A3K.alongTwy(300, 0, 90, 400, S), b = A3K.alongTwy(300, 0, 90, -150, S), o = A3K.alongTwy(0, 0, 0, 100, []);
+  check("誘導路に沿って：線に寄せて向きどおり 200m 先へ", near(f.x, 300, 1) && near(f.z, 0, .5) && near(f.hdg, 90, .5), f);
+  check("誘導路に沿って：曲がり角で線について北へ曲がる", near(c.x, 500, 2) && c.z < -150 && near(c.hdg, 0, 1) || near(c.hdg, 360, 1), c);
+  check("誘導路に沿って：負の距離は後ろへ戻す（向きはそのまま）", near(b.x, 150, 1) && near(b.hdg, 90, .5), b);
+  const w = A3K.alongTwy(300, 0, 90, -300, S), m1 = A3K.alongAt(w, -150), m0 = A3K.alongAt(w, 0), mx = A3K.alongAt(w, -900);
+  check("道すじを読む：途中・始め・作った長さより先は端", near(m1.x, 150, 1) && near(m0.x, 300, .5) && near(mx.x, 0, 1) && near(m1.hdg, 90, .5), [m1, m0, mx].map((r) => Math.round(r.x)));
+  check("誘導路に沿って：線がなければまっすぐ", near(o.x, 0, .01) && near(o.z, -100, .01), o); }
+
 // ---- 途切れた着陸機
 { const thr = [35.54, 139.80], opp = [35.54 + 2500 / MLAT, 139.80];   // 北向きの滑走路（端A→端B が北）
   const p = P({ lat: thr[0] - 8000 / MLAT, lon: thr[1] + 300 / mlon(thr[0]), hdg: 5, kt: 150, alt_ft: 2600, fpm: -750 }), rw = [[...thr, ...opp]];
