@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from playwright.async_api import async_playwright
 # 羽田の3D を自由に動かす（PM 11/25 3時20分・本人「案B、管制塔もピルに残す」・checkin/a3-free・画面案 design/a3-free）
 #   下の4つのボタン（自由・追う・立つ・飛ぶ）・上のピル（全体・管制塔・機体）は近道
-#   自由：1本指で回す・2本指でつまむ／なぞる／上下・地面の下と遠すぎる所には行かない・「全体に戻す」・はじめての1回だけの案内
+#   自由：1本指でずらす（12/7 地図アプリと同じ。くわしくは t226）・2本指でつまむ／なぞる／上下・地面の下と遠すぎる所には行かない・「全体に戻す」・はじめての1回だけの案内
 #   追う：後ろ・横・前・機体が消えたら今の位置のまま自由へ（下に一言と「ほかを追う」）
 #   立つ：おすすめの場所と押した所・目の高さ 約1.6m・2本指はズーム（目は動かない）
 #   飛ぶ：左のつまみで進む・右で上下と向き・上限 1,000m・つまみと4つのボタンが重ならない
@@ -100,9 +100,10 @@ async def main():
                 # ---- 自由：指の操作
                 c0 = await pg.evaluate(CAM)
                 y0 = await pg.evaluate("A3.yaw")
-                await touch(pg, [[150, 300]], [[230, 300]])
-                check('自由：1本指でなぞると回る（向きが変わる）', abs(await pg.evaluate("A3.yaw") - y0) > 0.3)
-                check('自由：回しただけなら上の「全体」は押したまま', await pg.evaluate(PRESSED) == 'all')
+                await touch(pg, [[150, 300]], [[230, 300]])   # 12/7 地図アプリと同じ：1本指＝ずらす（向きは変わらない・回すは t226 の2本指でひねる）
+                await pg.evaluate("A3.fling = null")
+                check('自由：1本指でなぞるとずれる（向きは変わらない・12/7）', abs(await pg.evaluate("A3.yaw") - y0) < 0.01 and await pg.evaluate("A3.orbMoved"))
+                await pg.click('[data-a3-home]'); await pg.wait_for_timeout(300)
                 d0 = await pg.evaluate("a3Orb().d")
                 await touch(pg, [[150, 300], [240, 300]], [[100, 300], [290, 300]])
                 d1 = await pg.evaluate("a3Orb().d")
