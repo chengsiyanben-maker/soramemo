@@ -2,7 +2,7 @@
 //   便：公共交通オープンデータセンター（ODPT）の FlightInformationArrival / FlightInformationDeparture（JAL・ANA）
 //   天気：気象通報（METAR。米国の航空気象センターの JSON）
 
-export type FlightKind = "ok" | "late" | "board" | "done" | "cancel";
+export type FlightKind = "ok" | "late" | "board" | "done" | "cancel" | "divert" | "return";   // divert・return：ダイバート・引き返し（12/7 理由の札。一覧の状態に出す）
 export type FlightRow = {
   time: string;          // 予定の時刻 "HH:MM"（日本時間）
   newTime: string | null; // 変更後の時刻（見込み・実際）。予定と同じなら null
@@ -55,6 +55,8 @@ export function gateOf(v: unknown): string | null {
 export function kindOf(status: unknown, time: string, newTime: string | null): FlightKind {
   const s = last(status).toLowerCase();
   if (/cancel/.test(s)) return "cancel";
+  if (/divert/.test(s)) return "divert";   // 着いても「到着済み」にしない（ほかの空港に着いている）
+  if (/return/.test(s)) return "return";
   if (/arrived|landed|departed|takeoff|airborne/.test(s)) return "done";
   if (/boarding|finalcall|gateclosed|gateclose/.test(s)) return "board";
   if (/delay|changed/.test(s)) return "late";
