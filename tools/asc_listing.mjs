@@ -1,0 +1,144 @@
+// ストアの掲載の中身を App Store Connect API で読む・入れる（12/7 本人「必要になるまですべてやって」）
+//   node tools/asc_listing.mjs read                  … 今の中身を出す（連絡先などの個人の値は「入っているか」だけ）
+//   node tools/asc_listing.mjs apply <listing.json>  … ファイルの値を入れる。空の欄だけ埋める（"force": true の項目は上書き）
+//   鍵は ASC_KEY_ID・ASC_ISSUER_ID・ASC_KEY_P8（asc_screenshots.mjs と同じ）。「審査に提出」はしない（本人が押す）
+import fs from "node:fs";
+import { jwt, normalizeP8 } from "./asc_screenshots.mjs";
+
+const API = "https://api.appstoreconnect.apple.com/v1";
+const EDITABLE = new Set(["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"]);
+const { ASC_KEY_ID: kid = "", ASC_ISSUER_ID: iss = "", ASC_KEY_P8: p8 = "" } = process.env;
+let token = "", tokenAt = 0;
+const auth = () => { if (Date.now() - tokenAt > 10 * 60_000) { token = jwt(kid.trim(), iss.trim(), normalizeP8(p8)); tokenAt = Date.now(); } return token; };
+async function call(method, url, body) {
+  const r = await fetch(url.startsWith("http") ? url : API + url, {
+    method, headers: { Authorization: `Bearer ${auth()}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${method} ${url.split("?")[0]} → ${r.status} ${text.slice(0, 600)}`);
+  return text ? JSON.parse(text) : null;
+}
+const has = (v) => (v === null || v === undefined || v === "" ? "（空）" : "（入っている）");
+const short = (v) => (v === null || v === undefined || v === "" ? "（空）" : String(v).length > 80 ? String(v).slice(0, 80) + "…" : String(v));
+
+async function load(bundleId) {
+  const app = (await call("GET", `/apps?filter[bundleId]=${encodeURIComponent(bundleId)}&limit=1`)).data[0];
+  if (!app) throw new Error(`${bundleId} のアプリがない`);
+  const vers = (await call("GET", `/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
+  const ver = vers.find((v) => EDITABLE.has(v.attributes.appStoreState) || EDITABLE.has(v.attributes.appVersionState));
+  if (!ver) throw new Error("変えられる版がない");
+  const infos = (await call("GET", `/apps/${app.id}/appInfos?limit=10`)).data;
+  const info = infos.find((i) => !["READY_FOR_DISTRIBUTION", "READY_FOR_SALE"].includes(i.attributes.appStoreState ?? i.attributes.state)) ?? infos[0];
+  return { app, ver, info };
+}
+
+async function read(bundleId, locale) {
+  const { app, ver, info } = await load(bundleId);
+  console.log(`アプリ ${app.attributes.name}・主な言語 ${app.attributes.primaryLocale}・版 ${ver.attributes.versionString}（${ver.attributes.appStoreState}）`);
+  console.log(`著作権 ${short(ver.attributes.copyright)}・リリース ${ver.attributes.releaseType}`);
+  const vl = (await call("GET", `/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)).data;
+  for (const l of vl) {
+    const a = l.attributes;
+    console.log(`[版の文 ${a.locale}] 説明 ${short(a.description)} / キーワード ${short(a.keywords)} / サポート ${short(a.supportUrl)} / マーケティング ${short(a.marketingUrl)} / 宣伝文 ${short(a.promotionalText)}`);
+  }
+  const il = (await call("GET", `/appInfos/${info.id}/appInfoLocalizations?limit=50`)).data;
+  for (const l of il) {
+    const a = l.attributes;
+    console.log(`[アプリの文 ${a.locale}] 名前 ${short(a.name)} / サブタイトル ${short(a.subtitle)} / プライバシー ${short(a.privacyPolicyUrl)}`);
+  }
+  try {
+    const c = await call("GET", `/appInfos/${info.id}?include=primaryCategory`);
+    console.log(`カテゴリ ${c.data.relationships?.primaryCategory?.data?.id ?? "（空）"}`);
+  } catch (e) { console.log("カテゴリ 読めない", e.message.slice(0, 120)); }
+  try {
+    const age = (await call("GET", `/appInfos/${info.id}/ageRatingDeclaration`)).data;
+    console.log(`年齢区分の答え ${JSON.stringify(age.attributes)}`);
+  } catch (e) { console.log("年齢区分 読めない", e.message.slice(0, 200)); }
+  try {
+    const rd = (await call("GET", `/appStoreVersions/${ver.id}/appStoreReviewDetail`)).data;
+    const a = rd?.attributes ?? {};
+    console.log(`審査の情報 名前${has(a.contactFirstName)}${has(a.contactLastName)} 電話${has(a.contactPhone)} メール${has(a.contactEmail)} デモ要る=${a.demoAccountRequired} メモ ${short(a.notes)}`);
+  } catch (e) { console.log("審査の情報 まだない", e.message.slice(0, 120)); }
+  try {
+    const b = (await call("GET", `/appStoreVersions/${ver.id}/build`)).data;
+    console.log(`版に付いたビルド ${b ? b.attributes.version : "（なし）"}`);
+  } catch (e) { console.log("版に付いたビルド 読めない"); }
+  const builds = (await call("GET", `/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=5`)).data;
+  for (const b of builds) console.log(`ビルド ${b.attributes.version}・${b.attributes.processingState}・暗号の申告 ${b.attributes.usesNonExemptEncryption}・${b.attributes.uploadedDate}`);
+}
+
+async function apply(bundleId, file) {
+  const L = JSON.parse(fs.readFileSync(file, "utf8"));
+  const force = new Set(L.force ?? []);
+  const { app, ver, info } = await load(bundleId);
+  const put = (cur, key) => L[key] !== undefined && (force.has(key) || cur === null || cur === undefined || cur === "");
+
+  // 版の文（説明・キーワード・サポート URL・宣伝文）
+  const vl = (await call("GET", `/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)).data.find((l) => l.attributes.locale === L.locale);
+  if (!vl) throw new Error(`版の文に ${L.locale} がない`);
+  const va = {};
+  for (const k of ["description", "keywords", "supportUrl", "marketingUrl", "promotionalText"]) if (put(vl.attributes[k], k)) va[k] = L[k];
+  if (Object.keys(va).length) { await call("PATCH", `/appStoreVersionLocalizations/${vl.id}`, { data: { type: "appStoreVersionLocalizations", id: vl.id, attributes: va } }); console.log("版の文を入れた：", Object.keys(va).join("・")); }
+
+  // アプリの文（サブタイトル・プライバシーポリシー）
+  const il = (await call("GET", `/appInfos/${info.id}/appInfoLocalizations?limit=50`)).data.find((l) => l.attributes.locale === L.locale);
+  if (il) {
+    const ia = {};
+    for (const k of ["subtitle", "privacyPolicyUrl"]) if (put(il.attributes[k], k)) ia[k] = L[k];
+    if (Object.keys(ia).length) { await call("PATCH", `/appInfoLocalizations/${il.id}`, { data: { type: "appInfoLocalizations", id: il.id, attributes: ia } }); console.log("アプリの文を入れた：", Object.keys(ia).join("・")); }
+  }
+
+  // 著作権
+  const vattr = {};
+  if (put(ver.attributes.copyright, "copyright")) vattr.copyright = L.copyright;
+  if (Object.keys(vattr).length) { await call("PATCH", `/appStoreVersions/${ver.id}`, { data: { type: "appStoreVersions", id: ver.id, attributes: vattr } }); console.log("著作権を入れた"); }
+
+  // 年齢区分（ファイルの ageRating の値をそのまま入れる。4+ になる答え）
+  if (L.ageRating) {
+    const age = (await call("GET", `/appInfos/${info.id}/ageRatingDeclaration`)).data;
+    const attrs = Object.fromEntries(Object.entries(L.ageRating).filter(([k]) => k in age.attributes));
+    await call("PATCH", `/ageRatingDeclarations/${age.id}`, { data: { type: "ageRatingDeclarations", id: age.id, attributes: attrs } });
+    console.log("年齢区分の答えを入れた：", Object.keys(attrs).length, "項目");
+  }
+
+  // 審査のメモ（連絡先は本人が入れたものに触らない）
+  if (L.reviewNotes !== undefined) {
+    let rd = null;
+    try { rd = (await call("GET", `/appStoreVersions/${ver.id}/appStoreReviewDetail`)).data; } catch { rd = null; }
+    if (rd) {
+      const ra = {};
+      if (put(rd.attributes.notes, "reviewNotes")) ra.notes = L.reviewNotes;
+      if (rd.attributes.demoAccountRequired !== false) ra.demoAccountRequired = false;
+      if (Object.keys(ra).length) { await call("PATCH", `/appStoreReviewDetails/${rd.id}`, { data: { type: "appStoreReviewDetails", id: rd.id, attributes: ra } }); console.log("審査のメモを入れた"); }
+    } else {
+      await call("POST", "/appStoreReviewDetails", { data: { type: "appStoreReviewDetails", attributes: { notes: L.reviewNotes, demoAccountRequired: false },
+        relationships: { appStoreVersion: { data: { type: "appStoreVersions", id: ver.id } } } } });
+      console.log("審査のメモを入れた（新しく）");
+    }
+  }
+
+  // ビルド（処理が済んだもの。指定がなければいちばん新しいもの）
+  if (L.build) {
+    const builds = (await call("GET", `/builds?filter[app]=${app.id}&filter[version]=${encodeURIComponent(L.build)}&limit=5`)).data;
+    const b = builds[0];
+    if (!b) console.log(`ビルド ${L.build} がまだ見つからない`);
+    else if (b.attributes.processingState !== "VALID") console.log(`ビルド ${L.build} はまだ処理中（${b.attributes.processingState}）`);
+    else {
+      if (b.attributes.usesNonExemptEncryption === null) {
+        try { await call("PATCH", `/builds/${b.id}`, { data: { type: "builds", id: b.id, attributes: { usesNonExemptEncryption: false } } }); console.log("暗号の申告：使っていない（免除）"); } catch (e) { console.log("暗号の申告は入れられなかった", e.message.slice(0, 160)); }
+      }
+      await call("PATCH", `/appStoreVersions/${ver.id}/relationships/build`, { data: { type: "builds", id: b.id } });
+      console.log(`ビルド ${L.build} を版 ${ver.attributes.versionString} に付けた`);
+    }
+  }
+}
+
+const [cmd, file] = process.argv.slice(2);
+const main = async () => {
+  if (!kid || !iss || !p8) throw new Error("ASC_KEY_ID・ASC_ISSUER_ID・ASC_KEY_P8 がまだ入っていない");
+  if (cmd === "read") return read("jp.soramemo.app", "ja");
+  if (cmd === "apply" && file) { await apply("jp.soramemo.app", file); return read("jp.soramemo.app", "ja"); }
+  throw new Error("使い方：read / apply <listing.json>");
+};
+main().catch((e) => { console.error(e.message); process.exit(1); });
