@@ -6924,7 +6924,7 @@ function a3Planes(now = Date.now()){
         else { const key = p.id + ":" + h.t, gp = A3.gp || (A3.gp = new Map()); let w = gp.get(key);
           if(!w){ if(gp.size > 400) gp.clear(); w = A3K.alongTwy(x0, z0, h.p.hdg, Math.sign(dt || -1) * v * 90, A3.tws); gp.set(key, w); }   // 90秒ぶんの道すじを1度だけ作り、毎こまはその上を読む
           r = Math.sign(dt) === Math.sign(w.st) || !dt ? A3K.alongAt(w, d) : { x:x0, z:z0, hdg:h.p.hdg }; }
-        q = { ...h.p, lat:A3_C[0] - r.z / 110574, lon:A3_C[1] + r.x / (111320 * Math.cos(A3_C[0] * D2R)), hdg:r.hdg }; if(Math.abs(dt) > 2) est = "gnd";
+        q = { ...h.p, lat:A3_C[0] - r.z / 110574, lon:A3_C[1] + r.x / (111320 * Math.cos(A3_C[0] * D2R)), hdg:r.hdg }; if(dt) est = "gnd";
       } else q = { ...h.p };
     }
     if(!A3.lite && !a3Air(q)){
