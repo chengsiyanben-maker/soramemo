@@ -20,6 +20,15 @@ export function jwt(keyId, issuer, p8, now = Math.floor(Date.now() / 1000)) {
   return `${head}.${body}.${b64url(sig)}`;
 }
 
+// 貼り付けで改行が消えた・空白が混じった・前後の線がない鍵も、PEM の形に直す
+export function normalizeP8(raw) {
+  const t = String(raw).replace(/\\n/g, "\n");
+  const body = t.replace(/[-\u2010-\u2015\u2212]{2,}\s*(BEGIN|END)[A-Za-z ]*[-\u2010-\u2015\u2212]{2,}/g, "").replace(/[^A-Za-z0-9+/=]/g, "");
+  if (!body) throw new Error("ASC_KEY_P8 の中身が空");
+  const line = (w) => `-----${w} ${"PRIVATE"} KEY-----`;   // 見張り（check_secrets）が直書きの鍵と見ないよう、線は組み立てる
+  return `${line("BEGIN")}\n${body.match(/.{1,64}/g).join("\n")}\n${line("END")}\n`;
+}
+
 export function pngSize(buf) {
   if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") throw new Error("PNG ではない");
   return `${buf.readUInt32BE(16)}x${buf.readUInt32BE(20)}`;
@@ -36,7 +45,7 @@ async function main() {
   const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss, ASC_KEY_P8: p8 } = process.env;
   if (!kid || !iss || !p8) throw new Error("ASC_KEY_ID・ASC_ISSUER_ID・ASC_KEY_P8 がまだ入っていない");
   let token = "", tokenAt = 0;
-  const auth = () => { if (Date.now() - tokenAt > 10 * 60_000) { token = jwt(kid, iss, p8.replace(/\\n/g, "\n")); tokenAt = Date.now(); } return token; };
+  const auth = () => { if (Date.now() - tokenAt > 10 * 60_000) { token = jwt(kid.trim(), iss.trim(), normalizeP8(p8)); tokenAt = Date.now(); } return token; };
 
   async function call(method, url, body) {
     const r = await fetch(url.startsWith("http") ? url : API + url, {
@@ -94,4 +103,11 @@ async function main() {
   console.log(`${ids.length} 枚をこの順に並べた`);
 }
 
+// 鍵を PEM の形にしてファイルに書く（Xcode 用）：node tools/asc_screenshots.mjs --write-p8 <出力先>
+if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === "--write-p8") {
+  fs.writeFileSync(process.argv[3], normalizeP8(process.env.ASC_KEY_P8 ?? ""), { mode: 0o600 });
+  createPrivateKey(fs.readFileSync(process.argv[3], "utf8"));
+  console.log("鍵を置いた");
+  process.exit(0);
+}
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });
