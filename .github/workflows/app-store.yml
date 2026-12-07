@@ -3,6 +3,8 @@
 #   what=screenshots … ストアの紹介画像6枚（ブランチ design/store-shots の docs/design/store-shots/png/S1〜S6）を
 #                      提出準備中の版の日本語の「6.9インチ」の欄に、この順で入れ直す（その欄の前の画像は外す）
 #   what=both        … 両方
+#   what=read        … 掲載の中身（説明・URL・年齢区分・審査のメモ・ビルド）を読んでログに出すだけ
+#   what=listing     … docs/store/listing-ja.json の値を空の欄に入れ、ビルドを版に付ける（「審査に提出」はしない。本人が押す）
 #   必要な設定（リポジトリの Settings → Secrets and variables → Actions → Secrets）。値はこのファイル・ログ・プルリクエストに書かない：
 #     ASC_KEY_ID     … App Store Connect API の鍵の Key ID
 #     ASC_ISSUER_ID  … 同じ画面の Issuer ID
@@ -17,7 +19,7 @@ on:
         required: true
         default: both
         type: choice
-        options: [both, testflight, screenshots]
+        options: [both, testflight, screenshots, read, listing]
 concurrency:
   group: app-store
   cancel-in-progress: false
@@ -27,7 +29,7 @@ permissions:
 jobs:
   screenshots:
     name: 紹介画像
-    if: ${{ inputs.what != 'testflight' }}
+    if: ${{ inputs.what == 'both' || inputs.what == 'screenshots' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -54,9 +56,28 @@ jobs:
           shots/docs/design/store-shots/png/S5-plane3d.png
           shots/docs/design/store-shots/png/S6-shugyo.png
 
+  listing:
+    name: 掲載の中身
+    if: ${{ inputs.what == 'read' || inputs.what == 'listing' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 読む・入れる
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          WHAT: ${{ inputs.what }}
+        run: |
+          if [ "$WHAT" = "read" ]; then node tools/asc_listing.mjs read; else node tools/asc_listing.mjs apply docs/store/listing-ja.json; fi
+
   testflight:
     name: TestFlight
-    if: ${{ inputs.what != 'screenshots' }}
+    if: ${{ inputs.what == 'both' || inputs.what == 'testflight' }}
     runs-on: macos-15
     timeout-minutes: 60
     steps:
