@@ -2540,6 +2540,10 @@ dialog.a3dlg{inset:0;margin:0;max-width:100vw;max-height:100vh;width:100vw;heigh
 .a3guide .g2::before{left:2px;top:16px}.a3guide .g2::after{left:17px;top:3px}
 .a3guide .g3::before{left:2px;top:9px}.a3guide .g3::after{left:15px;top:9px}
 .a3guide .g4::before{left:2px;top:14px}.a3guide .g4::after{left:16px;top:4px}
+.a3guide .g5{border:2px dashed #9CA3AF;border-radius:50%;box-sizing:border-box}.a3guide .g5::before{left:-3px;top:7px;width:10px;height:10px}.a3guide .g5::after{left:17px;top:7px;width:10px;height:10px}
+.a3guide .a3gtip{margin:0 0 12px;font-size:13px;color:#4B5563}.a3guide .a3gtip b{font-weight:800;color:#C8102E}
+.a3north{position:relative;margin-bottom:8px}.a3north i{position:absolute;left:50%;top:50%;width:6px;height:26px;margin:-13px 0 0 -3px;border-radius:3px;background:linear-gradient(#C8102E 50%,#9CA3AF 50%);transform:rotate(var(--r,0deg))}
+.a3north b{position:absolute;left:50%;top:1px;transform:translateX(-50%);font-size:10px;font-weight:800;color:#C8102E;line-height:1}
 .a3guide li b{font-size:14px;font-weight:800;color:#111827}.a3guide li span{font-size:12px;color:#6B7280}
 .a3guide .btn1{width:100%;min-height:48px;border-radius:999px}
 .a3guide small{display:block;margin-top:8px;font-size:12px;color:#6B7280;text-align:center}
@@ -6278,7 +6282,7 @@ function a3Status(){
   else if(calm) {}
   else if(A3.snaps.length) out.push(`<span class="a3chip"><i class="dot" aria-hidden="true"></i>位置を受信中</span>`);
   else out.push(`<span class="a3chip">位置を受信しています…</span>`);
-  if(!A3.lite && md === "free" && !A3.sel && !A3.orbMoved && Date.now() - A3.t0 < 15000) out.push(`<span class="a3chip">1本指で回す・2本指で寄る</span>`);
+  if(!A3.lite && md === "free" && !A3.sel && !A3.orbMoved && Date.now() - A3.t0 < 15000) out.push(`<span class="a3chip">1本指でずらす・2本指で寄る・回す</span>`);   // 12/7 地図アプリと同じ操作
   if(md === "fly") out.push(`<span class="a3chip" id="a3FlyMsg">${A3.flTop ? "これより上には行けません" : A3.flEdge ? "これより遠くには行けません" : "左で進む・右で高さと向き"}</span>`);
   el.innerHTML = out.join("");
   a3Aux();
@@ -6644,22 +6648,117 @@ const a3Colors = n => n === "night" ? { top:0x050A14, hor:0x1C2A3C, glow:0x00000
     tRoof:0xEEF0F2, tWall:0x8FA6BA, hRoof:0xD9DDE1, hWall:0xC3C9CF, bRoof:0xE4E7EA, bWall:0xCDD2D7, glass:0xA9C3D3 };
 // 指の操作（11/25 checkin/a3-free）：1本指＝回す（立つ・飛ぶ・追うは見回す）・2本指＝つまんで寄る離れる（立つはズーム）・なぞってずらす・上下に傾ける（自由だけ）。ホイールでも寄る
 //   2本指の動きは、はじめの動きで「ずらす」か「傾ける」に決める（指が横に並んで縦に動いたら傾ける）
+/* 指の動き（12/7 本人「操作の感じをもっとわかりやすく、いつも使っているのがいい」→「地図アプリと同じ」）
+   自由：地図アプリ（Google マップ・Apple のマップ）と同じ。1本指でなぞる＝ずらす（押した地面が指に付いてくる）・2本指でつまむ＝指の間へ寄る／離れる・
+     2本指をひねる＝回す（少しひねってから回り出す。つまむだけで回らないように）・2本指をそろえて上下＝傾ける・2回たたく＝そこへ寄る・2本指で1回たたく＝離れる・
+     指を離すと少し滑って止まる（動きを減らす設定のときは滑らない）・ホイール＝指した所へ寄る
+   追う・立つ・飛ぶは前のまま（1本指＝見回す・回る、つまむ＝寄る） */
 function a3Drag(cv){
-  const P = new Map(); let g = null;
-  const mid = () => { const a = [...P.values()]; return [(a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), Math.abs(a[0].x - a[1].x) > Math.abs(a[0].y - a[1].y)]; };
-  cv.addEventListener("pointerdown", e => { if(!A3) return; P.set(e.pointerId, { x:e.clientX, y:e.clientY }); try{ cv.setPointerCapture(e.pointerId); }catch(er){}
-    if(P.size === 1){ A3.moved = false; g = { n:1, x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY }; }
-    else if(P.size === 2){ A3.moved = true; const [mx, my, d, side] = mid(); g = { n:2, mx, my, d, side, lock:null, ax:0, ay:0 }; } });
-  cv.addEventListener("pointermove", e => { if(!A3 || !P.has(e.pointerId) || !g) return; P.set(e.pointerId, { x:e.clientX, y:e.clientY });
-    if(g.n === 1 && P.size === 1){ const dx = e.clientX - g.x, dy = e.clientY - g.y; if(Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 4) A3.moved = true; g.x = e.clientX; g.y = e.clientY; a3Look(dx, dy); }
-    else if(g.n === 2 && P.size === 2){ const [mx, my, d] = mid(), dx = mx - g.mx, dy = my - g.my;
-      if(g.d > 10 && d > 10) a3Zoom(d / g.d);
-      if(!g.lock){ g.ax += dx; g.ay += dy; if(Math.hypot(g.ax, g.ay) > 8) g.lock = Math.abs(g.ay) > Math.abs(g.ax) * 2 && g.side ? "tilt" : "pan"; }
-      if(g.lock === "tilt") a3Tilt(dy); else if(g.lock === "pan") a3Pan(dx, dy);
-      g.mx = mx; g.my = my; g.d = d; } });
-  const up = e => { if(!P.has(e.pointerId)) return; P.delete(e.pointerId); const tap = g && g.n === 1 && A3 && !A3.moved && e.type === "pointerup"; if(!P.size) g = null; else if(g && g.n === 2) g = null; if(tap) a3Tap(e); };
+  const P = new Map(); let g = null, lastTap = null;
+  const two = () => { const a = [...P.values()], dx = a[1].x - a[0].x, dy = a[1].y - a[0].y; return { mx:(a[0].x + a[1].x) / 2, my:(a[0].y + a[1].y) / 2, d:Math.hypot(dx, dy), ang:Math.atan2(dy, dx), side:Math.abs(dx) > Math.abs(dy) }; };
+  const free = () => a3Mode() === "free";
+  cv.addEventListener("pointerdown", e => { if(!A3) return; P.set(e.pointerId, { x:e.clientX, y:e.clientY, t:Date.now() }); try{ cv.setPointerCapture(e.pointerId); }catch(er){}
+    A3.fling = null;   // 滑っている途中に触ったら止める
+    if(P.size === 1){ A3.moved = false; g = { n:1, x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY, t0:Date.now(), v:[], dbl:!!lastTap && Date.now() - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30 }; }   // dbl＝前にたたいてから 0.35秒以内に同じ所を押した
+    else if(P.size === 2){ const w = two(); g = { n:2, ...w, d0:w.d, ang0:w.ang, lock:null, ax:0, ay:0, rot:false, t0:Date.now(), moved:false }; A3.moved = true; } });
+  cv.addEventListener("pointermove", e => { if(!A3 || !P.has(e.pointerId) || !g) return; const q = P.get(e.pointerId); q.x = e.clientX; q.y = e.clientY;
+    if(g.n === 1 && P.size === 1){ const dx = e.clientX - g.x, dy = e.clientY - g.y; if(Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 4) A3.moved = true;
+      if(free()){ if(A3.moved){ a3PanTo(g.x, g.y, e.clientX, e.clientY); const now = performance.now(); g.v.push([now, dx, dy]); while(g.v.length > 3 && now - g.v[0][0] > 100) g.v.shift(); } }   // 速さは最後の約0.1秒（遅い端末でも3こまは残す）
+      else a3Look(dx, dy);
+      g.x = e.clientX; g.y = e.clientY; }
+    else if(g.n === 2 && P.size === 2){ const w = two(), dx = w.mx - g.mx, dy = w.my - g.my;
+      if(Math.abs(w.d - g.d0) > 6 || Math.hypot(w.mx - g.mx, w.my - g.my) > 3) g.moved = true;
+      if(!free()){ if(g.d > 10 && w.d > 10) a3Zoom(w.d / g.d); if(!g.lock){ g.ax += dx; g.ay += dy; if(Math.hypot(g.ax, g.ay) > 8) g.lock = Math.abs(g.ay) > Math.abs(g.ax) * 2 && g.side ? "tilt" : "pan"; } if(g.lock === "tilt") a3Tilt(dy); else if(g.lock === "pan") a3Pan(dx, dy); }
+      else {
+        // 傾けるか（2本指をそろえて上下）を、はじめの少しの動きで決める。決まったら傾けるだけ
+        if(!g.lock){ g.ax += dx; g.ay += dy; const pinch = Math.abs(w.d - g.d0), twist = Math.abs(((w.ang - g.ang0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+          if(Math.hypot(g.ax, g.ay) > 10 || pinch > 10 || twist > .12) g.lock = Math.abs(g.ay) > Math.abs(g.ax) * 2 && Math.abs(g.ay) > pinch * 1.5 && twist < .12 && g.side ? "tilt" : "map"; }
+        if(g.lock === "tilt") a3Tilt(dy);
+        else if(g.lock === "map"){
+          const st = $("a3Stage").getBoundingClientRect();
+          if(g.d > 10 && w.d > 10) a3ZoomAt(w.d / g.d, w.mx - st.left, w.my - st.top);   // 指の間へ寄る
+          let da = ((w.ang - g.ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          if(!g.rot){ const tw = ((w.ang - g.ang0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI; if(Math.abs(tw) > 10 * D2R) g.rot = true; da = 0; }   // 10度ひねってから回り出す
+          if(g.rot && da) a3Rotate(da, w.mx - st.left, w.my - st.top);
+          a3PanTo(g.mx, g.my, w.mx, w.my);   // 2本指の真ん中も指に付いてくる
+        } }
+      g.mx = w.mx; g.my = w.my; g.d = w.d; g.ang = w.ang; } });
+  const up = e => { if(!P.has(e.pointerId)) return; const q = P.get(e.pointerId); P.delete(e.pointerId);
+    const now = Date.now(), tap = g && g.n === 1 && A3 && !A3.moved && e.type === "pointerup", g0dbl = !!(g && g.dbl);
+    if(g && g.n === 2 && !g.moved && now - g.t0 < 300 && e.type === "pointerup" && free()){ if(P.size){ g.half = true; return; } }   // 2本指で1回たたく：1本目を離した（2本目を待つ）
+    if(g && g.n === 2 && g.half && !P.size && e.type === "pointerup"){ const st = $("a3Stage").getBoundingClientRect(); a3ZoomAnim(.5, g.mx - st.left, g.my - st.top); g = null; return; }   // 2本とも離した＝離れる
+    if(g && g.n === 1 && A3 && A3.moved && free() && !matchMedia("(prefers-reduced-motion: reduce)").matches){ const v = g.v; if(v.length >= 2){ const T = (v[v.length - 1][0] - v[0][0]) / 1000 || .016, sx = v.reduce((a, x) => a + x[1], 0), sy = v.reduce((a, x) => a + x[2], 0);
+      if(Math.hypot(sx, sy) / T > 250 && performance.now() - v[v.length - 1][0] < 120) A3.fling = { vx:sx / T, vy:sy / T, x:e.clientX, y:e.clientY }; } }   // 指を離す：少し滑る
+    if(!P.size) g = null; else if(g && g.n === 2) g = null;
+    if(tap){ const dbl = g0dbl;
+      if(dbl && free()){ lastTap = null; const st = $("a3Stage").getBoundingClientRect(); a3ZoomAnim(2, e.clientX - st.left, e.clientY - st.top); return; }   // 2回たたく＝そこへ寄る
+      lastTap = { t:now, x:e.clientX, y:e.clientY }; a3Tap(e); } };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-  cv.addEventListener("wheel", e => { if(!A3) return; e.preventDefault(); a3Zoom(Math.exp(-e.deltaY * 0.0015)); }, { passive:false });
+  cv.addEventListener("wheel", e => { if(!A3) return; e.preventDefault(); const k = Math.exp(-e.deltaY * 0.0015); if(free()){ const st = $("a3Stage").getBoundingClientRect(); a3ZoomAt(k, e.clientX - st.left, e.clientY - st.top); } else a3Zoom(k); }, { passive:false });
+}
+// 自由：画面の点 (x0,y0) にあった地面を (x1,y1) へ動かす（押した地面が指に付いてくる）。地平の上など地面がないときは前のずらし方
+function a3PanTo(x0, y0, x1, y1){
+  if(a3Mode() !== "free" || (x0 === x1 && y0 === y1)) return;
+  const st = $("a3Stage").getBoundingClientRect(), a = a3GroundRay(x0 - st.left, y0 - st.top), b = a3GroundRay(x1 - st.left, y1 - st.top);
+  if(!a || !b){ a3Pan(x1 - x0, y1 - y0); return; }
+  const o = a3Orb(); let mx = a[0] - b[0], mz = a[1] - b[1]; const lim = o.d * .5, m = Math.hypot(mx, mz); if(m > lim){ mx *= lim / m; mz *= lim / m; }   // 地平の近くで大きく跳ばない
+  o.tx += mx; o.tz += mz; A3.orbMoved = true; a3Clamp(); a3Pills(); a3Aux(); A3.dirty = true;
+}
+// 画面の点の下の地面（m）。今のカメラの位置と向きで（描く前でも合うよう、ここで行列を合わせる）
+function a3GroundRay(sx, sy){
+  const T = A3.THREE, st = $("a3Stage"), W = st.clientWidth, H = st.clientHeight, cam = A3.cam; if(!W || !H) return null;
+  a3Camera([]); cam.updateMatrixWorld(true);
+  const rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2(sx / W * 2 - 1, -(sy / H) * 2 + 1), cam);
+  const d = rc.ray.direction, oo = rc.ray.origin; if(d.y > -0.02) return null;
+  const t = -oo.y / d.y; return [oo.x + d.x * t, oo.z + d.z * t];
+}
+// 自由：画面の点のまわりに寄る・離れる（k＞1 で寄る）。その点の地面が指の下に残る
+function a3ZoomAt(k, sx, sy){
+  if(!(k > 0) || !isFinite(k) || a3Mode() !== "free") return;
+  const o = a3Orb(), before = a3GroundRay(sx, sy), d0 = o.d;
+  o.d = o.d / k; a3Clamp(); if(o.d === d0) return;
+  const after = a3GroundRay(sx, sy);
+  if(before && after){ o.tx += before[0] - after[0]; o.tz += before[1] - after[1]; a3Clamp(); }
+  A3.orbMoved = true; a3Pills(); a3Aux(); A3.dirty = true;
+}
+// 自由：ひねった分だけ回す（2本指の真ん中のまわりに）。指を右回りにひねると景色も右回り
+function a3Rotate(da, sx, sy){
+  if(a3Mode() !== "free" || !da) return;
+  const o = a3Orb(), c = a3GroundRay(sx, sy);
+  A3.yaw += da;
+  if(c){ const after = a3GroundRay(sx, sy); if(after){ o.tx += c[0] - after[0]; o.tz += c[1] - after[1]; a3Clamp(); } }
+  A3.orbMoved = true; a3Pills(); a3Aux(); A3.dirty = true; a3Compass();
+}
+// 少しずつ寄る・離れる（2回たたく・2本指で1回たたく。約0.3秒）
+function a3ZoomAnim(k, sx, sy){
+  if(!A3) return; const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(rm){ a3ZoomAt(k, sx, sy); return; }
+  A3.zAnim = { k, sx, sy, t0:performance.now(), done:1 };
+}
+// 毎こま：滑る動き・少しずつの寄り・方位の針へ戻す動き
+function a3Anim(){
+  if(!A3) return false; let on = false; const now = performance.now();
+  if(A3.fling && a3Mode() === "free"){ const f = A3.fling, dt = Math.min(.05, (now - (f.t || now)) / 1000); f.t = now;
+    if(dt > 0){ const dx = f.vx * dt, dy = f.vy * dt; a3PanTo(f.x, f.y, f.x + dx, f.y + dy); const k = Math.exp(-dt / .32); f.vx *= k; f.vy *= k; }
+    if(Math.hypot(f.vx, f.vy) < 30) A3.fling = null; else on = true; }
+  else A3.fling = null;
+  if(A3.zAnim){ const z = A3.zAnim, u = Math.min(1, (now - z.t0) / 300), want = Math.pow(z.k, u); a3ZoomAt(want / z.done, z.sx, z.sy); z.done = want; if(u >= 1) A3.zAnim = null; else on = true; }
+  if(A3.nAnim){ const n = A3.nAnim, u = Math.min(1, (now - n.t0) / 400), e = 1 - Math.pow(1 - u, 3), o = a3Orb(); A3.yaw = n.y0 + (n.y1 - n.y0) * e; o.p = n.p0 + (n.p1 - n.p0) * e; a3Clamp(); a3Compass(); A3.dirty = true; if(u >= 1) A3.nAnim = null; else on = true; }
+  return on;
+}
+// 方位の針（自由のときだけ・右上）：北を指す。押すと北が上・真上に近い見下ろしへ（地図アプリと同じ）
+const A3_NORTH = Math.PI;   // 北が上になる向き（A3.yaw）
+function a3North(){
+  if(!A3 || a3Mode() !== "free") return;
+  const o = a3Orb(), y0 = A3.yaw, d = ((A3_NORTH - y0) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+  A3.nAnim = { t0:performance.now(), y0, y1:y0 + d, p0:o.p, p1:A3_LIM.pMax - 4 * D2R }; A3.orbMoved = true; a3Pills(); a3Aux(); A3.dirty = true;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ A3.nAnim.t0 = -1e9; a3Anim(); }
+}
+function a3Compass(){   // 景色の中で北の向き（画面の上からの角度）を測って、針を回す
+  const c = A3 && document.querySelector("#a3Act [data-a3-north]"); if(!c || !A3.cam || !A3.THREE) return;
+  if(a3Mode() === "free"){ a3Camera([]); A3.cam.updateMatrixWorld(true); }   // 描く前でも今の向きで
+  const T = A3.THREE, o = a3Orb(), a = new T.Vector3(o.tx, 0, o.tz).project(A3.cam), n = new T.Vector3(o.tx, 0, o.tz - 500).project(A3.cam);
+  const r = (Math.atan2(n.x - a.x, n.y - a.y) / D2R).toFixed(1); if(c._r !== r){ c._r = r; c.style.setProperty("--r", r + "deg"); }
 }
 // 1本指：自由と管制塔は左右に回す（前と同じ A3.yaw）。立つ・飛ぶは見回す（上下も）。追うは機体のまわりを回る
 function a3Look(dx, dy){
@@ -6926,11 +7025,12 @@ function a3Loop(){
   A3.dirty = false;
   if(!A3.lite){ const dt = now - (A3.drawn || now); A3.fr = (A3.fr || []).concat(dt).slice(-60);
     if(A3.fr.length === 60 && now - (A3.qAt || A3.t0) > 4000){ const avg = A3.fr.reduce((s, x) => s + x, 0) / 60; if(avg > 45 && A3.q > 0 && !window.A3_QLOCK) a3Quality(A3.q - 1); } }   // A3_QLOCK はテストの写真用（画面のないソフトの描画は遅いので）
+  if(a3Anim()) A3.dirty = true;   // 滑る動き・寄る・北へ戻すは毎こま描く
   if(A3.view === "fly" && a3FlyStep((now - (A3.drawn || now)) / 1000)){ A3.dirty = true; a3FlyAlt(); }   // 飛ぶ：つまみを動かしているあいだは毎こま描く
   A3.drawn = now;
   const ps = a3Planes(now);
   a3Sync(ps, now); if(A3.regAux && A3.objs.get(A3.sel)){ A3.regAux = false; a3Pills(); a3Aux(); }
-  a3Camera(ps); a3GndOffset(); a3ShadowFollow(); if(A3.sky) A3.sky.position.copy(A3.cam.position);
+  a3Camera(ps); a3GndOffset(); a3ShadowFollow(); if(a3Mode() === "free") a3Compass(); if(A3.sky) A3.sky.position.copy(A3.cam.position);
   if(A3.lmats){ const t = (now - A3.t0) / 1000; for(const m of A3.lmats) m.uniforms.uT.value = t; } a3Papi();   // 灯りの点滅と PAPI の色
   if(A3.post) a3PostRender(); else A3.r.render(A3.scene, A3.cam); a3Labels(ps);
 }
@@ -7932,7 +8032,7 @@ function a3Camera(ps){
     cam.position.set(f.x, f.y, f.z); cam.lookAt(f.x + fx * Math.cos(f.p) * 1000, f.y + Math.sin(f.p) * 1000, f.z + fz * Math.cos(f.p) * 1000); return; }
   a3Near(30);
   cam.userData.fov = 50; a3ViewOffset();
-  // 自由（前の「全体」）：はじめは北の上空から南へ見る（空港の先に着陸に向かう機体）。1本指で回す・2本指で寄る／ずらす／傾ける
+  // 自由（前の「全体」）：はじめは北の上空から南へ見る（空港の先に着陸に向かう機体）。12/7 から地図アプリと同じ：1本指でずらす・2本指でつまむ／ひねる／上下（a3Drag）
   //   11/21 の見回り8：約12km まで寄せ、見る点を空港の1km 北にして、模型をシートの上の空いた所に大きく出す
   const o = a3Orb(), c = Math.cos(o.p);
   cam.position.set(o.tx - Math.sin(yaw) * o.d * c, o.d * Math.sin(o.p), o.tz - Math.cos(yaw) * o.d * c);
@@ -8129,10 +8229,10 @@ function a3Aux(){
   if(!act) return;
   let a = "";
   if(A3.standPick) a = "";
-  else if(md === "free" && A3.orbMoved) a = `<button type="button" class="a3pbtn" data-a3-home><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>全体に戻す</button>`;
+  else if(md === "free") a = `<button type="button" class="a3rnd a3north" data-a3-north aria-label="北を上にする"><i aria-hidden="true"></i><b aria-hidden="true">N</b></button>` + (A3.orbMoved ? `<button type="button" class="a3pbtn" data-a3-home><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>全体に戻す</button>` : "");   // 方位の針（12/7）：北を指す。押すと北が上
   else if(md === "stand") a = `<button type="button" class="a3pbtn" data-a3-spots><svg viewBox="0 0 24 24" aria-hidden="true">${A3_MODES[2][2]}</svg>場所</button>`;
   else if(md === "fly") a = `<div class="a3alt"><p><b class="num" id="a3AltN">${Math.round(((A3.fl && A3.fl.y) || 0) / 10) * 10}</b><span class="u">m</span></p><small>高さ・上限 1,000m</small></div>`;
-  if(act._h !== a){ act.innerHTML = a; act._h = a; }
+  if(act._h !== a){ act.innerHTML = a; act._h = a; a3Compass(); }
   // 追う：上の札「○○ を追っています」と ×・下の「後ろ・横・前」
   const o = md === "follow" && A3.objs.get(A3.sel), p = o ? o.p : null;
   ban.hidden = !p;
@@ -8148,8 +8248,9 @@ function a3Aux(){
     clearTimeout(A3.lostTm); A3.lostTm = setTimeout(() => { if(A3){ A3.lost = null; a3Aux(); A3.dirty = true; } }, 10000 - (Date.now() - A3.lost.at) + 50); }
   // はじめての1回だけの案内
   gd.hidden = !(A3.guide && md === "free");
-  if(!gd.hidden && !gd._h){ gd._h = 1; gd.innerHTML = `<h3>指で自由に動かせます</h3><p>空港のどこへでも。地面の下と遠すぎる所には行きません</p>
-    <ul><li><i class="g1" aria-hidden="true"></i><b>回す</b><span>1本指でなぞる</span></li><li><i class="g2" aria-hidden="true"></i><b>寄る・離れる</b><span>2本指でつまむ</span></li><li><i class="g3" aria-hidden="true"></i><b>ずらす</b><span>2本指でなぞる</span></li><li><i class="g4" aria-hidden="true"></i><b>傾ける</b><span>2本指で上下に</span></li></ul>
+  if(!gd.hidden && !gd._h){ gd._h = 1; gd.innerHTML = `<h3>地図アプリと同じ操作です</h3><p>空港のどこへでも。地面の下と遠すぎる所には行きません</p>
+    <ul><li><i class="g1" aria-hidden="true"></i><b>ずらす</b><span>1本指でなぞる</span></li><li><i class="g2" aria-hidden="true"></i><b>寄る・離れる</b><span>2本指でつまむ</span></li><li><i class="g5" aria-hidden="true"></i><b>回す</b><span>2本指をひねる</span></li><li><i class="g4" aria-hidden="true"></i><b>傾ける</b><span>2本指で上下に</span></li></ul>
+    <p class="a3gtip">2回たたくと寄る・右上の針 <b>N</b> で北が上に</p>
     <button type="button" class="btn1" data-a3-guide-ok>わかった</button><small>はじめての1回だけ。右上の … からもう一度見られます</small>`; }
   if(wr){ wr.classList.toggle("a3hasban", !!p); wr.classList.toggle("a3hasact", !!a); wr.classList.toggle("a3hasside", !!p); wr.classList.toggle("a3hastoast", !!lost); }
   a3Layout();
@@ -8215,6 +8316,7 @@ document.addEventListener("click", e => {
     if(m === "stand"){ A3.picking = false; A3.standPick = true; A3.here = null; A3.card = false; a3Pills(); a3Sheet(); a3Status(); A3.dirty = true; return; }
     if(m === "fly"){ return a3FlyStart(); } }
   if(t("[data-a3-home]")) return a3Home();
+  if(t("[data-a3-north]")) return a3North();
   if(t("[data-a3-spots]")){ A3.standPick = true; A3.here = null; A3.card = false; A3.picking = false; a3Pills(); a3Sheet(); a3Status(); return; }
   if((b = t("[data-a3-spot]"))){ return a3StandAt(A3_SPOTS.find(s => s.id === b.dataset.a3Spot)); }
   if(t("[data-a3-here]")){ if(A3.here) a3StandAt(null, A3.here); return; }
