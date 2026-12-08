@@ -6,6 +6,7 @@
 #   what=read        … 掲載の中身（説明・URL・年齢区分・審査のメモ・ビルド）を読んでログに出すだけ
 #   what=auth-read   … Supabase のログインの設定（ロボット除け・メールの送り方・送信の上限）を読むだけ（秘密の値は出さない）
 #   what=captcha-off … Supabase のロボット除け（CAPTCHA）を切る（12/8 アプリの中で登録できないため。本人の了承のうえ）
+#   what=tf-invite   … TestFlight の内部テストに、アカウントの持ち主を入れる（招待のメールが届く）
 #   what=listing     … docs/store/listing-ja.json の値を空の欄に入れ、ビルドを版に付ける（「審査に提出」はしない。本人が押す）
 #   必要な設定（リポジトリの Settings → Secrets and variables → Actions → Secrets）。値はこのファイル・ログ・プルリクエストに書かない：
 #     ASC_KEY_ID     … App Store Connect API の鍵の Key ID
@@ -21,7 +22,7 @@ on:
         required: true
         default: both
         type: choice
-        options: [both, testflight, screenshots, read, listing, auth-read, captcha-off]
+        options: [both, testflight, screenshots, read, listing, auth-read, captcha-off, tf-invite]
 concurrency:
   group: app-store
   cancel-in-progress: false
@@ -60,7 +61,7 @@ jobs:
 
   listing:
     name: 掲載の中身
-    if: ${{ inputs.what == 'read' || inputs.what == 'listing' }}
+    if: ${{ inputs.what == 'read' || inputs.what == 'listing' || inputs.what == 'tf-invite' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -75,6 +76,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           WHAT: ${{ inputs.what }}
         run: |
+          if [ "$WHAT" = "tf-invite" ]; then node tools/asc_testflight.mjs jp.soramemo.app; exit; fi
           if [ "$WHAT" = "read" ]; then node tools/asc_listing.mjs read; else node tools/asc_listing.mjs apply docs/store/listing-ja.json; fi
 
   auth:
