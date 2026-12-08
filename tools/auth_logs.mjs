@@ -2,7 +2,7 @@
 //   メールは先頭1文字と @ のあと、IP は前半だけ。環境変数 SUPABASE_ACCESS_TOKEN・REF
 const { SUPABASE_ACCESS_TOKEN: tok, REF: ref } = process.env;
 const end = new Date(), start = new Date(Date.now() - 12 * 3600e3);
-const sql = process.env.PROBE ? "select source, count(*) as n from logs group by source" : "select timestamp, event_message from logs where source = 'auth' order by timestamp desc limit 1000";
+const sql = process.env.PROBE ? "select source, count(*) as n from logs group by source" : "select timestamp, source, event_message from logs where source in ('auth_logs','auth_audit_logs') or (source = 'edge_logs' and event_message like '%/auth/v1/%') order by timestamp desc limit 1000";
 const u = new URL(`https://api.supabase.com/v1/projects/${ref}/analytics/endpoints/logs`);
 u.searchParams.set("sql", sql); u.searchParams.set("iso_timestamp_start", start.toISOString()); u.searchParams.set("iso_timestamp_end", end.toISOString());
 const r = await fetch(u, { headers: { Authorization: `Bearer ${tok}` } });
@@ -16,7 +16,7 @@ if (process.env.PROBE) { console.log("列", JSON.stringify(j.result).slice(0, 60
 let n = 0; const kinds = {};
 console.log("行の数", (j.result || []).length, "出どころ", [...new Set((j.result || []).map((x) => x.source_name))].join(","));
 for (const row of j.result || []) {
-  let m; try { m = JSON.parse(row.event_message); } catch { continue; }
+  let m; try { m = JSON.parse(row.event_message); } catch { if (row.source === "edge_logs") { const t = String(row.event_message); if (/otp|verify|token|logout|user/.test(t)) { n++; console.log([ts(row.timestamp), "edge", t.replace(/[\w.+-]+@[\w.-]+/g, (e) => mask(e)).slice(0, 120)].join(" | ")); } } continue; }
   const path = m.path || "", act = m.action || m.msg || "";
   kinds[path || act] = (kinds[path || act] || 0) + 1;
   if (!/otp|verify|magiclink|mail|login|token/i.test(path + " " + act)) continue;
