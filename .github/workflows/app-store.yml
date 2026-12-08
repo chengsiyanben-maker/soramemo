@@ -141,7 +141,8 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -o pipefail
-          BUILD="1.$(TZ=Asia/Tokyo date +%y%m%d).$(TZ=Asia/Tokyo date +%H%M)"
+          # 最初に Mac から上げた「1」「2」より必ず大きくなるよう、年月日を先頭にする（例 261208.1210）。TestFlight はいちばん大きい番号を入れる
+          BUILD="$(TZ=Asia/Tokyo date +%y%m%d).$(TZ=Asia/Tokyo date +%H%M)"
           echo "ビルド番号 $BUILD"
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
