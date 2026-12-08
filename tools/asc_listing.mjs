@@ -134,10 +134,33 @@ async function apply(bundleId, file) {
   }
 }
 
+// 審査に出す（本人の「出して」のあとだけ流す）。残っている提出（差し戻し・準備中）があれば使い、版を入れて submitted にする
+async function submit(bundleId) {
+  const { app, ver } = await load(bundleId);
+  const b = (await call("GET", `/appStoreVersions/${ver.id}/build`)).data;
+  if (!b) throw new Error("版にビルドが付いていない");
+  console.log(`版 ${ver.attributes.versionString}（${ver.attributes.appStoreState}）・ビルド ${b.attributes.version}`);
+  const subs = (await call("GET", `/apps/${app.id}/reviewSubmissions?filter[platform]=IOS&filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES&limit=10`)).data;
+  let sub = subs[0];
+  if (sub) console.log(`残っている提出を使う（${sub.attributes.state}）`);
+  else {
+    sub = (await call("POST", "/reviewSubmissions", { data: { type: "reviewSubmissions", attributes: { platform: "IOS" }, relationships: { app: { data: { type: "apps", id: app.id } } } } })).data;
+    console.log("新しい提出を作った");
+  }
+  const items = (await call("GET", `/reviewSubmissions/${sub.id}/items?include=appStoreVersion&limit=20`)).data;
+  if (!items.some((i) => i.relationships?.appStoreVersion?.data?.id === ver.id)) {
+    await call("POST", "/reviewSubmissionItems", { data: { type: "reviewSubmissionItems", relationships: { reviewSubmission: { data: { type: "reviewSubmissions", id: sub.id } }, appStoreVersion: { data: { type: "appStoreVersions", id: ver.id } } } } });
+    console.log("版を提出に入れた");
+  }
+  const r = (await call("PATCH", `/reviewSubmissions/${sub.id}`, { data: { type: "reviewSubmissions", id: sub.id, attributes: { submitted: true } } })).data;
+  console.log(`審査に出した：${r.attributes.state}`);
+}
+
 const [cmd, file] = process.argv.slice(2);
 const main = async () => {
   if (!kid || !iss || !p8) throw new Error("ASC_KEY_ID・ASC_ISSUER_ID・ASC_KEY_P8 がまだ入っていない");
   if (cmd === "read") return read("jp.soramemo.app", "ja");
+  if (cmd === "submit") return submit("jp.soramemo.app");
   if (cmd === "apply" && file) { await apply("jp.soramemo.app", file); return read("jp.soramemo.app", "ja"); }
   throw new Error("使い方：read / apply <listing.json>");
 };
