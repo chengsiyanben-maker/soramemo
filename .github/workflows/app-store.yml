@@ -87,6 +87,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: 読む・切る
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -96,16 +100,7 @@ jobs:
           set -euo pipefail
           U="https://api.supabase.com/v1/projects/$REF/config/auth"
           show() { curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$U" | jq '{security_captcha_enabled, security_captcha_provider, external_email_enabled, disable_signup, mailer_otp_length, smtp_host, smtp_port, smtp_user_set: (.smtp_user != null and .smtp_user != ""), smtp_admin_email, smtp_max_frequency, rate_limit_email_sent, rate_limit_otp, site_url, uri_allow_list}'; }
-          if [ "$WHAT" = "auth-logs" ]; then
-            # 直近12時間の、コードを送る求め（/otp）とその結果。メールは先頭1文字と @ のあと、IP は前半だけ出す
-            END=$(date -u +%Y-%m-%dT%H:%M:%SZ); START=$(date -u -d '12 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-            SQL="select timestamp, event_message from auth_logs where event_message like '%/otp%' or event_message like '%mail.send%' or event_message like '%user_recovery_requested%' or event_message like '%magiclink%' or event_message like '%otp%' order by timestamp desc limit 200"
-            curl -sfG -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs.all" \
-              --data-urlencode "sql=$SQL" --data-urlencode "iso_timestamp_start=$START" --data-urlencode "iso_timestamp_end=$END" \
-              | jq -r '.result[]? | .event_message' \
-              | jq -rR 'fromjson? | [(.time // .timestamp // ""), (.msg // .action // ""), (.path // ""), ((.status // "")|tostring), ((.actor_username // .traits.user_email // .user_email // "") | sub("^(?<a>.).*@"; "\(.a)…@")), ((.remote_addr // .request_remote_addr // "") | sub("\\.[0-9]+\\.[0-9]+$"; ".x.x")), ((.user_agent // .header // "") | tostring | .[0:60])] | @tsv' | head -150
-            exit 0
-          fi
+          if [ "$WHAT" = "auth-logs" ]; then node tools/auth_logs.mjs; exit 0; fi
           show
           if [ "$WHAT" = "captcha-off" ]; then
             curl -sf -X PATCH -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d '{"security_captcha_enabled": false}' "$U" > /dev/null
