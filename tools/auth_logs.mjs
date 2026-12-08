@@ -3,7 +3,7 @@
 const { SUPABASE_ACCESS_TOKEN: tok, REF: ref } = process.env;
 const end = new Date(), start = new Date(Date.now() - 12 * 3600e3);
 const sql = "select timestamp, event_message from auth_logs order by timestamp desc limit 1000";
-const u = new URL(`https://api.supabase.com/v1/projects/${ref}/analytics/endpoints/logs.all`);
+const u = new URL(`https://api.supabase.com/v1/projects/${ref}/analytics/endpoints/logs`);
 u.searchParams.set("sql", sql); u.searchParams.set("iso_timestamp_start", start.toISOString()); u.searchParams.set("iso_timestamp_end", end.toISOString());
 const r = await fetch(u, { headers: { Authorization: `Bearer ${tok}` } });
 if (!r.ok) { console.error("読めない", r.status, (await r.text()).slice(0, 300)); process.exit(1); }
