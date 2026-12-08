@@ -2,7 +2,7 @@
 //   メールは先頭1文字と @ のあと、IP は前半だけ。環境変数 SUPABASE_ACCESS_TOKEN・REF
 const { SUPABASE_ACCESS_TOKEN: tok, REF: ref } = process.env;
 const end = new Date(), start = new Date(Date.now() - 12 * 3600e3);
-const sql = "select timestamp, event_message from auth_logs order by timestamp desc limit 1000";
+const sql = "select timestamp, source_name, event_message from logs where source_name like '%auth%' order by timestamp desc limit 1000";
 const u = new URL(`https://api.supabase.com/v1/projects/${ref}/analytics/endpoints/logs`);
 u.searchParams.set("sql", sql); u.searchParams.set("iso_timestamp_start", start.toISOString()); u.searchParams.set("iso_timestamp_end", end.toISOString());
 const r = await fetch(u, { headers: { Authorization: `Bearer ${tok}` } });
@@ -13,6 +13,7 @@ const mask = (e) => String(e || "").replace(/^(.).*@/, "$1…@");
 const ip = (a) => String(a || "").replace(/\.\d+\.\d+$/, ".x.x").replace(/(:[0-9a-f]*){4}$/i, ":…");
 const ts = (t) => new Date(typeof t === "number" ? t / 1000 : t).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" });
 let n = 0; const kinds = {};
+console.log("行の数", (j.result || []).length, "出どころ", [...new Set((j.result || []).map((x) => x.source_name))].join(","));
 for (const row of j.result || []) {
   let m; try { m = JSON.parse(row.event_message); } catch { continue; }
   const path = m.path || "", act = m.action || m.msg || "";
