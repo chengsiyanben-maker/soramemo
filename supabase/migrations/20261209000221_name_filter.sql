@@ -66,7 +66,7 @@ update public.co3_alliances set name = 'アライアンス' || id where ops.name
 
 -- 運営：名前を探す（会社・アライアンス。p_q が空なら新しい順に）
 create or replace function public.admin_names(p_q text default null, p_limit integer default 50) returns jsonb
-language plpgsql stable security definer set search_path = public, ops set statement_timeout = '10s' as $$
+language plpgsql stable security definer set search_path = public, ops as $$
 declare lim integer := least(greatest(coalesce(p_limit, 50), 1), 200); q text := nullif(btrim(coalesce(p_q, '')), '');
 begin
   if not is_admin() then raise exception 'admin only'; end if;
@@ -85,7 +85,7 @@ grant execute on function public.admin_names(text, integer) to authenticated;
 
 -- 運営：名前を初めの名前に戻す。p_kind は company（p_id＝利用者ID）か alliance（p_id＝アライアンスの番号）
 create or replace function public.admin_name_reset(p_kind text, p_id text, p_note text default null) returns text
-language plpgsql security definer set search_path = public, ops set statement_timeout = '10s' as $$
+language plpgsql security definer set search_path = public, ops as $$
 declare old text; nn text;
 begin
   if not is_admin() then raise exception 'admin only'; end if;

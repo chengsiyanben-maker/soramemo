@@ -17,6 +17,8 @@ const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
 for (const f of files) if (f < FILE) await db.exec(fs.readFileSync(dir + f, 'utf8'));
 const before = (await db.query(`select count(*)::int n from pg_class c join pg_namespace s on s.oid = c.relnamespace where c.relkind = 'r' and s.nspname in ('public', 'ops', 'co3')`)).rows[0].n;
 await db.exec(fs.readFileSync(dir + FILE, 'utf8'));
+// この移行の直後に数える（あとの移行で表が増えるのは、この移行のせいではない）
+const afterOwn = (await db.query(`select count(*)::int n from pg_class c join pg_namespace s on s.oid = c.relnamespace where c.relkind = 'r' and s.nspname in ('public', 'ops', 'co3')`)).rows[0].n;
 for (const f of files) if (f > FILE) await db.exec(fs.readFileSync(dir + f, 'utf8'));
 let bad = 0; const check = (label, ok, v) => { console.log((ok ? 'OK ' : 'NG ') + label, ok ? '' : JSON.stringify(v)); if (!ok) bad++; };
 const q1 = async (sql) => Object.values((await db.query(sql)).rows[0] ?? {})[0];
@@ -58,8 +60,7 @@ await db.exec(`reset role`);
 check('anon で呼ぶと断られる', denied, null);
 
 // 4：表・RLS
-const after = (await q1(`select count(*)::int n from pg_class c join pg_namespace s on s.oid = c.relnamespace where c.relkind = 'r' and s.nspname in ('public', 'ops', 'co3')`));
-check('新しい表を作っていない', after === before, [before, after]);
+check('新しい表を作っていない', afterOwn === before, [before, afterOwn]);
 check('ops は anon・authenticated から見えないまま', await q1(`select has_schema_privilege('anon', 'ops', 'usage') or has_schema_privilege('authenticated', 'ops', 'usage')`) === false, null);
 
 console.log(bad ? `NG ${bad}` : 't161 すべて OK');
