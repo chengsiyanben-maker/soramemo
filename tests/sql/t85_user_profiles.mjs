@@ -75,7 +75,7 @@ check('ログインしていなくても版の一覧は読める', anonN === ver
 check('利用者は版を足せない・直せない', await as(A, () => fails(`insert into public.terms_versions values ('terms', '2099-01-01', '2099-01-01', 'https://soramemo.jp/terms.html')`))
   && await as(A, () => fails(`update public.terms_versions set url = 'https://example.com/'`)) && await fails(`set role anon; delete from public.terms_versions`)); await db.exec('reset role');
 const cur = await as(A, async () => (await db.query(`select public.terms_current() as v`)).rows[0].v);
-check('いま有効な版がわかる', cur.terms === '2026-10-15' && cur.privacy === '2026-10-21', cur);
+check('いま有効な版がわかる（いちばん新しい版。12/10 プライバシーは 2026-12-10 に改定）', cur.terms === '2026-10-15' && cur.privacy === '2026-12-10', cur);
 check('一覧にない規約の版では同意できない', await as(A, () => fails(`select public.agree_terms('2020-01-01', '2026-10-21')`)));
 check('一覧にないプライバシーの版では同意できない', await as(A, () => fails(`select public.agree_terms('2026-10-15', '2026-10-15')`)));
 await db.exec(`insert into public.terms_versions values ('terms', '2099-01-01', '2099-01-01', 'https://soramemo.jp/terms.html')`);
