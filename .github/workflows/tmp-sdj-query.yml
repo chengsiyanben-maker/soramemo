@@ -1,0 +1,26 @@
+# 一時的：12/10 仙台の緊急着陸を読むだけで調べる（本人了承 12/10。調べ終わったらブランチごと消す）
+name: tmp sdj query
+on:
+  push:
+    branches: [tmp/sdj-emergency-query]
+permissions:
+  contents: read
+jobs:
+  q:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update -q && sudo apt-get install -y -q postgresql-client)
+      - env:
+          PM_READER_URL: ${{ secrets.PM_READER_URL }}
+        run: |
+          mkdir -p out
+          psql "$PM_READER_URL" -v ON_ERROR_STOP=0 -q -f tmp_q/q.sql > out/log.txt 2>&1 || true
+          wc -l out/*.csv || true
+          cd out && tar czf r.tgz *.csv log.txt && openssl rand -out k 32 && openssl enc -aes-256-cbc -pbkdf2 -salt -in r.tgz -out r.enc -pass file:k && openssl pkeyutl -encrypt -pubin -inkey ../tmp_q/pub.pem -pkeyopt rsa_padding_mode:oaep -in k -out k.enc && rm -f k r.tgz *.csv log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r
+          path: out/
+          retention-days: 1
