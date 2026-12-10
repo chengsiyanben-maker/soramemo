@@ -21,8 +21,9 @@ Deno.serve(async (req) => {
     // 失敗したら削除を止める（精算のあとに auth.users の on delete cascade で経営の表が消えるのが正しい順番）
     const { error: settleError } = await admin.rpc("co3_leave_settle", { p_uid: user.id });
     if (settleError) throw settleError;
-    const { data: sub } = await admin.from("subscriptions").select("status, provider_subscription").eq("user_id", user.id).maybeSingle();
-    if (sub?.provider_subscription && ["active", "trialing", "past_due", "unpaid", "incomplete"].includes(sub.status)) {
+    const { data: sub } = await admin.from("subscriptions").select("status, provider, provider_subscription").eq("user_id", user.id).maybeSingle();
+    // App Store で買った人（provider "apple"）の支払いはサーバーからは止められない。アプリの削除の説明で、本人に App Store で解約してもらう
+    if (sub?.provider === "stripe" && sub?.provider_subscription && ["active", "trialing", "past_due", "unpaid", "incomplete"].includes(sub.status)) {
       if (!STRIPE_READY) return json({ error: "定期支払いを止められませんでした。時間をおいて試してください。" }, 500);
       await stripe.subscriptions.cancel(sub.provider_subscription);
     }

@@ -28,6 +28,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 class AppViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppleSignInPlugin())
+        bridge?.registerPluginInstance(StorePlugin())   // 12/10 そらメモ＋の App Store の課金の準備（web の IAP_ON が false のあいだは呼ばれない）
     }
 }
 

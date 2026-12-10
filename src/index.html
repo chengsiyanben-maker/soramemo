@@ -5379,7 +5379,7 @@ div.rwdh{cursor:default}
     <div class="set-row" id="loginRow"><div>ログイン<small>記録をサーバーに保存します。メールアドレスに届くコードでログインできます。</small></div><button class="btn2" id="mpLogin">ログインする</button></div>
     <div class="set-row" id="nameRow" hidden><div>表示名<small id="nameNow"></small></div><button class="btn2" id="nameEdit">変える</button></div>
     <div class="set-row" id="acctRow" hidden><div>ログイン中<small id="acctEmail"></small></div><button class="btn2" id="logout">ログアウト</button></div>
-    <div class="set-row" id="delRow" hidden><div>アカウントを削除<small>アカウントとすべての記録を消します。そらメモ＋に加入中なら解約されます。元に戻せません。</small></div><button class="btn2 danger" id="delAcct">削除</button></div>
+    <div class="set-row" id="delRow" hidden><div>アカウントを削除<small id="delNote">アカウントとすべての記録を消します。そらメモ＋に加入中なら解約されます。元に戻せません。</small></div><button class="btn2 danger" id="delAcct">削除</button></div>
   </section>
   <section class="mp-sec" data-mp-sec="acct" aria-labelledby="mpPlus" hidden><h4 id="mpPlus">そらメモ＋</h4>
     <div class="set-row"><div>プラン<small id="plusInfo"></small></div><div class="plusbtns"><button class="btn2" id="plusBtn" hidden></button><button class="btn1" id="plusBtnYear" hidden data-act="checkout" data-plan="year">年額4,800円</button></div></div>
@@ -5390,7 +5390,8 @@ div.rwdh{cursor:default}
       <li>ステータスの先読み（到達の予測・あと何回）</li>
       <li>羽田の運用の推定の詳しい理由（気象通報の詳しい値）</li>
     </ul>
-    <p class="hint">月額500円、または年額4,800円（2か月分お得）。</p>
+    <p class="hint" id="plusPriceNote">月額500円、または年額4,800円（2か月分お得）。</p>
+    <div id="iapBox" hidden></div>
   </section>
   <section class="mp-sec" data-mp-sec="lo" aria-labelledby="mpPersona"><h4 id="mpPersona">表示の編集</h4>
     <div class="set-row"><div><small>見たいものだけにできます。隠しても記録や機能は消えません。</small></div></div>
@@ -14011,14 +14012,21 @@ document.addEventListener("click", e => { if(e.target.closest("[data-flush]")) f
 
 /* ---------- そらメモ＋（年間まとめ・一括取り込み・羽田の運用の詳しい理由） ---------- */
 let PLUS = false, PLUS_UNTIL = null;
+// App Store のサブスクリプション（12/10 準備だけ・下の「App Store のサブスクリプションで売る」）。false のあいだは何もしない
+const IAP_ON = false;
+const IAP_IDS = ["jp.soramemo.app.plus.month", "jp.soramemo.app.plus.year"];   // App Store Connect の商品 ID。サーバーの APPLE_IAP_PRODUCTS とそろえる
+let IAP_PRODUCTS = null, IAP_BUSY = false, IAP_STARTED = false, IAP_MSG = "";
+const iapOn = () => IAP_ON && NATIVE && !!capPlugin("Store");
 const plusOn = () => demo || (SERVER && PLUS);
 async function loadPlus(){ if(!sb || !user){ PLUS = false; return; }
-  const { data, error } = await sb.rpc("plus_status"); if(!error && data){ PLUS = !!data.plus; PLUS_UNTIL = data.until ? Date.parse(data.until) : null; } }
+  const { data, error } = await sb.rpc("plus_status"); if(!error && data){ PLUS = !!data.plus; PLUS_UNTIL = data.until ? Date.parse(data.until) : null; }
+  if(iapOn() && !IAP_STARTED) setTimeout(iapStart, 0); }
 function renderPlusSettings(){
   const info = $("plusInfo"), btn = $("plusBtn");
   btn.hidden = true; $("plusBtnYear").hidden = true;
   if(demo){ info.textContent = "デモモードでは、年間まとめ・一括取り込み・ステータスの先読み・羽田の運用の詳しい理由をお試しできます。"; return; }
   // アプリの中では申し込みと解約の入口を出さない（決定事項【11/18】そらメモ＋はアプリの中で売らない）。加入中の人の特典はそのまま使える
+  if(iapOn() && SERVER){ iapRender(); return; }   // 12/10 準備：IAP_ON のときだけ App Store のサブスクリプション（いまは false なので通らない）
   if(NATIVE && SERVER){ info.textContent = PLUS ? `加入中${PLUS_UNTIL ? `（次の更新 ${fmtD(PLUS_UNTIL)}）` : ""}。` : "アプリの中では、そらメモ＋の申し込みはできません。"; return; }
   if(!SERVER){ info.textContent = "年間まとめ・過去フライトの一括取り込み・ステータスの先読み・羽田の運用の詳しい理由（月額500円・年額4,800円）。サーバー版でログインすると申し込めます。"; return; }
   if(!user){ info.textContent = "ログインすると申し込めます（月額500円・年額4,800円）。"; return; }
@@ -14036,6 +14044,73 @@ async function plusGo(b){
 }
 $("plusBtn").onclick = () => plusGo($("plusBtn"));
 $("plusBtnYear").onclick = () => plusGo($("plusBtnYear"));
+
+/* ---------- そらメモ＋を App Store のサブスクリプションで売る（12/10 準備だけ。本人「課金の機能はすぐ入れられるようにしたい」）
+   IAP_ON が false のあいだは何もしない：画面に出さない・App Store に問い合わせない・サーバーの plus-apple も呼ばない
+   （1.0.1 の審査メモ「アプリ内課金なし」のまま）。ON にする手順は docs/store/iap-setup.md
+   ・アプリの部品：ios-app/ios/App/App/StorePlugin.swift（StoreKit 2）
+   ・サーバー：plus-apple（買った記録の署名を確かめて subscriptions に書く）・plus-apple-notify（Apple からの更新・解約の通知）
+   ・加入の記録はウェブ（Stripe）と同じ表なので、plusOn() で開く機能はどちらで買っても同じ
+   ・方針（本人 12/9）：課金は稼ぎ・ランキングに効かせない。バックアップは有料にしない */
+   // IAP_ON・IAP_IDS・iapOn は上の「そらメモ＋」の頭（loadPlus より前に読まれるように）
+const iapStore = () => capPlugin("Store");
+const iapPeriod = p => ({ "1month": "1か月", "1year": "1年" })[p] || p;
+async function iapSend(jws){   // 買った（復元した）記録をサーバーで確かめてもらう
+  const { data, error } = await sb.functions.invoke("plus-apple", { body: { jws } });
+  if(error){ let m = "購入をサーバーで確かめられませんでした。少し待ってから「購入を復元」を押してください。"; try{ const j = await error.context.json(); if(j.error) m = j.error; }catch(_){} throw new Error(m); }
+  return data;
+}
+async function iapStart(){   // ログインしたあと1回：アプリの外での更新・返金を見張り、いま有効な記録をサーバーにそろえる（黙って）
+  if(!iapOn() || IAP_STARTED || !sb || !user) return; IAP_STARTED = true;
+  const S = iapStore();
+  try{ await S.addListener("transaction", async ev => { try{ if(ev && ev.jws && user){ await iapSend(ev.jws); await loadPlus(); render(); } }catch(_){} });
+    await S.start();
+    const { jws } = await S.current(); for(const j of (jws || [])){ try{ await iapSend(j); }catch(_){} }
+    if(jws && jws.length){ await loadPlus(); render(); } }catch(_){}
+}
+async function iapLoadProducts(){
+  if(IAP_PRODUCTS) return;
+  try{ const { products } = await iapStore().products({ ids: IAP_IDS }); IAP_PRODUCTS = IAP_IDS.map(id => (products || []).find(p => p.id === id)).filter(Boolean); }
+  catch(_){ IAP_PRODUCTS = []; }
+  renderPlusSettings();
+}
+function iapRender(){
+  const sec = $("mpPlus") && $("mpPlus").closest("section"), box = $("iapBox"), info = $("plusInfo");
+  if(sec) sec.hidden = false; $("plusPriceNote").hidden = true; box.hidden = false;
+  if(!user){ info.textContent = "ログインすると申し込めます。"; box.innerHTML = ""; return; }
+  if(PLUS){
+    info.textContent = `加入中${PLUS_UNTIL ? `（次の更新 ${fmtD(PLUS_UNTIL)}）` : ""}。`;
+    box.innerHTML = `<div class="plusbtns"><button class="btn2" type="button" data-iap="manage">管理・解約</button></div>${IAP_MSG ? `<p class="msg">${esc(IAP_MSG)}</p>` : ""}`;
+    return;
+  }
+  info.textContent = "";
+  if(IAP_PRODUCTS == null){ box.innerHTML = `<p class="hint">値段を読み込んでいます…</p>`; iapLoadProducts(); return; }
+  const btns = IAP_PRODUCTS.map((p, i) => `<button class="${i ? "btn1" : "btn2"}" type="button" data-iap="buy" data-id="${esc(p.id)}"${IAP_BUSY ? " disabled" : ""}>${esc(p.price)}／${esc(iapPeriod(p.period))}</button>`).join("");
+  box.innerHTML = (IAP_PRODUCTS.length ? `<div class="plusbtns">${btns}</div>` : `<p class="hint">いまは申し込めません。少したってから開き直してください。</p>`)
+    + `<p class="hint">自動更新のサブスクリプションです。期間の終わる24時間前までに解約しないと、同じ期間で自動で更新され、App Store のアカウントに請求されます。解約は iPhone の 設定 → Apple ID → サブスクリプション（下の「管理・解約」）からできます。</p>`
+    + `<div class="plusbtns"><button class="btn2" type="button" data-iap="restore"${IAP_BUSY ? " disabled" : ""}>購入を復元</button><button class="btn2" type="button" data-iap="manage">管理・解約</button></div>`
+    + `<p class="hint"><a href="terms.html" target="_blank" rel="noopener">利用規約</a>・<a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a></p>`
+    + (IAP_MSG ? `<p class="msg">${esc(IAP_MSG)}</p>` : "");
+}
+async function iapAct(act, id){
+  if(!iapOn() || IAP_BUSY) return;
+  const S = iapStore();
+  if(act === "manage"){ try{ await S.manage(); }catch(_){} await loadPlus(); renderPlusSettings(); return; }
+  IAP_BUSY = true; IAP_MSG = act === "buy" ? "App Store の画面を開いています…" : "購入を確かめています…"; renderPlusSettings();
+  track("plus_iap_" + act, id || null);
+  try{
+    const list = act === "buy" ? [(await S.purchase({ id, account: user.id })).jws] : ((await S.restore()).jws || []);
+    for(const j of list) await iapSend(j);
+    await loadPlus();
+    IAP_MSG = PLUS ? "そらメモ＋が有効になりました。" : act === "restore" ? "このアカウントで有効な購入は見つかりませんでした。" : "反映に時間がかかっています。少したってから「購入を復元」を押してください。";
+  }catch(e){
+    const c = e && e.code;
+    IAP_MSG = c === "CANCELED" ? "" : c === "PENDING" ? "購入の承認を待っています。承認されると自動で有効になります。" : (e && e.message) || "買えませんでした。";
+  }
+  IAP_BUSY = false; render(); renderPlusSettings();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-iap]"); if(b) iapAct(b.dataset.iap, b.dataset.id); });
+if(IAP_ON && NATIVE){ const d = document.getElementById("delNote"); if(d) d.textContent = "アカウントとすべての記録を消します。ウェブで申し込んだそらメモ＋は解約されます。App Store で申し込んだ人は、iPhone の 設定 → Apple ID → サブスクリプション から解約してください（アカウントを消しても止まりません）。元に戻せません。"; }
 async function afterCheckout(){
   const q = new URLSearchParams(location.search).get("plus"); if(!q) return;
   history.replaceState(null, "", location.pathname);
