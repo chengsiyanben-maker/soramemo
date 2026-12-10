@@ -20874,7 +20874,7 @@ function authCapOff(){ try{ if(window.turnstile && typeof window.turnstile.remov
 function authClose(){ if($("dAuth").open) $("dAuth").close(); authCapOff(); }
 $("dAuth").addEventListener("close", authCapOff);   // Esc などで閉じたときも片付ける
 // 登録の途中や同意の画面は、Esc で閉じない（閉じても次に開いたときにまた出る）
-$("dAuth").addEventListener("cancel", e => { if(AU.flow === "gate" || (AU.flow === "signup" && !["email", "code"].includes(AU.step))) e.preventDefault(); });
+$("dAuth").addEventListener("cancel", e => { if(AU.flow === "gate" || (AU.flow === "signup" && !["email", "code"].includes(AU.step)) || (NATIVE && AU.flow === "onb" && OBS.step === "o5")) e.preventDefault(); });
 const AU_ICON = {
   spot:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>',
   shugyo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 13.5l19-7-5 13-3.4-5.2z"/><path d="M13.1 14.3L21.5 6.5"/></svg>',
@@ -21218,7 +21218,8 @@ function obTop(){
   const i = OB_STEPS.indexOf(OBS.step);
   if(OBS.single) return `<div class="top"><button class="back" type="button" data-ob="close" aria-label="閉じる">×</button><span></span><span style="width:40px"></span></div>`;
   const bars = i >= 0 ? `<div class="steps obsteps" aria-label="4つのうち${i + 1}つ目">${OB_STEPS.map((s, k) => `<i class="${k < i ? "done" : k === i ? "on" : ""}"></i>`).join("")}<span class="obn">${i + 1} / ${OB_STEPS.length}</span></div>` : "<span></span>";
-  return `<div class="top"><button class="back" type="button" data-ob="back" aria-label="戻る">←</button>${bars}${OBS.step === "o5" ? '<span style="width:40px"></span>' : '<button class="skip" type="button" data-ob="skip">あとで</button>'}</div>`;
+  const back = OBS.step === "o5" && NATIVE ? '<span style="width:40px"></span>' : '<button class="back" type="button" data-ob="back" aria-label="戻る">←</button>';   // 12/9 審査 5.1.1(iv)：アプリの位置の説明（o5）からは、必ず iPhone の確認へ進む（戻る・あとでは出さない）
+  return `<div class="top">${back}${bars}${OBS.step === "o5" ? '<span style="width:40px"></span>' : '<button class="skip" type="button" data-ob="skip">あとで</button>'}</div>`;
 }
 const obApName = id => BY[id] ? placeShort(BY[id].iata) : "";
 const obChip = (a, on, attr) => `<button class="obchip${on ? " on" : ""}" type="button" ${attr}="${a.id}" aria-pressed="${on}">${on ? OB_ICON.pin : ""}${esc(placeShort(a.iata))}</button>`;
@@ -21271,7 +21272,9 @@ function obnRender(st, ft){
       <div class="card obgoal"><small>最初の小目標</small><b>${esc(placeShort(base.iata))}でチェックインして、最初の印に</b><span>${esc(rg)}の空港 ${rl.length}（メモ ${rm}）</span></div>
       <div class="card obperm"><div>${OB_ICON.loc}<p><b>位置情報</b>空港の中にいるか確かめて、印を押すために使います。${NATIVE ? "アプリを開いている間だけで、送るのは印を押すときだけです" : "このページを開いている間だけで、送るのは印を押すときだけです"}</p></div>
         <div>${OB_ICON.bell}<p><b>通知 <small>入れなくても使えます</small></b>空港の知らせをピン止めしたときに聞きます。いまは聞きません</p></div></div>${auMsg()}<div class="spacer"></div>`;
-    foot = `<button class="cta" type="button" data-ob="allow"${AU.busy ? " disabled" : ""}>次へ（位置の許可を聞きます）</button><button class="ghost" type="button" data-ob="later">あとで設定する</button>`;
+    foot = NATIVE
+      ? `<button class="cta" type="button" data-ob="allow"${AU.busy ? " disabled" : ""}>次へ</button><p class="nvfoot">このあと iPhone の確認が出ます。許可しなくても、図鑑・フライト・いまの空港は見られます。<br>あとから iPhone の設定で変えられます。</p>`   // 12/9 審査 5.1.1(iv)：「あとで設定する」は出さない
+      : `<button class="cta" type="button" data-ob="allow"${AU.busy ? " disabled" : ""}>次へ（位置の許可を聞きます）</button><button class="ghost" type="button" data-ob="later">あとで設定する</button>`;
   }
   st.innerHTML = top; ft.innerHTML = foot;
 }
