@@ -1,7 +1,9 @@
 // POST /functions/v1/delete-account  body: { confirm: "削除" }
 // 本人のアカウントと、すべての記録（チェックイン・フライト・記録帳・会社・機材・施設・加入情報・表示の設定 user_view_prefs）を消す。
-// まずエアライン経営の精算（co3_leave_settle）をし、失敗したら消さない。そらメモ＋に加入中なら、次に Stripe の定期支払いを止める。各表は auth.users を on delete cascade で参照している。
+// まずエアライン経営の精算（co3_leave_settle）をし、失敗したら消さない。そらメモ＋に加入中なら、次に Stripe の定期支払いを止める。
+// Apple でサインインした人は、消す前に Apple との連携を解く（12/10 1.0.1。審査 5.1.1(v)）。解けなくても削除は止めない（ログに残す）。各表は auth.users を on delete cascade で参照している。
 import { admin, CORS, json, rateOk, STRIPE_READY, stripe, userFrom } from "../_shared/plus.ts";
+import { APPLE_READY, revokeToken } from "../_shared/apple.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -23,6 +25,10 @@ Deno.serve(async (req) => {
     if (sub?.provider_subscription && ["active", "trialing", "past_due", "unpaid", "incomplete"].includes(sub.status)) {
       if (!STRIPE_READY) return json({ error: "定期支払いを止められませんでした。時間をおいて試してください。" }, 500);
       await stripe.subscriptions.cancel(sub.provider_subscription);
+    }
+    if (APPLE_READY) {
+      const { data: at } = await admin.from("apple_tokens").select("refresh_token").eq("user_id", user.id).maybeSingle();
+      if (at?.refresh_token && !(await revokeToken(at.refresh_token))) console.error("delete-account: apple revoke failed");
     }
     const { error } = await admin.auth.admin.deleteUser(user.id);
     if (error) throw error;

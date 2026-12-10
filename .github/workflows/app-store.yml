@@ -5,6 +5,7 @@
 #   what=both        … 両方
 #   what=read        … 掲載の中身（説明・URL・年齢区分・審査のメモ・ビルド）を読んでログに出すだけ
 #   what=auth-read   … Supabase のログインの設定（ロボット除け・メールの送り方・送信の上限）を読むだけ（秘密の値は出さない）
+#   what=apple-on    … Supabase のログインで Apple を有効にする（12/10 1.0.1。client id はアプリの bundle id。アプリの中の signInWithIdToken だけで使う）
 #   what=captcha-off … Supabase のロボット除け（CAPTCHA）を切る（12/8 アプリの中で登録できないため。本人の了承のうえ）
 #   what=tf-invite   … TestFlight の内部テストに、アカウントの持ち主を入れる（招待のメールが届く）
 #   what=submit      … 版 1.0 を審査に出す（本人が「出して」と言ったときだけ）
@@ -23,7 +24,7 @@ on:
         required: true
         default: both
         type: choice
-        options: [both, testflight, screenshots, read, listing, auth-read, captcha-off, tf-invite, submit]
+        options: [both, testflight, screenshots, read, listing, auth-read, captcha-off, apple-on, tf-invite, submit]
 concurrency:
   group: app-store
   cancel-in-progress: false
@@ -83,7 +84,7 @@ jobs:
 
   auth:
     name: ログインの設定
-    if: ${{ inputs.what == 'auth-read' || inputs.what == 'captcha-off' }}
+    if: ${{ inputs.what == 'auth-read' || inputs.what == 'captcha-off' || inputs.what == 'apple-on' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -95,11 +96,16 @@ jobs:
         run: |
           set -euo pipefail
           U="https://api.supabase.com/v1/projects/$REF/config/auth"
-          show() { curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$U" | jq '{security_captcha_enabled, security_captcha_provider, external_email_enabled, disable_signup, mailer_otp_length, smtp_host, smtp_port, smtp_user_set: (.smtp_user != null and .smtp_user != ""), smtp_admin_email, smtp_max_frequency, rate_limit_email_sent, rate_limit_otp, site_url, uri_allow_list}'; }
+          show() { curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$U" | jq '{security_captcha_enabled, security_captcha_provider, external_email_enabled, disable_signup, mailer_otp_length, smtp_host, smtp_port, smtp_user_set: (.smtp_user != null and .smtp_user != ""), smtp_admin_email, smtp_max_frequency, rate_limit_email_sent, rate_limit_otp, site_url, uri_allow_list, external_apple_enabled, external_apple_client_id}'; }
           show
           if [ "$WHAT" = "captcha-off" ]; then
             curl -sf -X PATCH -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d '{"security_captcha_enabled": false}' "$U" > /dev/null
             echo "ロボット除けを切った。切ったあと："
+            show
+          fi
+          if [ "$WHAT" = "apple-on" ]; then
+            curl -sf -X PATCH -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d '{"external_apple_enabled": true, "external_apple_client_id": "jp.soramemo.app"}' "$U" > /dev/null
+            echo "Apple でサインインを有効にした。有効にしたあと："
             show
           fi
 
