@@ -8,7 +8,8 @@ import { createHash } from "node:crypto";
 
 const HERE = new URL(".", import.meta.url).pathname, WEB = path.join(HERE, "../web"), OUT = path.join(HERE, "www");
 // 入れないもの：サービスワーカー（アプリの中では使わない）・検索エンジン向け・独自ドメインの設定・公開ページの「空港のいま」と画像の置き場（アプリの画面からは使わない）
-const SKIP = new Set(["sw.js", "robots.txt", "sitemap.xml", "CNAME", "og"]);
+// 12/9 審査（3.1.1・2.1）：特定商取引法の表記（そらメモ＋の値段）もアプリに入れない。そらメモ＋はアプリで売らない
+const SKIP = new Set(["sw.js", "robots.txt", "sitemap.xml", "CNAME", "og", "tokushoho.html"]);
 const skip = (rel) => SKIP.has(rel) || /^now(-[a-z]{3})?\.html$/.test(rel);
 
 if (!fs.existsSync(path.join(WEB, "index.html"))) throw new Error("web/index.html がありません。先に node tools/build.mjs を流してください");
