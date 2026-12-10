@@ -61,6 +61,8 @@ async function main() {
   if (!app) throw new Error(`App Store Connect に ${bundleId} のアプリがない`);
   const vers = (await call("GET", `/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
   const ver = vers.find((v) => EDITABLE.has(v.attributes.appStoreState) || EDITABLE.has(v.attributes.appVersionState));
+  // ASC_VERSION があれば、その番号の版にだけ入れる（12/10：1.0.1 の7枚を 1.0 に入れない）
+  if (ver && process.env.ASC_VERSION && ver.attributes.versionString !== process.env.ASC_VERSION) throw new Error(`変えられる版は ${ver.attributes.versionString}。${process.env.ASC_VERSION} の画像は入れない`);
   if (!ver) throw new Error(`画像を変えられる版がない（${vers.map((v) => `${v.attributes.versionString}:${v.attributes.appStoreState}`).join(", ")}）`);
   console.log(`版 ${ver.attributes.versionString}（${ver.attributes.appStoreState}）`);
   const locs = (await call("GET", `/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)).data;

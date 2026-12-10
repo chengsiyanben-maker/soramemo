@@ -1,6 +1,6 @@
 # App Store Connect に上げる（12/7 本人「君がやって」：Mac を使わずに GitHub から上げる）
 #   what=testflight  … GitHub の Mac で iPhone のアプリを組み立て（Archive）、TestFlight に上げる
-#   what=screenshots … ストアの紹介画像6枚（ブランチ design/store-shots の docs/design/store-shots/png/S1〜S6）を
+#   what=screenshots … ストアの紹介画像7枚（ブランチ design/store-shots-7 の docs/design/store-shots/png。12/10 1.0.1 の順）を
 #                      提出準備中の版の日本語の「6.9インチ」の欄に、この順で入れ直す（その欄の前の画像は外す）
 #   what=both        … 両方
 #   what=read        … 掲載の中身（説明・URL・年齢区分・審査のメモ・ビルド）を読んでログに出すだけ
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: design/store-shots
+          ref: design/store-shots-7
           path: shots
           sparse-checkout: docs/design/store-shots/png
       - uses: actions/setup-node@v4
@@ -51,14 +51,16 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_VERSION: "1.0.1"
         run: >
           node tools/asc_screenshots.mjs jp.soramemo.app ja
           shots/docs/design/store-shots/png/S1-checkin.png
-          shots/docs/design/store-shots/png/S2-board.png
           shots/docs/design/store-shots/png/S3-flight.png
+          shots/docs/design/store-shots/png/S2-board.png
+          shots/docs/design/store-shots/png/S6-shugyo.png
+          shots/docs/design/store-shots/png/S7-hnd3d.png
           shots/docs/design/store-shots/png/S4-zukan.png
           shots/docs/design/store-shots/png/S5-plane3d.png
-          shots/docs/design/store-shots/png/S6-shugyo.png
 
   listing:
     name: 掲載の中身
