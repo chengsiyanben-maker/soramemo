@@ -27,7 +27,10 @@ async function load(bundleId) {
   if (!app) throw new Error(`${bundleId} のアプリがない`);
   const vers = (await call("GET", `/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
   const ver = vers.find((v) => EDITABLE.has(v.attributes.appStoreState) || EDITABLE.has(v.attributes.appVersionState));
-  if (!ver) throw new Error("変えられる版がない");
+  if (!ver) {
+    for (const v of vers) console.log(`版 ${v.attributes.versionString}：${v.attributes.appStoreState}（${v.attributes.appVersionState ?? "-"}）作成 ${v.attributes.createdDate ?? "-"}`);
+    throw new Error("変えられる版がない（上が各版の今の状態）");
+  }
   const infos = (await call("GET", `/apps/${app.id}/appInfos?limit=10`)).data;
   const info = infos.find((i) => !["READY_FOR_DISTRIBUTION", "READY_FOR_SALE"].includes(i.attributes.appStoreState ?? i.attributes.state)) ?? infos[0];
   return { app, ver, info };
