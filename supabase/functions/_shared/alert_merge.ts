@@ -17,7 +17,7 @@ export type MergeGroup = {
   flight: string; svc_date: string; dep: string; arr: string;
   fkeys: string[];         // まとめた便すべての「便名@運航日」（「この便に乗る」の宛先に使う）
   iata: string[];          // 関係する空港（空港ごとの通知の宛先）
-  rank: number;            // 0 着く・出る空港の止まり具合だけ（お知らせなし）・1 遅れ・2 門限に間に合わないおそれ／0時前後に着く遅れ・3 引き返し・4 ダイバート・5 欠航
+  rank: number;            // 0 着く・出る空港の止まり具合だけ（お知らせなし）・1 遅れ・2 門限に間に合わないおそれ／0時前後に着く遅れ・3 引き返し・緊急のコード・4 ダイバート・5 欠航
   late: number | null;     // いちばん大きい遅れ（分）。運航情報があれば運航情報の中で
   official: boolean;       // 見出しのお知らせが航空会社の運航情報か
   eta: number | null;      // 到着の見込み（定刻＋遅れ。ミリ秒）
@@ -43,7 +43,8 @@ export const CURFEW: Record<string, { end: number; label: string }> = {
 export const CURFEW_NEAR = 10;                                 // 門限の10分前より遅く着く見込みなら知らせる（11/15 本人「門限ぎりぎりになるやつ」で30分→10分。空港ごとの通知・乗る便の通知の両方がこの1か所を見る）
 export const MIDNIGHT = { from: 23 * 60 + 30, to: 25 * 60 };   // 0時前後：23時30分〜翌1時
 
-const RANK: Record<string, number> = { cancel: 5, divert_landed: 4, divert: 4, return: 3, delay_dep: 1, delay_arr: 1, no_takeoff: 1 };
+// emergency（緊急のコード。12/10）は引き返しと同じ重さ：あとからダイバート（4）になったら出し直す。引き返しと一緒なら、同じ通知に両方の文を入れる
+const RANK: Record<string, number> = { cancel: 5, divert_landed: 4, divert: 4, return: 3, emergency: 3, delay_dep: 1, delay_arr: 1, no_takeoff: 1 };
 export const rankOf = (kind: string) => RANK[kind] ?? 1;
 // 先頭の0を除いた便名（JL0501 → JL501）
 const normNo = (f: string) => f.replace(/^([A-Z0-9]{2})0+(\d)/, "$1$2");
@@ -100,6 +101,9 @@ export function mergeAlerts(scheds: MergeSched[], alerts: MergeAlert[], names: (
     const eta = sta != null && arrLate != null ? toMs(sta) + arrLate * MIN : null;
     const flight = normNo(rep.flight);
     let body = head.message.slice(0, 300);
+    // 緊急のコードを出した便は、見出しがダイバート・引き返しなどでも、緊急の文を先に入れる
+    const emer = list.find((a) => a.kind === "emergency");
+    if (emer && head.kind !== "emergency") body = `${emer.message}\n${head.message}`.slice(0, 400);
     if (top === 1 && sta != null && arrLate != null) {
       const n = nightNotice(rep.dep, rep.arr, flight, toMs(sta), arrLate, names);
       if (n) { top = 2; body = (n + (head.official ? "（航空会社の運航情報から）" : "")).slice(0, 300); }

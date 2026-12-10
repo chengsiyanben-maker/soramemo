@@ -26,12 +26,14 @@ export function toHistory(r: SchedRow): History {
   const landedIata = str(st.landed_iata), landed = num(st.landed_at);
   const atd = r.atd ?? iso(takeoff), ata = r.ata ?? (landedIata === r.arr ? iso(landed) : null);
   const cancelled = /cancel/i.test(r.dep_status ?? "") || /cancel/i.test(r.arr_status ?? "");
+  const diverted = !cancelled && !!landedIata && landedIata !== r.arr && landedIata !== r.dep;
   return {
     svc_date: r.svc_date, flight: r.flight, dep: r.dep, arr: r.arr, std: r.std, sta: r.sta,
     atd: cancelled ? null : atd, ata: cancelled ? null : ata,
     atd_src: cancelled || !atd ? null : r.atd ? "odpt" : "adsb", ata_src: cancelled || !ata ? null : r.ata ? "odpt" : "adsb",
-    dep_delay: cancelled ? null : mins(atd, r.std), arr_delay: cancelled ? null : mins(ata, r.sta), cancelled,
-    diverted_to: !cancelled && landedIata && landedIata !== r.arr && landedIata !== r.dep ? landedIata : null,
+    // ダイバートした便の到着の遅れは数えない（航空会社の「到着」はダイバート先への着陸のことがある。12/10 JL562 が仙台へ降りたのに羽田着として届いた）
+    dep_delay: cancelled ? null : mins(atd, r.std), arr_delay: cancelled || diverted ? null : mins(ata, r.sta), cancelled,
+    diverted_to: diverted ? landedIata : null,
     aircraft: r.aircraft, type: str(st.type), reg: str(st.reg), callsign: str(st.cs), also: [],
     eta60: iso(num(st.eta60)), eta30: iso(num(st.eta30)), eta15: iso(num(st.eta15)),
   };
