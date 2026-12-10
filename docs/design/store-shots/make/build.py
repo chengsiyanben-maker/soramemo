@@ -3,13 +3,14 @@
 import os, html
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = [
-  # 名前, 画面, 見出し（2行）, 小さい文, 地の色
-  ("S1-checkin", "01-home",    ["空港に着いたら、", "印をもらう"],     "右へ引いて、半券を切るように",       "light"),
-  ("S2-board",   "02-board",   ["空港のいまを、", "時刻表で"],        "遅れ・欠航・機材がひと目で",         "navy"),
+  # 名前, 画面, 見出し（2行）, 小さい文, 地の色。並びはストアに出す順（12/10 1.0.1：掲載の改善案の7枚の順）
+  ("S1-checkin", "01-home",    ["空港に着いたら、", "印をもらう"],     "位置で判定。全国86の空港",           "light"),
   ("S3-flight",  "03-flight",  ["乗った便が、", "旅の記録に"],        "距離と空の上の時間も自動で",         "light"),
+  ("S2-board",   "02-board",   ["空港のいまを、", "時刻表で"],        "遅れ・欠航とその理由も",             "navy"),
+  ("S6-shugyo",  "06-shugyo",  ["修行の進み具合も、", "ひと目で"],     "今年のポイントと、届く見込み（推定）", "light"),
+  ("S7-hnd3d",   "07-hnd3d",   ["羽田のいまを、", "3Dで"],            "飛んでいる機体の位置（推定）",       "navy"),
   ("S4-zukan",   "04-zukan",   ["集めた空港を、", "図鑑に"],          "全国86の空港。地方ごとに",           "light"),
   ("S5-plane3d", "05-plane3d", ["機種を3Dで、", "回して見る"],        "23機種。全長・全幅も",               "navy"),
-  ("S6-shugyo",  "06-shugyo",  ["修行の進み具合も、", "ひと目で"],     "今年のポイントと、届く見込み（推定）", "light"),
 ]
 NOTE = "非公式アプリです。航空会社・空港とは関係ありません。画面の記録は見本です。"
 CSS = """
@@ -50,6 +51,6 @@ a{{display:block;background:#fff;border-radius:20px;padding:10px;text-decoration
 a img{{width:100%;border-radius:12px;display:block}}a b{{display:block;font-size:14px;color:#1F2937;margin:8px 4px 0;line-height:1.4}}
 a small{{display:block;font-size:12px;color:#6B7280;margin:2px 4px 4px}}
 </style></head><body><main><h1>ストアの紹介画像（iPhone 6.9 インチ）</h1>
-<p class="lead">2版（12/5）：本人の答え（12/5 10時50分）どおり6枚とも使い、修行は6枚目。12/5 の main（時刻表の機材の列の直し入り）を「デモで試す」で開いて撮り直した画面を 1320×2868 の枠に入れた。撮るときだけ「デモモード中」の帯を隠し、下に「画面の記録は見本です」。見出しは1版のまま、紺の地は2枚目と5枚目。</p>
+<p class="lead">3版（12/10・1.0.1 向け）：掲載の改善案どおり7枚に。並びはストアに出す順（印→日誌→時刻表→修行→羽田の3D→図鑑→機種の3D）。羽田の3D（S7）を新しく撮り、S1・S2 の小さい文を中身の説明に直した。紺の地は3・5・7枚目。</p>
 <div class="g">{cards}</div></main></body></html>""")
 print("作った", len(SHOTS))
