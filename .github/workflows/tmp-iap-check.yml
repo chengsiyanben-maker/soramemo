@@ -1,0 +1,52 @@
+# 一時的：課金の準備のブランチで、Swift が組み立てられるかと画面のテストを確かめる（確かめたら消す）
+name: 一時：課金の準備の確認
+on:
+  push:
+    branches: [feat/iap-ready]
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Xcode を選ぶ
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: iPhone のアプリに写す
+        working-directory: ios-app
+        run: npm ci && npm run sync
+      - name: 組み立て（署名なし）
+        working-directory: ios-app/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | tail -60
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test --allow-read supabase/tests/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: web を組み立てる
+        run: |
+          pip install fonttools brotli
+          (cd tools && npm install --no-audit --no-fund)
+          node tools/build.mjs
+      - name: 運用タブの画面のテスト
+        working-directory: tests/ops
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm test
