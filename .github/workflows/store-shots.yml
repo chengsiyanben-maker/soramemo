@@ -30,6 +30,12 @@ jobs:
           (cd site/web && python3 -m http.server 8791 > /dev/null 2>&1 &)
           sleep 2
           NODE_PATH=$(npm root -g) node docs/design/store-shots/make/capture7.js docs/design/store-shots/raw
+      - name: 途中の画面を残す（確かめ用）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raw
+          path: docs/design/store-shots/raw
       - name: 7枚を作る
         run: |
           python3 docs/design/store-shots/make/build.py
@@ -38,6 +44,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f docs/design/store-shots/raw/dbg-*.png
           git add docs/design/store-shots
           git commit -m "紹介画像：7枚を撮り直し（GitHub の上で）" || exit 0
           git push

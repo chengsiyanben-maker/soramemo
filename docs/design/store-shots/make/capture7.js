@@ -14,8 +14,9 @@ const OUT=process.argv[2]||'raw';
   await p.locator('nav').getByText('いまの空港',{exact:true}).first().click();await p.waitForTimeout(4000);
   await p.screenshot({path:`${OUT}/dbg-07-now.png`});
   console.log('3Dの入口', await p.locator('[data-ap3d]').count());
-  const go=p.locator('[data-ap3d]').first();
-  await go.scrollIntoViewIfNeeded();await go.click();
+  // 入口のカードは羽田を選んでいるときだけ出る。なければ入口と同じ関数（openAp3d）を直接呼ぶ
+  if(await p.locator('[data-ap3d]').count()){const go=p.locator('[data-ap3d]').first();await go.scrollIntoViewIfNeeded();await go.click();}
+  else await p.evaluate(()=>openAp3d());
   await p.waitForTimeout(30000);
   await p.evaluate(()=>{
     for(const el of document.querySelectorAll('b,span,div')){
