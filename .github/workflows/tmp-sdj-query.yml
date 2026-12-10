@@ -18,7 +18,7 @@ jobs:
           mkdir -p out
           psql "$PM_READER_URL" -v ON_ERROR_STOP=0 -q -f tmp_q/q.sql > out/log.txt 2>&1 || true
           wc -l out/*.csv || true
-          cd out && tar czf r.tgz *.csv log.txt && openssl rand -out k 32 && openssl enc -aes-256-cbc -pbkdf2 -salt -in r.tgz -out r.enc -pass file:k && openssl pkeyutl -encrypt -pubin -inkey ../tmp_q/pub.pem -pkeyopt rsa_padding_mode:oaep -in k -out k.enc && rm -f k r.tgz *.csv log.txt
+          cd out && tar czf r.tgz *.csv log.txt && openssl rand -out k 32 && openssl enc -aes-256-cbc -pbkdf2 -salt -in r.tgz -out r.enc -pass file:k && openssl pkeyutl -encrypt -pubin -inkey ../tmp_q/pub.pem -pkeyopt rsa_padding_mode:oaep -in k -out k.enc && rm -f k r.tgz *.csv log.txt && echo KENC_BEGIN && base64 -w0 k.enc && echo && echo KENC_END && echo RENC_BEGIN && base64 -w0 r.enc && echo && echo RENC_END
       - uses: actions/upload-artifact@v4
         with:
           name: r
