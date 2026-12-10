@@ -43,21 +43,26 @@ Deno.serve(async () => {
     if (!list.length) return new Response(JSON.stringify({ watching: 0 }), { headers: JSON_HEADERS });
 
     // 機体の位置：機体の記録（airport-traffic）が30秒ごとに日本中の機体を取って live_positions に残している（adsb.lol に別に問い合わせない）
-    const { data: pos } = await admin.from("live_positions").select("callsign, lat, lon, alt_ft, ground, fpm, kt, type, reg, seen_at")
+    const { data: pos } = await admin.from("live_positions").select("callsign, lat, lon, alt_ft, ground, fpm, kt, type, reg, squawk, emergency, seen_at")
       .gt("seen_at", new Date(now - 3 * MIN).toISOString()).limit(5000);
     // 位置がほとんど届いていない（記録が止まっている）ときは、離陸を確認できないと誤って知らせないよう、何もしない
     if ((pos?.length ?? 0) < 20) return new Response(JSON.stringify({ watching: list.length, skipped: "few positions", positions: pos?.length ?? 0 }), { headers: JSON_HEADERS });
     const seen = new Map<string, Seen>();
-    for (const p of pos ?? []) seen.set(p.callsign, { callsign: p.callsign, lat: p.lat, lon: p.lon, alt_ft: p.alt_ft, ground: p.ground, fpm: p.fpm, kt: p.kt, type: p.type, reg: p.reg, at: Date.parse(p.seen_at) });
+    for (const p of pos ?? []) seen.set(p.callsign, { callsign: p.callsign, lat: p.lat, lon: p.lon, alt_ft: p.alt_ft, ground: p.ground, fpm: p.fpm, kt: p.kt, type: p.type, reg: p.reg, squawk: p.squawk ?? null, emergency: p.emergency ?? null, at: Date.parse(p.seen_at) });
     const upd: { schedule_id: number; state: Watch; updated_at: string }[] = [];
+    const links: Record<string, unknown>[] = [];   // 緊急のコードを出した便：緊急の記録（emergency_events）に便名と降りた空港を書く
     const out: { schedule_id: number; kind: string; flight: string; dep: string; arr: string; iata: string[]; message: string; late: number | null; official: false }[] = [];
     for (const { s, w, official } of list) {
       const hit = callsignsFor(s.flight).map((c) => seen.get(c)).find((x) => x && onRoute(s, x, aps)) ?? null;
       const r = step(s, w, hit, now, aps);
+      if (r.watch.emerg && r.watch.cs && (r.watch.emerg !== w.emerg || r.watch.landed_iata !== w.landed_iata))
+        links.push({ callsign: r.watch.cs, schedule_id: s.id, flight: s.flight, dep: s.dep, arr: s.arr, landed_iata: r.watch.landed_iata ?? null,
+          landed_at: r.watch.landed_at != null ? new Date(r.watch.landed_at).toISOString() : null });
       if (JSON.stringify(r.watch) !== JSON.stringify(w)) upd.push({ schedule_id: s.id, state: r.watch, updated_at: new Date().toISOString() });
       for (const a of r.alerts) if (!(official && (a.kind === "delay_dep" || a.kind === "delay_arr"))) out.push({ schedule_id: s.id, kind: a.kind, flight: s.flight, dep: s.dep, arr: s.arr, iata: [...new Set(a.iata)], message: a.message, late: a.late ?? null, official: false });
     }
     if (upd.length) await admin.from("flight_watch").upsert(upd);
+    if (links.length) { const { error } = await admin.rpc("emergency_events_link", { p: links }); if (error) console.error("emergency_events_link", error.message); }
     // 同じ便・同じ種類のお知らせは1行（推定で航空会社の運航情報を上書きしない。遅れが30分以上ふえたときは書き直す）。通知は1つの便につき1件にまとめる
     // 安全装置：推定の大きなお知らせ（60分以上の遅れ・遅れ以外）が直近1時間に30件以上出ていたら、誤りが続いているおそれがあるので、新しく出さない（運営の見張りが気づく）
     if (out.length) {

@@ -21,7 +21,8 @@ const ALLOW = ['flight_history', 'flight_tracks', 'track_points', 'reg_legs', 'f
   'foreign_legs', 'foreign_usual', 'airport_daily', 'airports', 'terminals', 'airline_codes', 'airport_facts', 'airport_yomi',
   'world_airport_status', 'ops_log', 'rwy_samples', 'rwy_learned_days', 'ground_moves', 'arr_watch', 'wx_obs', 'wx_taf',
   'wx_taf_hours', 'livery_extra', 'livery_sightings', 'livery_plans', 'rot_pairs', 'rot_eval', 'rotation_obs',
-  'livery_depart_watch', 'livery_depart_budget'];   // 12/4 移行216：海外の塗装機の出発の見張り（便と機体の事実だけ。利用者のデータは入らない）
+  'livery_depart_watch', 'livery_depart_budget',   // 12/4 移行216：海外の塗装機の出発の見張り（便と機体の事実だけ。利用者のデータは入らない）
+  'flight_alerts', 'flight_watch', 'emergency_events'];   // 12/10 移行223：お知らせ・便の見張り・緊急のコードの記録（便と機体の事実だけ）
 // 利用者のデータ（読めてはいけない代表）。ないものは飛ばす
 const USER = ['public.checkins', 'public.flights', 'public.manual_flights', 'public.intl_flights', 'public.user_profiles', 'public.user_pins',
   'public.user_view_prefs', 'public.user_data_prefs', 'public.shugyo_prefs', 'public.push_subs', 'public.subscriptions', 'public.companies',

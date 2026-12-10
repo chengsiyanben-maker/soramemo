@@ -19,6 +19,7 @@ import { parseRoutes } from "../_shared/foreign_now.ts";
 import { DEPART_MARK_HOURS, departedRecently } from "../_shared/livery_depart.ts";
 import { notifyRegFly as notifyRegFlyWith, wantsRegFly } from "../_shared/livery_push.ts";
 import { normCallsign } from "../_shared/flight_watch.ts";
+import { emergencyRows, type PosRow } from "../_shared/emergency.ts";
 import { applyRoutes, knownOf, lookupRoutes, type RouteSource } from "../_shared/flight_dest.ts";
 import { depEtaMin, dueNow, etaMin, jstDate, opsChanged, spotDepMessage, spotDepReason, spotMessage, spotReason, type SpotDep, type SpotPlane, type SpotSub } from "../_shared/spot_push.ts";
 import webpush from "npm:web-push@3.6.7";
@@ -247,6 +248,9 @@ async function recordPositions(bodies: Map<string, string>, slot: number) {
         kt: typeof a.gs === "number" ? Math.round(a.gs) : null, trk: typeof a.track === "number" ? Math.round(a.track) % 360 : null,
         type: typeof a.t === "string" ? a.t.slice(0, 8) : null,
         reg: typeof a.r === "string" && /^[A-Z0-9-]{2,10}$/.test(a.r) ? a.r : null,
+        // 緊急のコード（12/10）：スコークは4桁の数字だけ、emergency は none 以外だけ残す
+        squawk: typeof a.squawk === "string" && /^[0-7]{4}$/.test(a.squawk) ? a.squawk : null,
+        emergency: typeof a.emergency === "string" && /^[a-z]{2,12}$/.test(a.emergency) && a.emergency !== "none" ? a.emergency : null,
         seen_at: new Date(at).toISOString() });
       if (plan.legs) legCs.add(cs);
       // 航跡の点（毎日の記録用）：上昇・降下中（15,000ft 未満）の機体を、1分に1回だけ残す（36時間で消す）
@@ -257,8 +261,9 @@ async function recordPositions(bodies: Map<string, string>, slot: number) {
   const all = [...rows.values()];
   for (let i = 0; i < all.length; i += 500) {
     let { error } = await admin.from("live_positions").upsert(all.slice(i, i + 500));
-    // 移行 156（trk の列）より先に関数が入ったときも、位置は残す
-    if (error && /trk/.test(error.message)) ({ error } = await admin.from("live_positions").upsert(all.slice(i, i + 500).map(({ trk: _t, ...x }) => x)));
+    // 移行 156（trk の列）・223（squawk・emergency の列）より先に関数が入ったときも、位置は残す
+    if (error && /squawk|emergency/.test(error.message)) ({ error } = await admin.from("live_positions").upsert(all.slice(i, i + 500).map(({ squawk: _s, emergency: _e, ...x }) => x)));
+    if (error && /trk/.test(error.message)) ({ error } = await admin.from("live_positions").upsert(all.slice(i, i + 500).map(({ trk: _t, squawk: _s, emergency: _e, ...x }) => x)));
     if (error) throw error;
   }
   // 機体（登録記号）ごとの便の記録：円ごとに2分に1回（航空会社の便だけ。自家用機などは残さない）
@@ -267,9 +272,24 @@ async function recordPositions(bodies: Map<string, string>, slot: number) {
       .map((r) => ({ reg: r.reg, cs: r.callsign, type: r.type, at: r.seen_at }));
     for (let i = 0; i < legs.length; i += 1000) { const { error } = await admin.rpc("reg_legs_touch", { p_rows: legs.slice(i, i + 1000) }); if (error) { console.error("reg_legs", error.message); break; } }
   }
+  await recordEmergencies(all);
   const tp = [...track.values()];
   for (let i = 0; i < tp.length; i += 500) { const { error } = await admin.from("track_points").insert(tp.slice(i, i + 500)); if (error) { console.error("track_points", error.message); break; } }
   return all.length;
+}
+
+// 緊急のコード（7700・7600・7500）を出した機体を emergency_events に残す（12/10）。記録中の機体は、コードを消したあとも3時間は位置を追う。
+// 失敗しても位置の記録は止めない
+async function recordEmergencies(all: Record<string, unknown>[]) {
+  try {
+    const { data: open, error: e1 } = await admin.from("emergency_events").select("callsign")
+      .gt("last_at", new Date(Date.now() - 3 * 3600_000).toISOString()).is("landed_iata", null).limit(200);
+    if (e1) return;   // 移行 223 の前
+    const rows = emergencyRows(all as unknown as PosRow[], new Set((open ?? []).map((r) => r.callsign)), await japanAirports());
+    if (!rows.length) return;
+    const { error } = await admin.rpc("emergency_events_touch", { p_rows: rows });
+    if (error) console.error("emergency_events_touch", error.message);
+  } catch (e) { console.error("emergency", String(e)); }
 }
 
 // 特別塗装機の一覧：コードの一覧（liveries.ts）に、表 livery_extra（運営が Table Editor で足す。移行184）を合わせる。5分ためる。

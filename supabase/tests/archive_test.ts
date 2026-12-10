@@ -12,6 +12,10 @@ Deno.test("実績：離陸の推定が不確かな便・ほかの空港に降り
   const a = toHistory(base({ state: { takeoff_est: true, takeoff_at: 1, landed_iata: "KIX", landed_at: Date.parse("2026-10-17T01:30:00Z") } }));
   assertEquals([a.atd, a.ata, a.diverted_to], [null, null, "KIX"]);
 });
+Deno.test("実績：ダイバートした便は、航空会社の「到着」があっても到着の遅れを数えない（12/10 JL562 が仙台へ降りたのに羽田着として届いた）", () => {
+  const a = toHistory(base({ ata: "2026-10-17T01:58:00.000Z", state: { takeoff_est: false, takeoff_at: 1, landed_iata: "SDJ", landed_at: Date.parse("2026-10-17T01:50:00Z") } }));
+  assertEquals([a.diverted_to, a.arr_delay], ["SDJ", null]);
+});
 Deno.test("実績：欠航は時刻と遅れを入れない", () => {
   const a = toHistory(base({ dep_status: "Cancelled", atd: "2026-10-17T00:10:00.000Z" }));
   assertEquals([a.cancelled, a.atd, a.dep_delay], [true, null, null]);
