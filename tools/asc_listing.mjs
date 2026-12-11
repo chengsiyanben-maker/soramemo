@@ -37,7 +37,10 @@ async function load(bundleId) {
 }
 
 async function read(bundleId, locale) {
-  const { app, ver, info } = await load(bundleId);
+  let loaded;
+  try { loaded = await load(bundleId); }
+  catch (e) { if (String(e.message).startsWith("変えられる版がない")) { console.log("審査待ち・審査中などで変えられる版はない（読むだけなので正常終了）"); return; } throw e; }
+  const { app, ver, info } = loaded;
   console.log(`アプリ ${app.attributes.name}・主な言語 ${app.attributes.primaryLocale}・版 ${ver.attributes.versionString}（${ver.attributes.appStoreState}）`);
   console.log(`著作権 ${short(ver.attributes.copyright)}・リリース ${ver.attributes.releaseType}`);
   const vl = (await call("GET", `/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)).data;
