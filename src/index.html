@@ -1786,6 +1786,7 @@ dialog.auth::backdrop{background:var(--a-bg)}
 .auth .au-lhero{margin-top:32px}.auth .au-lfield{margin-top:56px}
 .auth .au-demo{margin-top:4px;text-align:center}
 /* Apple でサインイン（12/10 1.0.1・iPhone のアプリの中だけ）：Apple の決まり（黒の地・白の字・Apple のマーク・メールと同じ大きさ以上） */
+.auth .au-pw{position:relative}.auth .au-pw .input{padding-right:72px}.auth .au-pw .linkish{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:44px;min-width:56px;padding:0 10px}
 .auth .au-apple{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;border:0;border-radius:999px;background:#000;color:#fff;font-family:-apple-system,"Hiragino Sans",system-ui,sans-serif;font-style:normal;font-size:15px;font-weight:700;padding:16px 20px;cursor:pointer}
 .auth .au-apple svg{width:16px;height:19px;fill:#fff;flex:none;margin-top:-2px}
 .auth .au-apple[disabled]{opacity:.35;cursor:default}
@@ -5376,9 +5377,10 @@ div.rwdh{cursor:default}
   </div>
   <section class="mp-sec" data-mp-sec="acct" aria-labelledby="mpAcct"><h4 id="mpAcct">アカウント</h4>
     <div class="set-row" id="acctLocal" hidden><div><span id="acctLocalT">この端末の記録</span><small id="acctLocalS"></small></div><button class="btn2" type="button" data-mp-page="adv" id="acctLocalGo" hidden>詳しい設定へ</button></div>
-    <div class="set-row" id="loginRow"><div>ログイン<small>記録をサーバーに保存します。メールアドレスに届くコードでログインできます。</small></div><button class="btn2" id="mpLogin">ログインする</button></div>
+    <div class="set-row" id="loginRow"><div>ログイン<small>記録をサーバーに保存します。メールアドレスに届くコード、または設定したパスワードでログインできます。</small></div><button class="btn2" id="mpLogin">ログインする</button></div>
     <div class="set-row" id="nameRow" hidden><div>表示名<small id="nameNow"></small></div><button class="btn2" id="nameEdit">変える</button></div>
     <div class="set-row" id="acctRow" hidden><div>ログイン中<small id="acctEmail"></small></div><button class="btn2" id="logout">ログアウト</button></div>
+    <div class="set-row" id="pwRow" hidden><div>パスワード<small id="pwNow"></small></div><button class="btn2" id="pwEdit">設定する</button></div>
     <div class="set-row" id="delRow" hidden><div>アカウントを削除<small>アカウントとすべての記録を消します。そらメモ＋に加入中なら解約されます。元に戻せません。</small></div><button class="btn2 danger" id="delAcct">削除</button></div>
   </section>
   <section class="mp-sec" data-mp-sec="acct" aria-labelledby="mpPlus" hidden><h4 id="mpPlus">そらメモ＋</h4>
@@ -8677,6 +8679,7 @@ function updateAuthUI(){
   $("acctRow").hidden = !(SERVER && user);
   $("loginRow").hidden = !(SERVER && !user && !demo);
   $("acctEmail").textContent = user ? user.email || "" : "";
+  $("pwRow").hidden = !(SERVER && user && !demo); $("pwNow").textContent = pwIsSet() ? "設定済み。メールのコードのほか、パスワードでもログインできます。" : "未設定。メールのコードでログインしています（設定するとパスワードでも入れます）。"; $("pwEdit").textContent = pwIsSet() ? "変える" : "設定する";
   $("wipeRow").hidden = SERVER;
   $("delRow").hidden = !(SERVER && user);
   $("nameRow").hidden = !(SERVER && user && !demo); $("nameNow").textContent = myName() || "まだ決めていません";
@@ -20896,7 +20899,7 @@ const TERMS_VER = "2026-10-15", PRIVACY_VER = "2026-12-15";   // 利用規約・
 // コードのけた数：config.js の otpLength（Supabase の Email OTP Length と同じ値）。書いていなければ、今のログインと同じく6〜10けたを受け付ける
 const OTP_LEN = (() => { const n = +((typeof SORAMEMO_CONFIG !== "undefined" && SORAMEMO_CONFIG.otpLength) || 0); return n >= 6 && n <= 10 ? n : 0; })();
 const AU_STEPS = ["email", "code", "name", "survey", "terms", "location"];
-const AU = { flow:"login", step:"login", email:"", code:"", name:"", persona:null, started:0, msg:"", err:false, busy:false, agree:false, back:null };
+const AU = { flow:"login", step:"login", email:"", code:"", name:"", persona:null, started:0, msg:"", err:false, busy:false, agree:false, back:null, pw:"", pwShow:false, pwHad:false };
 var PROFILE = null, PROFILE_UID = null;   // var：起動の途中（この下の定義より前）に updateAuthUI から読まれるため
 const PROFILE_COLS = "display_name,persona,terms_version,privacy_version,agreed_at";
 const auPending = () => { try{ return localStorage.getItem("soramemo.signupPending") || ""; }catch(e){ return ""; } };
@@ -20937,7 +20940,8 @@ async function authAfterLoad(){
   renderWelcome(); if($("dSettings").open) renderMyPage();
 }
 function authOpen(flow, step){
-  Object.assign(AU, { flow, step: step || (flow === "signup" ? "email" : flow === "gate" ? "terms" : "login"), msg:"", err:false, busy:false, agree:false, code:"", viaApple:false });
+  Object.assign(AU, { flow, step: step || (flow === "signup" ? "email" : flow === "gate" ? "terms" : "login"), msg:"", err:false, busy:false, agree:false, code:"", viaApple:false, pw:"", pwShow:false });
+  if(flow === "pwset"){ AU.step = "pwset"; AU.pwHad = pwIsSet(); }
   if(flow === "signup" && step === "name"){ AU.name = myName();
     // Apple でサインインして登録の途中で閉じた人にも、名前を入れさせない（仮の名前から続ける）
     if(!AU.name && user && user.app_metadata && user.app_metadata.provider === "apple"){ AU.name = auTmpName(); AU.viaApple = true; } }
@@ -20985,18 +20989,36 @@ function authRender(){
       <div class="field au-lfield">
         <label class="label" for="auEmail">ログイン</label>
         <input class="input" id="auEmail" type="email" placeholder="メールアドレス" autocomplete="email" inputmode="email" value="${esc(AU.email)}">
-        <p class="note">メールに届く数字のコードでログインします。パスワードはありません。</p>${auMsg()}
+        <p class="note">メールに届く数字のコードでログインします。パスワードを設定した方は、下の「パスワードでログイン」からも入れます。</p>${auMsg()}
       </div><div class="spacer"></div>`;
-    foot = `<button class="cta" type="button" data-au="login-send"${AU.busy ? " disabled" : ""}>ログイン用のコードを送る</button>${appleBtn("Appleでサインイン")}
+    foot = `<button class="cta" type="button" data-au="login-send"${AU.busy ? " disabled" : ""}>ログイン用のコードを送る</button>${appleBtn("Appleでサインイン")}<button class="ghost" type="button" data-au="to-pw">パスワードでログイン</button>
       <div style="margin-top:14px;text-align:center"><button class="pill2" type="button" data-au="to-signup">はじめての方は<b>新規登録</b></button></div>
       <div class="au-demo"><button type="button" data-au="demo">登録しないで<b>デモで試す</b></button></div>`;
+  } else if(s === "pw"){
+    top = `${auTop("to-login")}<div class="hero"><p class="eyebrow">ログイン</p><h1>パスワードで<br>ログイン</h1>
+      <p class="lead">マイページでパスワードを設定した方は、こちらから入れます。</p></div>
+      <div class="field"><label class="label" for="auEmail">メールアドレス</label>
+        <input class="input" id="auEmail" type="email" autocomplete="username" inputmode="email" placeholder="メールアドレス" value="${esc(AU.email)}"></div>
+      <div class="field"><label class="label" for="auPw">パスワード</label>
+        <div class="au-pw"><input class="input" id="auPw" type="${AU.pwShow ? "text" : "password"}" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="パスワード" value="${esc(AU.pw)}"><button class="linkish" type="button" data-au="pw-show" aria-pressed="${!!AU.pwShow}">${AU.pwShow ? "隠す" : "表示"}</button></div>
+        ${auMsg()}</div><div class="spacer"></div>`;
+    foot = `<button class="cta" type="button" data-au="pw-login"${AU.busy ? " disabled" : ""}>ログイン</button><button class="ghost" type="button" data-au="pw-forgot">パスワードを忘れたとき</button>`;
+  } else if(s === "pwset"){
+    const v = AU.pw, ok = pwOk(v);
+    top = `${auTop("")}<div class="hero"><p class="eyebrow">アカウント</p><h1>パスワードを<br>${AU.pwHad ? "変える" : "設定する"}</h1>
+      <p class="lead">設定すると、メールのコードを待たずにパスワードでもログインできます。メールのコード${appleOn() ? "・Apple" : ""}でのログインもこれまでどおり使えます。</p></div>
+      <div class="field"><label class="label" for="auPw">新しいパスワード <span class="count"><b id="auPwN">${[...v].length}</b> 文字</span></label>
+        <input class="input" id="auEmail" type="email" autocomplete="username" value="${esc((user && user.email) || "")}" hidden aria-hidden="true" tabindex="-1">
+        <div class="au-pw"><input class="input" id="auPw" type="${AU.pwShow ? "text" : "password"}" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="8文字以上" maxlength="72" value="${esc(v)}"><button class="linkish" type="button" data-au="pw-show" aria-pressed="${!!AU.pwShow}">${AU.pwShow ? "隠す" : "表示"}</button></div>
+        <p class="note">8文字以上で、英字と数字を両方入れてください。ほかのサービスと同じパスワードは避けてください。</p>${auMsg()}</div><div class="spacer"></div>`;
+    foot = `<button class="cta" type="button" data-au="pw-save"${ok && !AU.busy ? "" : " disabled"}>保存する</button><button class="ghost" type="button" data-au="close">やめる</button>`;
   } else if(s === "nouser"){
     top = `${auTop("to-login")}<div class="hero"><p class="eyebrow">ログイン</p><h1>このメールアドレスは<br>まだ登録されていません</h1>
       <p class="lead"><b>${esc(AU.email)}</b><br>はじめての方は、新規登録から始めてください。</p></div><div class="spacer"></div>`;
     foot = `<button class="cta" type="button" data-au="to-signup">新規登録へ進む</button><button class="ghost" type="button" data-au="to-login">アドレスを直す</button>`;
   } else if(s === "email"){
     top = `${auTop("to-login")}<div class="hero"><p class="eyebrow">新規登録</p><h1>メールアドレスを<br>入れてください</h1>
-      <p class="lead">確認のコードを送ります。パスワードは使いません。</p></div>
+      <p class="lead">確認のコードを送ります。パスワードは、登録のあとマイページで設定できます（なくても使えます）。</p></div>
       <div class="field"><label class="label" for="auEmail">メールアドレス</label>
         <input class="input" id="auEmail" type="email" autocomplete="email" inputmode="email" placeholder="メールアドレス" value="${esc(AU.email)}">
         <p class="note">記録をサーバーに保存し、機種変更しても引き継ぐために使います。お知らせのメールは送りません。</p>${auMsg()}</div><div class="spacer"></div>`;
@@ -21062,7 +21084,7 @@ function authRender(){
     if(NATIVE){ top = nvLocWhyHTML(false); foot = `<button class="cta" type="button" data-au="loc-allow"${AU.busy ? " disabled" : ""}>次へ</button><p class="nvfoot">許可しなくても、図鑑・フライト・いまの空港は見られます。<br>あとから iPhone の設定で変えられます。</p>`; }   // iPhone のアプリ（I1-v2）
   }
   st.innerHTML = top; ft.innerHTML = foot; $("dAuth").dataset.step = s;
-  const f = st.querySelector("#auCode, #auName, #auEmail"); if(f) setTimeout(() => { try{ f.focus({ preventScroll:true }); }catch(e){} }, 30);
+  const f = st.querySelector(s === "pw" && AU.email ? "#auPw" : "#auCode, #auName, #auPw, #auEmail:not([hidden])"); if(f) setTimeout(() => { try{ f.focus({ preventScroll:true }); }catch(e){} }, 30);
 }
 function auSay(t, err){ AU.msg = t; AU.err = !!err; const m = $("auMsg"); if(m){ m.textContent = t; m.className = "amsg" + (err ? " err" : ""); } }
 // 送れなかったときの言い方
@@ -21127,6 +21149,73 @@ async function auApple(){
   track("login", "apple");
   if(needsConsent(p)){ AU.flow = "gate"; AU.step = "terms"; AU.agree = false; authRender(); return; }
   authClose(); authAfterLoad(); obPendRun();
+}
+/* パスワードでのログイン（12/15 本人「パスワードも入れるか」「1.0で」）
+   ・メールの6けたのコード・Apple はそのまま。パスワードは、ログインしたあとマイページで設定したい人だけ（登録のときには聞かない）
+   ・忘れたら：メールのコードでログインして、マイページで設定し直す（再設定のメールは作らない）
+   ・ブラウザ（ロボット除けあり）：signInWithPassword に Turnstile の札を付ける
+   ・iPhone のアプリ（ロボット除けが動かない）：サーバーの pw-login で確かめて、返ってきた札で setSession。回数はサーバーで絞る
+   ・設定したかは user_metadata.pw_set に残す（Supabase はパスワードの有無を利用者側に返さないため） */
+function pwOk(v){ const t = String(v || ""); return t.length >= 8 && t.length <= 72 && /[A-Za-z]/.test(t) && /\d/.test(t); }   // 関数の宣言にする（updateAuthUI が先に呼ぶ）
+function pwIsSet(){ return !!(user && user.user_metadata && user.user_metadata.pw_set); }
+async function auPwLogin(){
+  if(AU.busy) return;
+  const email = String(($("auEmail") && $("auEmail").value) || AU.email).trim(), pw = String(($("auPw") && $("auPw").value) || AU.pw); AU.email = email; AU.pw = pw;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ auSay("メールアドレスを確かめてください。", true); return; }
+  if(!pw){ auSay("パスワードを入れてください。", true); return; }
+  if(!sb){ auSay("サーバーにつながっていません。開き直してください。", true); return; }
+  const fail = LOGIN_GUARD.get("pwFail") || { n:0, until:0 };
+  if(fail.until > Date.now()){ auSay(`パスワードが続けて違ったため、少し休みます（あと${Math.ceil((fail.until - Date.now()) / 60000)}分）。メールのコードならすぐログインできます。`, true); return; }
+  if(captchaOn() && !AU_CAP.token){ auSay("確認の表示が出ていれば、それを済ませてからもう一度押してください。", true); initAuthCaptcha(); return; }
+  AU.busy = true; authRender();
+  let res = null, why = "";
+  try{
+    if(captchaOn()){ res = await sb.auth.signInWithPassword({ email, password:pw, options:{ captchaToken: AU_CAP.token } }); resetAuthCaptcha(); }
+    else {
+      const r = await sb.functions.invoke("pw-login", { body:{ email, password:pw } });
+      let d = r.data; if(r.error){ try{ d = await r.error.context.json(); }catch(_){ d = null; } }
+      if(d && d.access_token && d.refresh_token) res = await sb.auth.setSession({ access_token:d.access_token, refresh_token:d.refresh_token });
+      else { why = (d && d.error) || "failed"; res = { error:{ code:why } }; }
+    }
+  }catch(e){ res = { error:e }; }
+  AU.busy = false;
+  if(!res || res.error){
+    const c = String((res && res.error && (res.error.code || res.error.message)) || why);
+    const bad = /invalid_credentials|invalid login|invalid_grant/i.test(c);
+    if(bad){ const n = fail.until > 0 && fail.until <= Date.now() ? 1 : fail.n + 1; LOGIN_GUARD.set("pwFail", n >= 5 ? { n:0, until: Date.now() + 10 * 60000 } : { n, until:0 }); }
+    track("login", bad ? "pw_bad" : "pw_fail");
+    AU.pw = ""; authRender();
+    auSay(bad ? "メールアドレスかパスワードが違います。パスワードを設定していない方は、メールのコードでログインしてください。"
+      : /too_many|429|rate/i.test(c) ? "試す回数が多すぎます。しばらく待つか、メールのコードでログインしてください。"
+      : "ログインできませんでした。少し待ってからもう一度試すか、メールのコードでログインしてください。", true); return; }
+  LOGIN_GUARD.set("pwFail", { n:0, until:0 }); AU.pw = "";
+  const u = (res.data && (res.data.user || (res.data.session && res.data.session.user))) || user;
+  if(u && (!user || user.id !== u.id)){ user = u; CO = null; await reload(); flushQueue(true); }
+  try{ localStorage.setItem("soramemo.onboarded", "1"); }catch(e){}
+  const p = await loadProfile(true);
+  track("login", "pw");
+  if(needsConsent(p)){ AU.flow = "gate"; AU.step = "terms"; AU.agree = false; authRender(); return; }
+  authClose(); authAfterLoad(); obPendRun();
+}
+async function auPwSave(){
+  if(AU.busy || !sb || !user) return;
+  const pw = String(($("auPw") && $("auPw").value) || AU.pw);
+  if(!pwOk(pw)){ auSay("8文字以上で、英字と数字を両方入れてください。", true); return; }
+  AU.busy = true; authRender();
+  let res = null; try{ res = await sb.auth.updateUser({ password:pw, data:{ pw_set:true } }); }catch(e){ res = { error:e }; }
+  AU.busy = false;
+  if(!res || res.error){
+    const c = String((res && res.error && (res.error.code || res.error.message)) || "");
+    track("pwset", "fail");
+    authRender();
+    auSay(/same_password|should be different/i.test(c) ? "今と同じパスワードです。別のパスワードにしてください。"
+      : /weak_password|weak|pwned/i.test(c) ? "このパスワードは弱すぎるか、よく知られたものです。別のパスワードにしてください。"
+      : /reauthentication|reauth/i.test(c) ? "安全のため、いったんログアウトしてメールのコードでログインし直してから、もう一度設定してください。"
+      : "保存できませんでした。少し待ってからもう一度試してください。", true); return; }
+  if(res.data && res.data.user) user = res.data.user;
+  track("pwset", AU.pwHad ? "changed" : "set");
+  AU.pw = ""; authClose(); updateAuthUI(); if($("dSettings").open) renderMyPage();
+  toast(AU.pwHad ? "パスワードを変えました" : "パスワードを設定しました。次からパスワードでもログインできます");
 }
 async function auSend(create){
   const email = String(($("auEmail") && $("auEmail").value) || AU.email).trim(); AU.email = email;
@@ -21193,11 +21282,13 @@ document.addEventListener("input", e => {
     $("auNameN").textContent = [...t].length; $("auPrev").textContent = t || "（まだ入っていません）"; $("auAv").textContent = t ? [...t][0] : "そ";
     const b = document.querySelector('#auFoot .cta'); if(b) b.disabled = !ok;
     auSay(/@/.test(t) ? "メールアドレスは入れないでください。" : [...t].length > 20 ? "20文字までにしてください。" : "", !!t && !ok); return; }
-  if(e.target.id === "auEmail") AU.email = e.target.value;
+  if(e.target.id === "auEmail" && AU.step !== "pwset") AU.email = e.target.value;
+  if(e.target.id === "auPw"){ AU.pw = e.target.value; if(AU.step === "pwset"){ const n = $("auPwN"); if(n) n.textContent = [...AU.pw].length; const b = document.querySelector('#auFoot .cta'); if(b) b.disabled = !pwOk(AU.pw) || AU.busy; } }
 });
 document.addEventListener("change", e => { if(e.target.id === "auAgree"){ AU.agree = e.target.checked; const b = document.querySelector('#auFoot .cta'); if(b) b.disabled = !AU.agree; if(AU.agree) auSay(""); } });
 document.addEventListener("keydown", e => { if(e.key !== "Enter" || !$("dAuth").open) return; const id = e.target.id;
-  if(id === "auEmail"){ e.preventDefault(); auSend(AU.step === "email"); } else if(id === "auCode"){ e.preventDefault(); auVerify(); }
+  if(id === "auPw" || (id === "auEmail" && AU.step === "pw")){ e.preventDefault(); if(AU.step === "pw") auPwLogin(); else { const b = document.querySelector('#auFoot .cta'); if(b && !b.disabled) b.click(); } }
+  else if(id === "auEmail"){ e.preventDefault(); auSend(AU.step === "email"); } else if(id === "auCode"){ e.preventDefault(); auVerify(); }
   else if(id === "auName"){ e.preventDefault(); const b = document.querySelector('#auFoot .cta'); if(b && !b.disabled) b.click(); } });
 // 使い方の答えを保存して同意へ（アンケートの「次へ」と、はじめての流れで答えた人の表示名の「次へ」）
 async function auPersonaNext(p){
@@ -21224,6 +21315,11 @@ document.addEventListener("click", async e => {
   if(a === "to-name"){ AU.step = "name"; AU.msg = ""; authRender(); return; }
   if(a === "to-survey"){ AU.step = "survey"; AU.msg = ""; authRender(); return; }
   if(a === "demo"){ track("auth_demo", AU.step); authClose(); try{ localStorage.setItem("soramemo.onboarded", "1"); }catch(_){} if(!demo) $("toggleDemo").click(); return; }
+  if(a === "to-pw"){ const em = $("auEmail"); if(em) AU.email = em.value.trim(); AU.step = "pw"; AU.pw = ""; AU.msg = ""; AU.err = false; authRender(); return; }
+  if(a === "pw-show"){ AU.pwShow = !AU.pwShow; const i = $("auPw"); if(i) AU.pw = i.value; authRender(); return; }
+  if(a === "pw-login") return auPwLogin();
+  if(a === "pw-save") return auPwSave();
+  if(a === "pw-forgot"){ AU.step = "login"; AU.pw = ""; AU.err = false; AU.msg = "メールのコードでログインしてから、マイページの「パスワード」で設定し直してください。"; authRender(); return; }
   if(a === "login-send") return auSend(false);
   if(a === "apple") return auApple();
   if(a === "signup-send") return auSend(true);
@@ -21288,6 +21384,7 @@ function renderWelcome(){
 }
 document.addEventListener("click", e => { if(e.target.closest("#welcomeX")){ try{ localStorage.removeItem("soramemo.welcome"); }catch(_){} $("welcomeCard").hidden = true; track("welcome", "close"); } });
 $("nameEdit").onclick = () => authOpen("rename", "name");
+$("pwEdit").onclick = () => authOpen("pwset");
 /* ---------- はじめての流れとログイン案B（11/26 本人「B」・画面案 design/onboarding #237 の O1〜O5・b1・O6） ----------
    ・はじめて開いたら、ログインなしで O1 導入 → O2 使い方 → O3 行ったことがある空港（メモ）→ O4 次の予定 → O5 できた記録と位置の許可 → ホーム
    ・メモ・予定・使い方の答えは、この端末の中（soramemo.ob）。印とは別に数える（印はサーバーで確かめたものだけ）
