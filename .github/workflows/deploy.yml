@@ -95,6 +95,15 @@ jobs:
         run: |
           if [ -z "$APPLE_KEY_ID" ] || [ -z "$APPLE_PRIVATE_KEY" ]; then echo "Apple の鍵がまだないので、とばす"; exit 0; fi
           supabase secrets set --project-ref "$PROJECT_REF" APPLE_KEY_ID="$APPLE_KEY_ID" APPLE_PRIVATE_KEY="$APPLE_PRIVATE_KEY" APPLE_TEAM_ID="757VRR7VZP" APPLE_CLIENT_ID="jp.soramemo.app"
+      # iPhone アプリの通知（APNs・12/14）の鍵。Apple Developer で「Apple Push Notifications service」にチェックを入れて作った .p8。
+      # リポジトリの Secrets に APNS_KEY_ID・APNS_PRIVATE_KEY があるときだけ、サーバーに入れる（ないあいだ、アプリは「通知は準備中」のまま）
+      - name: iPhone アプリの通知の鍵をサーバーに入れる
+        env:
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
+        run: |
+          if [ -z "$APNS_KEY_ID" ] || [ -z "$APNS_PRIVATE_KEY" ]; then echo "APNs の鍵がまだないので、とばす"; exit 0; fi
+          supabase secrets set --project-ref "$PROJECT_REF" APNS_KEY_ID="$APNS_KEY_ID" APNS_PRIVATE_KEY="$APNS_PRIVATE_KEY" APNS_TEAM_ID="757VRR7VZP" APNS_TOPIC="jp.soramemo.app"
       # 便の情報（ODPT）のアクセストークン。リポジトリの Secrets に ODPT_CONSUMER_KEY があるときだけ、サーバーに入れる
       - name: 便の情報（ODPT）の鍵をサーバーに入れる
         env:
