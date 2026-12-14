@@ -87,6 +87,14 @@ jobs:
         run: |
           if [ -z "$VAPID_PRIVATE_KEY" ] || [ -z "$VAPID_PUBLIC_KEY" ]; then echo "通知の鍵がまだないので、とばす"; exit 0; fi
           supabase secrets set --project-ref "$PROJECT_REF" VAPID_PUBLIC_KEY="$VAPID_PUBLIC_KEY" VAPID_PRIVATE_KEY="$VAPID_PRIVATE_KEY" VAPID_SUBJECT="https://soramemo.jp"
+      # Apple でサインイン（12/10 1.0.1）の鍵。退会のときに Apple との連携を解くのに使う。リポジトリの Secrets に APPLE_KEY_ID・APPLE_PRIVATE_KEY があるときだけ、サーバーに入れる
+      - name: Apple でサインインの鍵をサーバーに入れる
+        env:
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$APPLE_KEY_ID" ] || [ -z "$APPLE_PRIVATE_KEY" ]; then echo "Apple の鍵がまだないので、とばす"; exit 0; fi
+          supabase secrets set --project-ref "$PROJECT_REF" APPLE_KEY_ID="$APPLE_KEY_ID" APPLE_PRIVATE_KEY="$APPLE_PRIVATE_KEY" APPLE_TEAM_ID="757VRR7VZP" APPLE_CLIENT_ID="jp.soramemo.app"
       # 便の情報（ODPT）のアクセストークン。リポジトリの Secrets に ODPT_CONSUMER_KEY があるときだけ、サーバーに入れる
       - name: 便の情報（ODPT）の鍵をサーバーに入れる
         env:
