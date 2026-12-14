@@ -101,32 +101,37 @@ check('雷：備えなしなら遅れはそのまま', (await dmul()) === 1, nul
 await as(A, `select public.co3_build_prep('thunder', 'CTS')`);
 check('雷の作業の備え：遅れが半分', (await dmul()) === 0.5, null);
 // 台風
-await db.exec(`set co3.season_day = '2026-09-10'`);
+//   台風の日は、実際の今日の2日前（D）にする。評判の −10 は「今日から90日以内」の台風だけ数えるので、日付を決め打ちにすると
+//   日がたつと数えられなくなる（12/10 に 9/11 が90日を過ぎて落ちた）。季節で需要が変わるので、くらべる収益は同じ日の台風の前の値（r0・r1）
+const jst = (k) => new Date(Date.now() + 9 * 3600_000 + k * 864e5).toISOString().slice(0, 10);
+const D0 = jst(-3), D = jst(-2), D1 = jst(-1), DF = jst(7);
+const revOn = async (day) => { await db.exec(`set co3.season_day = '${day}'`); return Number((await as(A, `select public.co_state()`)).econ.find((x) => x.k === hc).revenue); };
+const r0 = await revOn(D), r1 = await revOn(D1);
+await db.exec(`set co3.season_day = '${D0}'`);
 s = await as(A, `select public.co_state()`);
-const r0 = Number(s.econ.find((x) => x.k === hc).revenue);
 check('予報がなければ決められない', String(await as(A, `select public.co3_typhoon_decide('${hc}', true)`)).includes('no typhoon'), null);
-await db.exec(`insert into co3_typhoon_fcst (iata, day) values ('CTS', '2026-09-11')`);
+await db.exec(`insert into co3_typhoon_fcst (iata, day) values ('CTS', '${D}')`);
 s = await as(A, `select public.co_state()`);
 check('会社の状態：明日の台風の路線', s.wx.typhoon.length === 1 && s.wx.typhoon[0].k === hc && s.wx.typhoon[0].cancel === null, s.wx.typhoon);
 s = await as(A, `select public.co3_typhoon_decide('${hc}', true)`);
 check('計画欠航を決める', s.wx.typhoon[0].cancel === true, s.wx.typhoon);
-await db.exec(`set co3.season_day = '2026-09-11'`);
+await db.exec(`set co3.season_day = '${D}'`);
 const rep0 = Number(await q1(`select public.co_rep_points('${A}')`));
 s = await as(A, `select public.co_state()`);
 check('計画欠航した日：便を出さない・収益0', Number(s.econ.find((x) => x.k === hc).revenue) === 0 && s.econ.find((x) => x.k === hc).flights === 0, null);
 // 飛ばして、台風が来た（本物の便の半分以上が欠航）
 await db.exec(`update co3_typhoon_plan set cancel = false;
-  insert into flight_schedule (svc_date, flight, dep, arr, std, sta, source, dep_status) select '2026-09-11', 'JL9' || g, 'CTS', 'HND', '2026-09-11 10:00+09', '2026-09-11 11:30+09', 'test', case when g <= 6 then 'Cancelled' end from generate_series(1, 10) g`);
+  insert into flight_schedule (svc_date, flight, dep, arr, std, sta, source, dep_status) select '${D}', 'JL9' || g, 'CTS', 'HND', '${D} 10:00+09', '${D} 11:30+09', 'test', case when g <= 6 then 'Cancelled' end from generate_series(1, 10) g`);
 s = await as(A, `select public.co_state()`);
 check('飛ばして台風が来た：収益0・評判 −10', Number(s.econ.find((x) => x.k === hc).revenue) === 0 && Number(await q1(`select public.co_rep_points('${A}')`)) === rep0 - 10, null);
-await db.exec(`set co3.season_day = '2026-09-12'`);
-check('次の日は足止めで半分', near(Number((await as(A, `select public.co_state()`)).econ.find((x) => x.k === hc).revenue), r0 * 0.5, 0.05), null);
+await db.exec(`set co3.season_day = '${D1}'`);
+check('次の日は足止めで半分', near(Number((await as(A, `select public.co_state()`)).econ.find((x) => x.k === hc).revenue), r1 * 0.5, 0.05), null);
 await as(A, `select public.co3_build_prep('typhoon', 'CTS')`);
-check('避難の備え1段では大型機は足止めのまま・2段で戻る', near(Number((await as(A, `select public.co_state()`)).econ.find((x) => x.k === hc).revenue), r0 * 0.5, 0.05)
-  && (await as(A, `select public.co3_build_prep('typhoon', 'CTS')`), near(Number((await as(A, `select public.co_state()`)).econ.find((x) => x.k === hc).revenue), r0, 0.05)), null);
+check('避難の備え1段では大型機は足止めのまま・2段で戻る', near(Number((await as(A, `select public.co_state()`)).econ.find((x) => x.k === hc).revenue), r1 * 0.5, 0.05)
+  && (await as(A, `select public.co3_build_prep('typhoon', 'CTS')`), near(Number((await as(A, `select public.co_state()`)).econ.find((x) => x.k === hc).revenue), r1, 0.05)), null);
 // それた
-await db.exec(`update flight_schedule set dep_status = null where svc_date = '2026-09-11'; set co3.season_day = '2026-09-11'`);
+await db.exec(`update flight_schedule set dep_status = null where svc_date = '${D}'; set co3.season_day = '${D}'`);
 check('飛ばして台風がそれた：収益 +30%', near(Number((await as(A, `select public.co_state()`)).econ.find((x) => x.k === hc).revenue), r0 * 1.3, 0.05), null);
 check('備えはほかの会社に見えない', Number(await as(B, `select count(*) from co3_wx_prep`)) === 0 && Number(await as(B, `select count(*) from co3_typhoon_plan`)) === 0, null);
-check('予報はアプリから書けない', String(await as(A, `insert into co3_typhoon_fcst (iata, day) values ('HND', '2026-09-20')`)).startsWith('ERROR') && String(await as(A, `select public.admin_co3_typhoon('HND', '2026-09-20')`)).includes('admin only'), null);
+check('予報はアプリから書けない', String(await as(A, `insert into co3_typhoon_fcst (iata, day) values ('HND', '${DF}')`)).startsWith('ERROR') && String(await as(A, `select public.admin_co3_typhoon('HND', '${DF}')`)).includes('admin only'), null);
 console.log(bad ? `NG ${bad}件` : 'すべて OK'); process.exit(bad ? 1 : 0);

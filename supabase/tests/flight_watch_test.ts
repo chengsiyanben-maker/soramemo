@@ -221,3 +221,62 @@ Deno.test("寄り道：滑走路の使い方ごとの値があれば、いまの
   assertEquals(arrExtra("HND", 120), 4);
   setModeCalib([], []); setCalib([]);
 });
+
+// ── 緊急のコード（12/10 本人「通知に出せるようにして」・仙台へ降りた JL562 から） ──
+import { emergCode } from "../functions/_shared/flight_watch.ts";
+const APS2 = new Map<string, Airport>([...APS, ["SDJ", { iata: "SDJ", lat: 38.1397, lon: 140.917, name: "仙台" }], ["MMB", { iata: "MMB", lat: 43.8806, lon: 144.164, name: "女満別" }]]);
+const S2: Sched = { id: 2, flight: "JL562", dep: "MMB", arr: "HND", std: T0, sta: T0 + 120 * MIN };
+const sq = (lat: number, lon: number, alt: number, t: number, squawk: string | null, fpm = -1500): Seen => ({ callsign: "JAL562", lat, lon, alt_ft: alt, ground: false, fpm, squawk, at: t });
+function run2(seq: [Seen | null, number][]) {
+  let w: Watch = blankWatch(); const alerts: { kind: string; message: string }[] = [];
+  for (const [s, now] of seq) { const r = step(S2, w, s, now, APS2); w = r.watch; alerts.push(...r.alerts); }
+  return { w, alerts };
+}
+
+Deno.test("緊急のコード：スコークと ADS-B の emergency の欄から読む（ふつうのスコークは null）", () => {
+  assertEquals([emergCode({ squawk: "7700" }), emergCode({ squawk: "7600" }), emergCode({ squawk: "7500" }), emergCode({ squawk: "1200" }), emergCode({})], ["7700", "7600", "7500", null, null]);
+  assertEquals([emergCode({ emergency: "general" }), emergCode({ emergency: "nordo" }), emergCode({ emergency: "unlawful" }), emergCode({ emergency: "none" })], ["7700", "7600", "7500", null]);
+});
+
+Deno.test("緊急のコード：1回だけは出さず、50秒以上あけて2回見たら1回だけ知らせる", () => {
+  const { w, alerts } = run2([
+    [sq(43.85, 144.2, 3000, T0 + 15 * MIN, null, 2500), T0 + 15 * MIN],
+    [sq(40.5, 141.8, 30000, T0 + 50 * MIN, "7700"), T0 + 50 * MIN],
+    [sq(40.3, 141.7, 28000, T0 + 50 * MIN + 30_000, "7700"), T0 + 50 * MIN + 30_000],   // 30秒：まだ
+    [sq(40.0, 141.6, 25000, T0 + 51 * MIN, "7700"), T0 + 51 * MIN],                       // 60秒：確かめた
+    [sq(39.5, 141.4, 20000, T0 + 53 * MIN, "7700"), T0 + 53 * MIN],
+  ]);
+  assertEquals(alerts.map((a) => a.kind), ["emergency"]);
+  assertEquals(alerts[0].message, "JL562（女満別→羽田）は、緊急事態を示すコード（スコーク7700）を出しています（10:50ごろから・推定）");
+  assertEquals(w.emerg, "7700");
+});
+
+Deno.test("緊急のコード：読み違いの1回（すぐ消えた）は知らせない・7500 は記録だけでお知らせにしない", () => {
+  const a = run2([[sq(40.5, 141.8, 30000, T0 + 50 * MIN, "7700"), T0 + 50 * MIN], [sq(40.0, 141.6, 30000, T0 + 51 * MIN, "2001"), T0 + 51 * MIN], [sq(39.8, 141.5, 30000, T0 + 52 * MIN, "7700"), T0 + 52 * MIN]]);
+  assertEquals(a.alerts, []);
+  const b = run2([[sq(40.5, 141.8, 30000, T0 + 50 * MIN, "7500"), T0 + 50 * MIN], [sq(40.0, 141.6, 30000, T0 + 51 * MIN, "7500"), T0 + 51 * MIN]]);
+  assertEquals([b.alerts, b.w.emerg], [[], "7500"]);
+});
+
+Deno.test("緊急のコード：無線の故障（7600）のあと緊急（7700）になったら出し直す", () => {
+  const { alerts } = run2([
+    [sq(40.5, 141.8, 30000, T0 + 50 * MIN, "7600"), T0 + 50 * MIN], [sq(40.3, 141.7, 30000, T0 + 51 * MIN, "7600"), T0 + 51 * MIN],
+    [sq(40.0, 141.6, 25000, T0 + 53 * MIN, "7700"), T0 + 53 * MIN], [sq(39.8, 141.5, 22000, T0 + 54 * MIN, "7700"), T0 + 54 * MIN],
+  ]);
+  assertEquals(alerts.map((a) => a.message.match(/スコーク(\d+)/)![1]), ["7600", "7700"]);
+});
+
+Deno.test("緊急のコードを出した便が、仙台の近くで低く見えなくなった：仙台へ降りたとみなす（ダイバート）", () => {
+  const { w, alerts } = run2([
+    [sq(40.5, 141.8, 30000, T0 + 50 * MIN, "7700"), T0 + 50 * MIN], [sq(40.0, 141.6, 25000, T0 + 51 * MIN, "7700"), T0 + 51 * MIN],
+    [sq(38.3, 141.0, 6000, T0 + 68 * MIN, "7700"), T0 + 68 * MIN],   // 仙台の北 約20km・6,000ft で見えなくなる
+    [null, T0 + 75 * MIN], [null, T0 + 79 * MIN],
+  ]);
+  assertEquals(alerts.map((a) => a.kind), ["emergency", "divert_landed"]);
+  assertEquals([w.phase, w.landed_iata], ["landed", "SDJ"]);
+});
+
+Deno.test("緊急のコードがない便は、ほかの空港の近くで見えなくなってもダイバートとみなさない（今までどおり）", () => {
+  const { w, alerts } = run2([[sq(43.85, 144.2, 3000, T0 + 15 * MIN, null, 2500), T0 + 15 * MIN], [sq(38.3, 141.0, 6000, T0 + 68 * MIN, null), T0 + 68 * MIN], [null, T0 + 80 * MIN]]);
+  assertEquals([alerts, w.phase], [[], "air"]);
+});

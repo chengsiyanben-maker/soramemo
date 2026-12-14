@@ -1785,6 +1785,10 @@ dialog.auth::backdrop{background:var(--a-bg)}
 /* ログインの最初の画面：「デモで試す」は新規登録のすぐ下に、押せる大きさ（高さ 44px）で。高さ 700px 未満は上の余白を詰めて1画面に入れる（11/13 見回り #4） */
 .auth .au-lhero{margin-top:32px}.auth .au-lfield{margin-top:56px}
 .auth .au-demo{margin-top:4px;text-align:center}
+/* Apple でサインイン（12/10 1.0.1・iPhone のアプリの中だけ）：Apple の決まり（黒の地・白の字・Apple のマーク・メールと同じ大きさ以上） */
+.auth .au-apple{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;border:0;border-radius:999px;background:#000;color:#fff;font-family:-apple-system,"Hiragino Sans",system-ui,sans-serif;font-style:normal;font-size:15px;font-weight:700;padding:16px 20px;cursor:pointer}
+.auth .au-apple svg{width:16px;height:19px;fill:#fff;flex:none;margin-top:-2px}
+.auth .au-apple[disabled]{opacity:.35;cursor:default}
 .auth .au-demo button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;font-family:inherit;font-style:normal;font-size:15px;font-weight:600;color:var(--a-sub);cursor:pointer}
 .auth .au-demo button b{color:var(--a-strong);text-decoration:underline;text-underline-offset:3px}
 @media (max-height:700px){.auth .au-lhero{margin-top:4px}.auth .au-lhero .logo svg{width:52px;height:52px}.auth .au-lhero h1{margin-top:12px!important;font-size:26px!important}.auth .au-lfield{margin-top:28px}}
@@ -20816,7 +20820,7 @@ $("logout").onclick = async () => { if(sb) await sb.auth.signOut(); user = null;
    ・プロフィールは user_profiles（表示名・使い方の答え）。同意は agree_terms(規約の版, プライバシーポリシーの版) で記録する
    ・今いる利用者は同意が空なので、次に開いたときに一度だけ同意の画面を出す（版が変わったときも出す）
    ・表が読めないとき（まだ移行していないサーバー）は、これまでどおり使えるようにする（画面で止めない） */
-const TERMS_VER = "2026-10-15", PRIVACY_VER = "2026-10-21";   // 利用規約・プライバシーポリシーの改定日（terms.html・privacy.html の改定日と同じにする）
+const TERMS_VER = "2026-10-15", PRIVACY_VER = "2026-12-10";   // 利用規約・プライバシーポリシーの改定日（terms.html・privacy.html の改定日と同じにする）
 // コードのけた数：config.js の otpLength（Supabase の Email OTP Length と同じ値）。書いていなければ、今のログインと同じく6〜10けたを受け付ける
 const OTP_LEN = (() => { const n = +((typeof SORAMEMO_CONFIG !== "undefined" && SORAMEMO_CONFIG.otpLength) || 0); return n >= 6 && n <= 10 ? n : 0; })();
 const AU_STEPS = ["email", "code", "name", "survey", "terms", "location"];
@@ -20825,7 +20829,8 @@ var PROFILE = null, PROFILE_UID = null;   // var：起動の途中（この下�
 const PROFILE_COLS = "display_name,persona,terms_version,privacy_version,agreed_at";
 const auPending = () => { try{ return localStorage.getItem("soramemo.signupPending") || ""; }catch(e){ return ""; } };
 const auSetPending = uid => { try{ uid ? localStorage.setItem("soramemo.signupPending", uid) : localStorage.removeItem("soramemo.signupPending"); }catch(e){} };
-const needsConsent = p => !!p && (!p.agreed_at || p.terms_version !== TERMS_VER || p.privacy_version !== PRIVACY_VER);
+// 版は日付の文字（YYYY-MM-DD）なので、古いときだけ聞き直す（12/10：アプリ 1.0 は古い版で同意を記録するので、新しい版の人に聞き直さない）
+const needsConsent = p => !!p && (!p.agreed_at || !p.terms_version || !p.privacy_version || p.terms_version < TERMS_VER || p.privacy_version < PRIVACY_VER);
 const nameOk = v => { const t = String(v || "").trim(); return t.length >= 1 && [...t].length <= 20 && !/[\u0000-\u001F\u007F]/.test(t) && !/@/.test(t); };
 function myName(){ return PROFILE && PROFILE.display_name ? PROFILE.display_name : ""; }
 async function loadProfile(force){
@@ -20907,7 +20912,7 @@ function authRender(){
         <input class="input" id="auEmail" type="email" placeholder="メールアドレス" autocomplete="email" inputmode="email" value="${esc(AU.email)}">
         <p class="note">メールに届く数字のコードでログインします。パスワードはありません。</p>${auMsg()}
       </div><div class="spacer"></div>`;
-    foot = `<button class="cta" type="button" data-au="login-send"${AU.busy ? " disabled" : ""}>ログイン用のコードを送る</button>
+    foot = `<button class="cta" type="button" data-au="login-send"${AU.busy ? " disabled" : ""}>ログイン用のコードを送る</button>${appleBtn("Appleでサインイン")}
       <div style="margin-top:14px;text-align:center"><button class="pill2" type="button" data-au="to-signup">はじめての方は<b>新規登録</b></button></div>
       <div class="au-demo"><button type="button" data-au="demo">登録しないで<b>デモで試す</b></button></div>`;
   } else if(s === "nouser"){
@@ -20920,7 +20925,7 @@ function authRender(){
       <div class="field"><label class="label" for="auEmail">メールアドレス</label>
         <input class="input" id="auEmail" type="email" autocomplete="email" inputmode="email" placeholder="メールアドレス" value="${esc(AU.email)}">
         <p class="note">記録をサーバーに保存し、機種変更しても引き継ぐために使います。お知らせのメールは送りません。</p>${auMsg()}</div><div class="spacer"></div>`;
-    foot = `<button class="cta" type="button" data-au="signup-send"${AU.busy ? " disabled" : ""}>コードを送る</button><button class="ghost" type="button" data-au="to-login">すでに登録済みの方はログイン</button>`;
+    foot = `<button class="cta" type="button" data-au="signup-send"${AU.busy ? " disabled" : ""}>コードを送る</button>${appleBtn("Appleで登録")}<button class="ghost" type="button" data-au="to-login">すでに登録済みの方はログイン</button>`;
   } else if(s === "code"){
     const n = Math.min(OTP_LEN || 10, Math.max(OTP_LEN || 6, AU.code.length + 1)), w = auWait();
     top = `${auTop(F === "signup" ? "to-email" : "to-login")}<div class="hero"><p class="eyebrow">${F === "signup" ? "新規登録" : "ログイン"}</p><h1>届いたコードを<br>入れてください</h1>
@@ -21010,6 +21015,42 @@ async function appCodeSend(email, create){
   }); }catch(e){ h = null; }
   try{ await B.open({ url: `${APP_CODE_URL}?e=${encodeURIComponent(email)}&m=${create ? "signup" : "login"}`, presentationStyle:"popover" }); }
   catch(e){ try{ h && h.remove(); }catch(_){} auSay("ページを開けませんでした。もう一度押してください。", true); }
+}
+/* Apple でサインイン（12/10 1.0.1・本人「Appleでサインインも1.0.1に」）。iPhone のアプリの中だけ（ブラウザでは出さない）
+   ・アプリの部品 AppleSignIn（ios-app の SceneDelegate.swift）で Apple の確認を出し、受け取った idToken を Supabase の signInWithIdToken に渡す
+   ・nonce：使い捨ての値をこちらで作り、Apple には SHA-256 を、Supabase には元の値を渡す（なりすまし・使い回し除け）
+   ・はじめての人は新規登録と同じ流れ（表示名 → 使い方 → 同意 → 位置）。登録済みの人はログイン（同意の版が古ければ同意の画面）
+   ・同じメールで登録済みの人は、Supabase が同じアカウントにつなぐ（Apple が確かめたメールのとき）。「メールを非公開」を選んだ人は別のアカウントになる
+   ・引き換え用のコード（authorizationCode）はサーバー（apple-token）に渡し、退会のときに Apple との連携を解くのに使う。失敗してもログインは続ける
+   ・メールの6けたのコードのログインは今のまま（パスワードは付けない） */
+const APPLE_ICON = '<svg viewBox="0 0 17 20" aria-hidden="true"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.6 3c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
+const appleOn = () => NATIVE && SERVER && !!capPlugin("AppleSignIn");
+const appleBtn = label => appleOn() ? `<button class="au-apple" type="button" data-au="apple"${AU.busy ? " disabled" : ""}>${APPLE_ICON}${label}</button>` : "";
+const apHex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+async function auApple(){
+  if(AU.busy) return;
+  const P = capPlugin("AppleSignIn");
+  if(!P || !sb){ auSay("いまは使えません。メールのコードでログインしてください。", true); return; }
+  const raw = apHex(crypto.getRandomValues(new Uint8Array(16)));
+  const fail = () => { authRender(); auSay("Apple でサインインできませんでした。もう一度試すか、メールのコードでログインしてください。", true); };
+  const from = AU.flow === "signup" ? "signup" : "login";
+  AU.busy = true; authRender(); track(from, "apple_open");
+  let r = null;
+  try{ r = await P.authorize({ nonce: apHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))) }); }
+  catch(e){ AU.busy = false; if(String((e && e.code) || "") === "CANCELED"){ authRender(); track(from, "apple_cancel"); return; } track(from, "apple_fail"); return fail(); }
+  let res = null; try{ res = await sb.auth.signInWithIdToken({ provider:"apple", token:r.idToken, nonce:raw }); }catch(e){ res = { error:e }; }
+  if(!res || res.error){ AU.busy = false; track(from, "apple_fail"); return fail(); }
+  if(r.authorizationCode){ try{ await sb.functions.invoke("apple-token", { body:{ code:r.authorizationCode } }); }catch(e){} }
+  AU.busy = false;
+  const u = (res.data && (res.data.user || (res.data.session && res.data.session.user))) || user;
+  if(u && (!user || user.id !== u.id)){ user = u; CO = null; await reload(); flushQueue(true); }
+  try{ localStorage.setItem("soramemo.onboarded", "1"); }catch(e){}
+  const p = await loadProfile(true);
+  const made = Date.parse((u && u.created_at) || ""), fresh = !!made && Date.now() - made < 10 * 60000 && !(p && (p.agreed_at || p.display_name));
+  if(fresh){ track("signup", "apple"); AU.flow = "signup"; AU.started = Date.now(); if(u) auSetPending(u.id); AU.name = ""; AU.step = "name"; authRender(); return; }
+  track("login", "apple");
+  if(needsConsent(p)){ AU.flow = "gate"; AU.step = "terms"; AU.agree = false; authRender(); return; }
+  authClose(); authAfterLoad(); obPendRun();
 }
 async function auSend(create){
   const email = String(($("auEmail") && $("auEmail").value) || AU.email).trim(); AU.email = email;
@@ -21108,6 +21149,7 @@ document.addEventListener("click", async e => {
   if(a === "to-survey"){ AU.step = "survey"; AU.msg = ""; authRender(); return; }
   if(a === "demo"){ track("auth_demo", AU.step); authClose(); try{ localStorage.setItem("soramemo.onboarded", "1"); }catch(_){} if(!demo) $("toggleDemo").click(); return; }
   if(a === "login-send") return auSend(false);
+  if(a === "apple") return auApple();
   if(a === "signup-send") return auSend(true);
   if(a === "resend") return auSend(AU.flow === "signup");
   if(a === "verify") return auVerify();
