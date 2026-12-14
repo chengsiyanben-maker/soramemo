@@ -1,6 +1,7 @@
 // ストアの掲載の中身を App Store Connect API で読む・入れる（12/7 本人「必要になるまですべてやって」）
 //   node tools/asc_listing.mjs read                  … 今の中身を出す（連絡先などの個人の値は「入っているか」だけ）
-//   node tools/asc_listing.mjs apply <listing.json>  … ファイルの値を入れる。空の欄だけ埋める（"force": true の項目は上書き）
+//   node tools/asc_listing.mjs apply <listing.json>  … ファイルの値を入れる。空の欄だけ埋める（"force" に並べた項目は上書き）。
+//     "version" があれば、その番号の版だけに入れる（なければ作る）。"whatsNew" は「この版の新機能」
 //   鍵は ASC_KEY_ID・ASC_ISSUER_ID・ASC_KEY_P8（asc_screenshots.mjs と同じ）。「審査に提出」はしない（本人が押す）
 import fs from "node:fs";
 import { jwt, normalizeP8 } from "./asc_screenshots.mjs";
@@ -22,11 +23,19 @@ async function call(method, url, body) {
 const has = (v) => (v === null || v === undefined || v === "" ? "（空）" : "（入っている）");
 const short = (v) => (v === null || v === undefined || v === "" ? "（空）" : String(v).length > 80 ? String(v).slice(0, 80) + "…" : String(v));
 
-async function load(bundleId) {
+// want：入れたい版の番号（listing の "version"）。変えられる版がそれと違えば止める（1.0 に 1.0.1 の文を入れない）。
+//   変えられる版がまだなければ、その番号で版を作る（前の版が公開されたあとだけ Apple が受け付ける）
+async function load(bundleId, want) {
   const app = (await call("GET", `/apps?filter[bundleId]=${encodeURIComponent(bundleId)}&limit=1`)).data[0];
   if (!app) throw new Error(`${bundleId} のアプリがない`);
   const vers = (await call("GET", `/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
-  const ver = vers.find((v) => EDITABLE.has(v.attributes.appStoreState) || EDITABLE.has(v.attributes.appVersionState));
+  let ver = vers.find((v) => EDITABLE.has(v.attributes.appStoreState) || EDITABLE.has(v.attributes.appVersionState));
+  if (want && ver && ver.attributes.versionString !== want) throw new Error(`変えられる版は ${ver.attributes.versionString}。${want} の文は入れない（先にその版を出し終えてから）`);
+  if (want && !ver) {
+    ver = (await call("POST", "/appStoreVersions", { data: { type: "appStoreVersions", attributes: { platform: "IOS", versionString: want },
+      relationships: { app: { data: { type: "apps", id: app.id } } } } })).data;
+    console.log(`版 ${want} を作った`);
+  }
   if (!ver) throw new Error("変えられる版がない");
   const infos = (await call("GET", `/apps/${app.id}/appInfos?limit=10`)).data;
   const info = infos.find((i) => !["READY_FOR_DISTRIBUTION", "READY_FOR_SALE"].includes(i.attributes.appStoreState ?? i.attributes.state)) ?? infos[0];
@@ -71,14 +80,14 @@ async function read(bundleId, locale) {
 async function apply(bundleId, file) {
   const L = JSON.parse(fs.readFileSync(file, "utf8"));
   const force = new Set(L.force ?? []);
-  const { app, ver, info } = await load(bundleId);
+  const { app, ver, info } = await load(bundleId, L.version);
   const put = (cur, key) => L[key] !== undefined && (force.has(key) || cur === null || cur === undefined || cur === "");
 
   // 版の文（説明・キーワード・サポート URL・宣伝文）
   const vl = (await call("GET", `/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)).data.find((l) => l.attributes.locale === L.locale);
   if (!vl) throw new Error(`版の文に ${L.locale} がない`);
   const va = {};
-  for (const k of ["description", "keywords", "supportUrl", "marketingUrl", "promotionalText"]) if (put(vl.attributes[k], k)) va[k] = L[k];
+  for (const k of ["description", "keywords", "supportUrl", "marketingUrl", "promotionalText", "whatsNew"]) if (put(vl.attributes[k], k)) va[k] = L[k];
   if (Object.keys(va).length) { await call("PATCH", `/appStoreVersionLocalizations/${vl.id}`, { data: { type: "appStoreVersionLocalizations", id: vl.id, attributes: va } }); console.log("版の文を入れた：", Object.keys(va).join("・")); }
 
   // アプリの文（サブタイトル・プライバシーポリシー）
