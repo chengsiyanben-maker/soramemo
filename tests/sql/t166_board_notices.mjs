@@ -1,4 +1,4 @@
-// 出発案内のような運航情報（移行225・12/14）
+// 出発案内のような運航情報（移行227・12/14）
 //   1. 案内板 airport_board：足した項目（next の note・next_dep の gate_prev）を除けば前（移行217）と全部同じ。note は dep_note・arr_note、gate_prev はまだ出発していない便だけ
 //   2. apply_flight_status：お知らせの文（dep_note・arr_note）を残す。搭乗口が変わったら前の搭乗口を dep_gate_prev に、元に戻ったら消す。空の搭乗口では変更にしない。
 //      足した項目を除けば前（移行186）と同じ書き方（時刻・状態・搭乗口）

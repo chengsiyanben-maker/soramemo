@@ -1,5 +1,6 @@
 // 遅れ・欠航・ダイバートのお知らせを、スマホへ通知する（flight-watch と odpt-status が使う。VAPID の鍵があるときだけ）。1つの便につき1件にまとめる
 import webpush from "npm:web-push@3.6.7";
+import { sendPush } from "./send_push.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.117.2";
 import { addWorld, eligible, type MergeAlert, mergeAlerts, type MergeSched, payloadOf, type WorldSched, type WorldStatus, worldOnlyGroups } from "./alert_merge.ts";
 import { US_SERVED } from "./faa_nas.ts";
@@ -58,7 +59,7 @@ export async function notifyFlights(admin: SupabaseClient, scheduleIds: number[]
     const again = go.get(`${s.id}|${g.gkey}`);
     if (again == null || gone.has(s.id)) continue;
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payloadOf(g, again)), { TTL: 3600, urgency: "high" });
+      await sendPush(s, JSON.stringify(payloadOf(g, again)), { TTL: 3600, urgency: "high" });
       sent++; await admin.from("push_subs").update({ last_ok: new Date().toISOString() }).eq("id", s.id);
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
@@ -79,7 +80,7 @@ export async function sendSpPush(admin: SupabaseClient, iata: string[], payload:
   webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "https://soramemo.jp", pub, priv);
   let sent = 0;
   for (const s of subs) {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(tidyPush(payload)), { TTL: 3600 }); sent++; }
+    try { await sendPush(s, JSON.stringify(tidyPush(payload)), { TTL: 3600 }); sent++; }
     catch (e) { const code = (e as { statusCode?: number }).statusCode; if (code === 404 || code === 410) await admin.from("push_subs").delete().eq("id", s.id); }
   }
   return sent;
