@@ -5,6 +5,7 @@
 // 出典：機体の位置は adsb.lol（ODbL）。出発地は手の一覧・時刻は推定で、航空会社の発表ではない
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import webpush from "npm:web-push@3.6.7";
+import { sendPush } from "../_shared/send_push.ts";
 import { LIVERIES, liveryMap } from "../_shared/liveries.ts";
 import { inboundEtaMin, mergeLiveries } from "../_shared/livery_extra.ts";
 import { awake } from "../_shared/livery_note.ts";
@@ -64,7 +65,7 @@ async function send(livery: Liv, row: { callsign: string; dest: string; usual_ar
   const body = JSON.stringify(tidyPush(m));
   let sent = 0;
   for (const s of subs) {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 3600 }); sent++; }
+    try { await sendPush(s, body, { TTL: 3600 }); sent++; }
     catch (e) { const code = (e as { statusCode?: number }).statusCode; if (code === 404 || code === 410) await admin.from("push_subs").delete().eq("id", s.id); }
   }
   return sent;

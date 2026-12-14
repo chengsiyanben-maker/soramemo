@@ -61,7 +61,7 @@ async def main():
         check('チェックを入れるとボタンが押せる', await pg.is_enabled('#dAuth [data-au=agree]'))
         await pg.click('#dAuth [data-au=agree]'); await pg.wait_for_timeout(300)
         a = await pg.evaluate('JSON.stringify(window.__agree)')
-        check('同意を記録（いまの版）', a == '{"p_terms_version":"2026-10-15","p_privacy_version":"2026-10-21"}', a)
+        check('同意を記録（いまの版）', a == '{"p_terms_version":"2026-10-15","p_privacy_version":"2026-12-15"}', a)
         check('同意 → 位置情報の説明', await step(pg) == 'location'); await shot(pg, '07-location')
         await pg.click('#dAuth [data-au=loc-allow]'); await pg.wait_for_timeout(800)
         check('位置情報 → ホーム', await step(pg) == 'closed' and await pg.evaluate('currentView()') == 'home')

@@ -23,6 +23,7 @@ import { emergencyRows, type PosRow } from "../_shared/emergency.ts";
 import { applyRoutes, knownOf, lookupRoutes, type RouteSource } from "../_shared/flight_dest.ts";
 import { depEtaMin, dueNow, etaMin, jstDate, opsChanged, spotDepMessage, spotDepReason, spotMessage, spotReason, type SpotDep, type SpotPlane, type SpotSub } from "../_shared/spot_push.ts";
 import webpush from "npm:web-push@3.6.7";
+import { sendPush } from "../_shared/send_push.ts";
 import { readShared, writeShared } from "../_shared/edge_cache.ts";
 import { adsbImHeaders, adsbLolHeaders } from "../_shared/adsblol.ts";
 import { activeAirports, slimPlanes, viewPlan } from "../_shared/traffic_view.ts";
@@ -379,7 +380,7 @@ async function notifyRegFly(v: any) {
     notifiedSince: async (reg, key, since) => { const { data } = await admin.from("livery_notified").select("reg").eq("reg", reg).eq("iata", key).gt("notified_at", since); return !!data?.length; },
     markNotified: async (reg, key, at) => { await admin.from("livery_notified").upsert({ reg, iata: key, notified_at: at }); },
     subsFor: async (reg) => { const { data } = await admin.from("push_subs").select("id, endpoint, p256dh, auth, quiet_night").contains("sp_regs", [reg]); return data ?? []; },
-    send: async (s, payload) => { try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 900 }); return null; } catch (e) { return (e as { statusCode?: number }).statusCode ?? 0; } },
+    send: async (s, payload) => { try { await sendPush(s, payload, { TTL: 900 }); return null; } catch (e) { return (e as { statusCode?: number }).statusCode ?? 0; } },
     drop: async (id) => { await admin.from("push_subs").delete().eq("id", id); },
   });
 }
@@ -403,7 +404,7 @@ async function notifyLivery(v: any) {
   const name = (OPS_AIRPORTS as any)[v.iata]?.name ?? v.iata;
   const body = JSON.stringify(tidyPush({ title: `★${v.name}`, body: `${v.name}（${v.airline}${v.callsign ? "・" + v.callsign : ""}）が${name}に着陸に向かっています（推定）。`, tag: liveryTag({ callsign: v.callsign, reg: v.reg }), renotify: true, url: `./#ops-${v.iata}` }));
   for (const s of subs) {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 900 }); }
+    try { await sendPush(s, body, { TTL: 900 }); }
     catch (e) { const code = (e as { statusCode?: number }).statusCode; if (code === 404 || code === 410) await admin.from("push_subs").delete().eq("id", s.id); }
   }
 }
@@ -466,7 +467,7 @@ async function notifyInbound(list: Seen[]) {
 const OPS_GAP = 60 * 60_000;   // 運用の知らせの間（前の知らせから）
 const SPOT_COLS = "id, endpoint, p256dh, auth, spot_iata, spot_kinds, spot_lead, spot_regs, spot_flights, spot_fams, spot_livs, quiet_night";
 async function sendOne(s: { id: number; endpoint: string; p256dh: string; auth: string }, payload: Record<string, string | boolean>, ttl = 900) {
-  try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(tidyPush(payload)), { TTL: ttl }); return true; }
+  try { await sendPush(s, JSON.stringify(tidyPush(payload)), { TTL: ttl }); return true; }
   catch (e) { const code = (e as { statusCode?: number }).statusCode; if (code === 404 || code === 410) await admin.from("push_subs").delete().eq("id", s.id); return false; }
 }
 // 知らせた記録を先に入れ、入ったとき（はじめてのとき）だけ送る
