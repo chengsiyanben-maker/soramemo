@@ -22,6 +22,7 @@ export type MergeGroup = {
   official: boolean;       // 見出しのお知らせが航空会社の運航情報か
   eta: number | null;      // 到着の見込み（定刻＋遅れ。ミリ秒）
   body: string;            // 通知の本文
+  cond?: boolean;          // 見出しが条件付き運航（rank 2。「この便に乗る」の人にだけ知らせる）
   world?: string | null;   // 足した止まり具合の印（例 "arr:LAX:ground_stop"）。はじめて分かった・変わったら上書きして知らせる
 };
 export type MergeSub = { id: number; airports: string[]; flights: string[] | null };
@@ -43,7 +44,8 @@ export const CURFEW: Record<string, { end: number; label: string }> = {
 export const CURFEW_NEAR = 10;                                 // 門限の10分前より遅く着く見込みなら知らせる（11/15 本人「門限ぎりぎりになるやつ」で30分→10分。空港ごとの通知・乗る便の通知の両方がこの1か所を見る）
 export const MIDNIGHT = { from: 23 * 60 + 30, to: 25 * 60 };   // 0時前後：23時30分〜翌1時
 
-const RANK: Record<string, number> = { cancel: 5, divert_landed: 4, divert: 4, return: 3, delay_dep: 1, delay_arr: 1, no_takeoff: 1 };
+// conditional：条件付き運航（雪のため引き返すことがある など。12/14）。遅れより重く、引き返し・ダイバートより軽い
+const RANK: Record<string, number> = { cancel: 5, divert_landed: 4, divert: 4, return: 3, conditional: 2, delay_dep: 1, delay_arr: 1, no_takeoff: 1 };
 export const rankOf = (kind: string) => RANK[kind] ?? 1;
 // 先頭の0を除いた便名（JL0501 → JL501）
 const normNo = (f: string) => f.replace(/^([A-Z0-9]{2})0+(\d)/, "$1$2");
@@ -92,7 +94,10 @@ export function mergeAlerts(scheds: MergeSched[], alerts: MergeAlert[], names: (
     let pool = list.filter((a) => rankOf(a.kind) === top);
     if (pool.some((a) => a.official)) pool = pool.filter((a) => a.official);
     const lateOf = (a: MergeAlert) => a.late ?? OLD_LATE;
-    const late = top === 1 ? Math.max(...pool.map(lateOf)) : null;
+    const cond = top === 2 && pool.every((a) => a.kind === "conditional");
+    // 条件付き運航の便に遅れも出ていれば、いちばん大きい遅れも持つ（遅れが30分以上ふえたら知らせ直す）
+    const delays = list.filter((a) => rankOf(a.kind) === 1 && a.late != null);
+    const late = top === 1 ? Math.max(...pool.map(lateOf)) : cond && delays.length ? Math.max(...delays.map((a) => a.late as number)) : null;
     const head = [...pool].sort((a, b) => lateOf(b) - lateOf(a) || Number(a.kind === "delay_arr") - Number(b.kind === "delay_arr"))[0];
     // 到着の見込み：到着の遅れがあればそれ、なければ出発の遅れをそのまま足す
     const sta = mem.map((s) => s.sta).find((v) => v != null);
@@ -100,6 +105,7 @@ export function mergeAlerts(scheds: MergeSched[], alerts: MergeAlert[], names: (
     const eta = sta != null && arrLate != null ? toMs(sta) + arrLate * MIN : null;
     const flight = normNo(rep.flight);
     let body = head.message.slice(0, 300);
+    if (cond && late != null && late >= FLIGHT_SUB_MIN) body = `${body}\n遅れ：約${late}分（${delays.some((a) => a.official) ? "航空会社の運航情報" : "推定"}）`.slice(0, 300);
     if (top === 1 && sta != null && arrLate != null) {
       const n = nightNotice(rep.dep, rep.arr, flight, toMs(sta), arrLate, names);
       if (n) { top = 2; body = (n + (head.official ? "（航空会社の運航情報から）" : "")).slice(0, 300); }
@@ -109,14 +115,14 @@ export function mergeAlerts(scheds: MergeSched[], alerts: MergeAlert[], names: (
       flight, svc_date: rep.svc_date, dep: rep.dep, arr: rep.arr,
       fkeys: [...new Set(mem.flatMap((s) => [`${s.flight}@${s.svc_date}`, `${normNo(s.flight)}@${s.svc_date}`]))],
       iata: [...new Set(list.flatMap((a) => a.iata))],
-      rank: top, late, official: !!head.official, eta, body,
+      rank: top, late, official: !!head.official, eta, body, ...(cond ? { cond: true } : {}),
     });
   }
   return out;
 }
 
 // この購読に、この便を知らせてよいか
-//   乗る便：15分以上の遅れと、欠航・ダイバート・引き返し
+//   乗る便：15分以上の遅れと、条件付き運航・欠航・ダイバート・引き返し
 //   空港：欠航・ダイバート・引き返し（rank 3 以上）は選んだ空港すべて。門限・0時前後の遅れ（rank 2）は選んだ主要空港の便だけ。ふつうの遅れは知らせない
 export function eligible(sub: MergeSub, g: MergeGroup): boolean {
   const byFlight = (sub.flights ?? []).some((f) => g.fkeys.includes(f) || g.fkeys.includes(normNo(f)));
@@ -124,6 +130,7 @@ export function eligible(sub: MergeSub, g: MergeGroup): boolean {
   if (byFlight && g.world) return true;             // 乗る便の着く・出る空港が止まっている
   if (byFlight && (g.rank > 1 || (g.late ?? OLD_LATE) >= FLIGHT_SUB_MIN)) return true;
   if (g.rank >= 3) return sub.airports.some((i) => g.iata.includes(i));
+  if (g.cond) return false;   // 条件付き運航は空港ごとの通知に出さない（雪の日は一度にたくさん出るため。12/14）
   return g.rank === 2 && sub.airports.some((i) => MAJOR.includes(i) && g.iata.includes(i));
 }
 

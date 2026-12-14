@@ -5,6 +5,8 @@
 //   GET /functions/v1/odpt-status?diag=1  （運営の確認用：ODPT が返してくる項目の名前と状態の値の一覧だけを返す。便のデータは返さない）
 //   GET /functions/v1/odpt-status?diag=2  （運営の確認用：お知らせの文のうち「運航」を含むもの（特別塗装機で飛ぶ便など）の言い回しの一覧）
 // 特別塗装機で飛ぶ予定の便（お知らせの文に「〇〇で運航いたします」）は livery_plans に残し、その空港の特別塗装機の通知を申し込んでいる人へ、飛ぶ前に1回知らせる
+// 条件付き運航（お知らせの文に「雪のため引き返すことがあります」など）は kind=conditional のお知らせにし、「この便に乗る」の人にだけ知らせる。文が消えたらお知らせも消す
+// 便ごとのお知らせの文（理由など）は flight_schedule.dep_note・arr_note に残し、空港の案内板（airport_board）に出す（12/14）
 // 機体の位置からの推定ではないので、お知らせに「推定」は付けず「航空会社の運航情報」と書く。
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { liveryPlans, odptStatus } from "../_shared/odpt_status.ts";
@@ -60,6 +62,19 @@ async function putAlerts(alerts: { schedule_id: number }[]) {
   return { changed: [...new Set((data ?? []).map((r: { schedule_id: number }) => r.schedule_id))] as number[], error };
 }
 
+// 条件付き運航のお知らせ（conditional）のうち、今回の運航情報で文が消えた便のものを消す（雪がやんで条件が外れたなど）。
+// 今回の運航情報に出てきた便（updates）で、条件付き運航のお知らせが出なかった便だけ。運航情報に出てこなかった便は消さない
+async function clearConditional(alerts: { schedule_id: number; kind: string }[], updates: { id: number }[], errors: string[]) {
+  const { data } = await admin.from("flight_alerts").select("schedule_id").eq("kind", "conditional").limit(2000);
+  const seen = new Set(updates.map((u) => u.id)), still = new Set(alerts.filter((a) => a.kind === "conditional").map((a) => a.schedule_id));
+  const gone = [...new Set((data ?? []).map((r) => Number(r.schedule_id)))].filter((id) => seen.has(id) && !still.has(id));
+  for (let i = 0; i < gone.length; i += 200) {
+    const { error } = await admin.from("flight_alerts").delete().eq("kind", "conditional").in("schedule_id", gone.slice(i, i + 200));
+    if (error) errors.push("cond " + error.message);
+  }
+  return gone.length;
+}
+
 // 「この便に乗る」で選ばれた便だけを毎分見る（遅れが出たらすぐ知らせる）。選ばれた便がなければ ODPT に問い合わせない
 async function fast() {
   const { data: run } = await admin.from("odpt_status_runs").update({ ran_at: new Date().toISOString() })
@@ -86,6 +101,7 @@ async function fast() {
   const cancelled = alerts.filter((a) => a.kind === "cancel").map((a) => a.schedule_id);
   if (cancelled.length) await admin.from("flight_alerts").delete().in("schedule_id", cancelled).in("kind", ["delay_dep", "delay_arr", "no_takeoff"]);
   if (updates.length) { const { error } = await admin.rpc("apply_flight_status", { p: updates }); if (error) errors.push("apply " + error.message); }
+  await clearConditional(alerts, updates, errors);
   const { changed, error } = await putAlerts(alerts);
   if (error) errors.push("put " + error.message);
   const pushed = await notifyFlights(admin, changed);
@@ -143,6 +159,7 @@ Deno.serve(async (req) => {
     if (cancelled.length) await admin.from("flight_alerts").delete().in("schedule_id", cancelled).in("kind", ["delay_dep", "delay_arr", "no_takeoff"]);
     // 便ごとの実際の時刻・状態・搭乗口を残す（一度入った実際の時刻は消さない）
     if (updates.length) { const { error } = await admin.rpc("apply_flight_status", { p: updates }); if (error) errors.push("apply " + error.message); }
+    const condCleared = await clearConditional(alerts, updates, errors);
     // 同じ便・同じ種類のお知らせは1行（航空会社の運航情報は推定を上書きする。遅れが変わったら書き直す）。通知は1つの便につき1件にまとめる
     const { changed, error: putErr } = await putAlerts(alerts);
     if (putErr) throw putErr;
@@ -179,7 +196,7 @@ Deno.serve(async (req) => {
         catch (e) { errors.push("plan late push " + String(e)); }
       }
     }
-    return new Response(JSON.stringify({ watching: scheds.length, dep: depItems.length, arr: arrItems.length, updated: updates.length, alerts: alerts.length, new: fresh.length, pushed, plans: plans.length, plan_new: planNew, errors: errors.slice(0, 3) }), { headers: JSON_HEADERS });
+    return new Response(JSON.stringify({ watching: scheds.length, dep: depItems.length, arr: arrItems.length, updated: updates.length, alerts: alerts.length, new: fresh.length, pushed, plans: plans.length, plan_new: planNew, cond_cleared: condCleared, errors: errors.slice(0, 3) }), { headers: JSON_HEADERS });
   } catch (e) {
     console.error(e);
     return new Response(JSON.stringify({ error: "failed" }), { status: 500, headers: JSON_HEADERS });

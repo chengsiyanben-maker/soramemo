@@ -189,3 +189,17 @@ Deno.test("止まり具合：はじめて分かった・変わったら送り直
   // 止まり具合だけの通知のあとに遅れが出たら送る
   assertEquals(shouldSend({ rank: 0, late: null, official: false, world: "arr:LAX:ground_stop" }, { rank: 1, late: 20, official: false, world: "arr:LAX:ground_stop" }), true);
 });
+
+Deno.test("条件付き運航（12/14）：乗る便の人にだけ届き、主要空港を選んだ人には届かない。遅れもあれば遅れの分を足す", () => {
+  const g = mergeAlerts(S, [A(3, "conditional", null, true, "JL503（羽田→新千歳）は、雪のため、条件付き運航です。羽田へ引き返すことがあります（航空会社の運航情報）")]);
+  assertEquals([g.length, g[0].rank, g[0].cond, g[0].late], [1, 2, true, null]);
+  assertEquals([eligible(sub(["JL503@2026-11-13"]), g[0]), eligible(sub([], ["HND", "CTS"]), g[0])], [true, false]);
+  // 遅れも出ている：見出しは条件付き運航、遅れの分を持つ（30分以上ふえたら知らせ直す）
+  const g2 = mergeAlerts(S, [A(3, "conditional", null, true, "条件付き"), A(3, "delay_dep", 40, true)]);
+  assertEquals([g2[0].rank, g2[0].cond, g2[0].late, g2[0].body], [2, true, 40, "条件付き\n遅れ：約40分（航空会社の運航情報）"]);
+  // 欠航になれば欠航が見出し（条件付きではない）
+  const g3 = mergeAlerts(S, [A(3, "conditional", null, true), A(3, "cancel", null, true)]);
+  assertEquals([g3[0].rank, g3[0].cond], [5, undefined]);
+  // ふつうの遅れを送った後に条件付き運航になったら送り直す
+  assertEquals(shouldSend({ rank: 1, late: 20, official: true }, { rank: 2, late: 20, official: true }), true);
+});
