@@ -126,7 +126,7 @@ Deno.test("欠航・ダイバート・引き返しは、主要でない空港を
   const T: MergeSched[] = [{ id: 21, flight: "JL631", svc_date: "2026-11-14", dep: "HND", arr: "KMJ", std: STD }];
   const a = (kind: string, late: number | null) => ({ schedule_id: 21, kind, late, official: true, message: kind, iata: ["HND", "KMJ"] });
   const km = sub([], ["KMJ"]), ok = sub([], ["OKA"]);
-  for (const k of ["cancel", "divert", "divert_landed", "return"]) {
+  for (const k of ["cancel", "divert", "divert_landed", "return", "emergency"]) {
     const g = mergeAlerts(T, [a(k, null)])[0];
     assertEquals([k, g.rank >= 3, eligible(km, g), eligible(ok, g)], [k, true, true, false]);   // 関係のない空港の人には送らない
   }
@@ -188,4 +188,15 @@ Deno.test("止まり具合：はじめて分かった・変わったら送り直
   assertEquals(shouldSend({ rank: 1, late: 40, official: true }, { rank: 0, late: null, official: false, world: "arr:LAX:ground_stop" }), false);
   // 止まり具合だけの通知のあとに遅れが出たら送る
   assertEquals(shouldSend({ rank: 0, late: null, official: false, world: "arr:LAX:ground_stop" }, { rank: 1, late: 20, official: false, world: "arr:LAX:ground_stop" }), true);
+});
+
+Deno.test("緊急のコード（12/10）：引き返しと同じ重さ。ダイバートになったら出し直し、通知には緊急の文を先に入れる", () => {
+  const T: MergeSched[] = [{ id: 31, flight: "JL562", svc_date: "2026-12-10", dep: "MMB", arr: "HND", std: STD }];
+  const a = (kind: string, message: string) => ({ schedule_id: 31, kind, late: null, official: false, message, iata: ["MMB", "HND", "SDJ"] });
+  const g1 = mergeAlerts(T, [a("emergency", "緊急の文")])[0];
+  assertEquals([g1.rank, g1.body], [3, "緊急の文"]);
+  const g2 = mergeAlerts(T, [a("emergency", "緊急の文"), a("divert_landed", "仙台に着陸")])[0];
+  assertEquals([g2.rank, g2.body], [4, "緊急の文\n仙台に着陸"]);
+  assertEquals(shouldSend({ rank: 3, late: null, official: false }, { rank: 4, late: null, official: false }), true);
+  assertEquals(eligible(sub([], ["SDJ"]), g2), true);   // 降りた空港を選んだ人にも届く
 });
