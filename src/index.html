@@ -5518,7 +5518,8 @@ const NV_TXT = {
   cam: "カメラの使用が許可されていません。設定 › アプリ › そらメモ › カメラ、または「画像から読み取る」で。",
   mic: "マイクの使用が許可されていません。設定 › アプリ › そらメモ › マイクで。",
   save: "この iPhone に保存できませんでした。空き容量を確かめてください。",
-  push: "アプリの通知は準備中です。"
+  push: "アプリの通知は準備中です。",
+  pushDenied: "通知が許可されていないため、申し込めませんでした。設定 › 通知 › そらメモで『通知を許可』にしてください。"
 };
 const PUSH_NG_TXT = () => NATIVE ? NV_TXT.push : "スマホへの通知は、この端末のブラウザでは使えません（iPhone はホーム画面に追加したそらメモから使えます）。";
 const MIC_NG_TXT = () => NATIVE ? NV_TXT.mic : "マイクを使えませんでした。ブラウザの設定でマイクを許可してください。";
@@ -17528,10 +17529,11 @@ async function renderCurfew(){
 }
 
 /* スマホへの通知（Web Push）。空港ごとに申し込む。ブラウザの購読だけを送り、ログインはいらない */
-let PUSH_KEY;   // VAPID の公開鍵（サーバーにまだなければ null。そのときは通知のボタンを出さない）
+let PUSH_KEY;   // VAPID の公開鍵（サーバーにまだなければ null。そのときは通知のボタンを出さない）。アプリの中は、サーバーに APNs の鍵があれば "apns"
 const pushAps = () => { try{ return JSON.parse(localStorage.getItem("soramemo.pushAirports") || "[]"); }catch(e){ return []; } };
 const pushSp = () => { try{ return JSON.parse(localStorage.getItem("soramemo.pushSpecial") || "[]"); }catch(e){ return []; } };   // 特別塗装機の通知を申し込んだ空港
-const pushOK = () => !NATIVE && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;   // アプリの中は APNs ができるまで出さない
+// アプリの中は APNs（@capacitor/push-notifications）。サーバーに APNs の鍵がまだなければ（PUSH_KEY が null）出さない（12/14）
+const pushOK = () => NATIVE ? !!nPush() && PUSH_KEY !== null : "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 function pushButtonHTML(iata){
   return pinLineHTML(iata);   // 決定事項【11/19】：空港ごとの知らせはピン止めにまとめる（下の古いボタンは使わない）
 }
@@ -17546,7 +17548,8 @@ function pushButtonHTMLOld(iata){
 async function loadPushKey(){
   if(PUSH_KEY !== undefined || demo) return;   // デモでは通知の鍵を取りに行かない（push-subscribe を呼ばない。11/13 見回り）
   try{ const r = await fetch(SORAMEMO_CONFIG.supabaseUrl.replace(/\/$/, "") + "/functions/v1/push-subscribe", { headers:{ apikey:SORAMEMO_CONFIG.supabaseAnonKey } });
-    PUSH_KEY = r.ok ? ((await r.json()).key || null) : null; }catch(e){ PUSH_KEY = null; }
+    const j = r.ok ? await r.json() : {};
+    PUSH_KEY = NATIVE ? (j.apns ? "apns" : null) : (j.key || null); }catch(e){ PUSH_KEY = null; }
 }
 const b64u = s => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
 // いま見ている画面に短い知らせを出す（運用のタブ・空港のページ・ホーム）
@@ -17558,20 +17561,84 @@ function uiSay(t){
 // 「この便に乗る」で選んだ便（便名@運航日）。運航日を2日すぎたものは消す
 const pushFlights = () => { try{ const t = new Date(Date.now() + 9*36e5 - 2*864e5).toISOString().slice(0, 10);
   return JSON.parse(localStorage.getItem("soramemo.pushFlights") || "[]").filter(k => k.split("@")[1] >= t); }catch(e){ return []; } };
+/* iPhone アプリの通知（APNs・@capacitor/push-notifications。12/14）
+   宛先は端末ごとのデバイストークン。サーバーの push_subs には endpoint "https://api.push.apple.com/3/device/<トークン>" で入れる（送るのは _shared/send_push.ts）。
+   許可は、通知のボタンを押したときにシステムの確認を直接出す（前置きの画面は作らない。審査 5.1.1） */
+const APNS_EP = "https://api.push.apple.com/3/device/";
+let NPUSH_PERM = null, NPUSH_TOKEN = null;   // 許可（"granted"・"denied"・"prompt"）・この起動でもらったトークン
+const nPush = () => capPlugin("PushNotifications");
+const pushPerm = () => NATIVE ? (NPUSH_PERM === "granted" ? "granted" : NPUSH_PERM === "denied" ? "denied" : "default") : Notification.permission;
+async function nPushPerm(){
+  const P = nPush(); if(!P) return null;
+  try{ const r = await P.checkPermissions(); NPUSH_PERM = r.receive === "granted" ? "granted" : r.receive === "denied" ? "denied" : "prompt"; }catch(e){}
+  return NPUSH_PERM;
+}
+// トークンをもらう。ask のときだけ許可を聞く。許可がなければ null
+async function nPushToken(ask){
+  const P = nPush(); if(!P) throw new Error("no push plugin");
+  if((await nPushPerm()) !== "granted"){
+    if(!ask || NPUSH_PERM === "denied") return null;
+    const r = await P.requestPermissions(); NPUSH_PERM = r.receive === "granted" ? "granted" : "denied";
+    if(NPUSH_PERM !== "granted") return null;
+  }
+  if(NPUSH_TOKEN) return NPUSH_TOKEN;
+  let L = [];
+  const tok = await new Promise(async (ok, ng) => {
+    const t = setTimeout(() => ng(new Error("register timeout")), 20000);
+    L = [await P.addListener("registration", x => { clearTimeout(t); ok(String((x && x.value) || "").toLowerCase()); }),
+         await P.addListener("registrationError", x => { clearTimeout(t); ng(new Error("register " + ((x && x.error) || ""))); })];
+    P.register().catch(e => { clearTimeout(t); ng(e); });
+  }).finally(() => L.forEach(h => { try{ h.remove(); }catch(e){} }));
+  if(!/^[0-9a-f]{64,200}$/.test(tok)) throw new Error("bad token");
+  return NPUSH_TOKEN = tok;
+}
+// 申し込み・取り消し（syncPush から）。許可されなかったら false
+async function nPushSync(none, what, url, H){
+  const old = localStorage.getItem("soramemo.apnsToken");
+  if(none){
+    if(old) await fetch(url, { method:"POST", headers:H, body:JSON.stringify({ endpoint:APNS_EP + old, remove:true }) });
+    localStorage.removeItem("soramemo.apnsToken"); return true;
+  }
+  const tok = await nPushToken(true);
+  if(!tok){ uiSay(NV_TXT.pushDenied); return false; }
+  const r = await fetch(url, { method:"POST", headers:H, body:JSON.stringify({ endpoint:APNS_EP + tok, ...what }) });
+  if(!r.ok) throw new Error("subscribe " + r.status);
+  if(old && old !== tok) fetch(url, { method:"POST", headers:H, body:JSON.stringify({ endpoint:APNS_EP + old, remove:true }) }).catch(() => {});
+  localStorage.setItem("soramemo.apnsToken", tok);
+  return true;
+}
+// 起動したとき：通知を押して開いたら、その画面へ。申し込み済みなら、トークンが変わっていないか確かめて送り直す
+if(NATIVE && nPush()){
+  const P = nPush();
+  try{ P.addListener("pushNotificationActionPerformed", a => { const u = a && a.notification && a.notification.data && a.notification.data.url; setTimeout(() => openFromPush(typeof u === "string" ? u : "./#ops"), 800); }); }catch(e){}   // 起動のすぐあとに来ることがあるので、画面ができるのを少し待つ
+  setTimeout(async () => {
+    try{
+      if(!localStorage.getItem("soramemo.apnsToken") || (await nPushPerm()) !== "granted") return;
+      const tok = await nPushToken(false);
+      if(tok && tok !== localStorage.getItem("soramemo.apnsToken")) syncPush(pushAps(), pushFlights());
+    }catch(e){}
+  }, 3000);
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") nPushPerm(); });
+}
 // 通知の申し込みを、選んでいる空港と便に合わせる（どちらも空なら取り消し）。成功したら true
 async function syncPush(airports, flights, sp = pushSp(), spot = pushSpot(), ga = pushGa(), spr = pushSpRegs()){
   try{
     await loadPushKey(); if(!PUSH_KEY || !pushOK()) throw new Error("push unavailable");
+    const url = SORAMEMO_CONFIG.supabaseUrl.replace(/\/$/, "") + "/functions/v1/push-subscribe", H = { "Content-Type":"application/json", apikey:SORAMEMO_CONFIG.supabaseAnonKey };
+    const none = !airports.length && !flights.length && !sp.length && !spr.length && !spotActive(spot) && !gaActive(ga);
+    const what = { airports, flights, sp_airports:sp, sp_regs:spr, spot:spotActive(spot) ? spot : null, ga:gaActive(ga) ? ga : null };
+    if(NATIVE){ if(!(await nPushSync(none, what, url, H))) return false; }
+    else{
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
-    const url = SORAMEMO_CONFIG.supabaseUrl.replace(/\/$/, "") + "/functions/v1/push-subscribe", H = { "Content-Type":"application/json", apikey:SORAMEMO_CONFIG.supabaseAnonKey };
-    if(!airports.length && !flights.length && !sp.length && !spr.length && !spotActive(spot) && !gaActive(ga)){
+    if(none){
       if(sub){ await fetch(url, { method:"POST", headers:H, body:JSON.stringify({ endpoint:sub.endpoint, remove:true }) }); await sub.unsubscribe(); }
     }else{
       if(Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted"){ uiSay("通知が許可されていないため、申し込めませんでした。端末の設定で、そらメモの通知を許可してください。"); return false; }
       if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:b64u(PUSH_KEY) });
-      const j = sub.toJSON(), r = await fetch(url, { method:"POST", headers:H, body:JSON.stringify({ endpoint:j.endpoint, keys:j.keys, airports, flights, sp_airports:sp, sp_regs:spr, spot:spotActive(spot) ? spot : null, ga:gaActive(ga) ? ga : null }) });
+      const j = sub.toJSON(), r = await fetch(url, { method:"POST", headers:H, body:JSON.stringify({ endpoint:j.endpoint, keys:j.keys, ...what }) });
       if(!r.ok) throw new Error("subscribe " + r.status);
+    }
     }
     localStorage.setItem("soramemo.pushAirports", JSON.stringify(airports));
     localStorage.setItem("soramemo.pushFlights", JSON.stringify(flights));
@@ -17702,15 +17769,17 @@ function pinDeliver(){
   if(demo) return "demo";
   if(!SERVER) return "none";
   if(!pushOK()){ const ios = /iP(hone|ad|od)/.test(navigator.userAgent) && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
-    return document.documentElement.dataset.native ? "none" : ios ? "ios" : "none"; }
-  if(PUSH_KEY === null) return "none";
-  return Notification.permission === "granted" ? "ok" : Notification.permission === "denied" ? "denied" : "ask";
+    return NATIVE ? "wait" : ios ? "ios" : "none"; }
+  if(PUSH_KEY === null) return NATIVE ? "wait" : "none";
+  const pm = pushPerm();
+  return pm === "granted" ? "ok" : pm === "denied" ? "denied" : "ask";
 }
 function pinDeliverHTML(){
   const d = pinDeliver();
   if(d === "ok") return `<p class="pindev ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>この端末に届きます（通知を許可済み）</p>`;
   if(d === "ask") return `<div class="pindev ask"><span>この端末には、まだ届きません</span><button type="button" class="pinallow" data-pin-allow>許可する</button></div>`;
-  if(d === "denied") return `<p class="pindev ng">通知がブロックされています。端末の設定で、そらメモの通知を許可すると届きます。</p>`;
+  if(d === "denied") return NATIVE ? `<p class="pindev ng">通知がオフになっています。設定 › 通知 › そらメモで『通知を許可』にすると届きます。</p>` : `<p class="pindev ng">通知がブロックされています。端末の設定で、そらメモの通知を許可すると届きます。</p>`;
+  if(d === "wait") return `<p class="pindev">${NV_TXT.push}</p>`;
   if(d === "ios") return `<details class="pindev ios"><summary>iPhone では、ホーム画面に追加したそらメモに届きます<span>やり方 ›</span></summary>
     <ol><li>先にログインする（ピン止めをアカウントに残すため）</li><li>Safari の共有ボタン →「ホーム画面に追加」</li><li>ホーム画面のそらメモを開き、通知を許可する</li></ol>
     <p>ログインしていないときは、ホーム画面のそらメモでもう一度ピン止めしてください。</p></details>`;
@@ -18194,7 +18263,7 @@ document.addEventListener("click", async e => {
   const ex = e.target.closest("[data-spex]"); if(ex){ const k = ex.dataset.spex; s[k] = !s[k]; spSelApply(s); return; }
   if(e.target.closest("[data-spselnotify]")){
     const on = !(s.notify && pushSpot().sel && pushSpot().iata === OPS_AP), m = $("spSelMsg");
-    if(on && !pushOK()){ if(m) m.textContent = "スマホへの通知は、この端末のブラウザでは使えません（iPhone はホーム画面に追加したそらメモから使えます）。"; return; }
+    if(on && !pushOK()){ if(m) m.textContent = PUSH_NG_TXT(); return; }
     s.notify = on; spSelSave(s);
     const base = pushSpot(), next = on ? spSelToSpot(s, base) : { ...base, fams:[], livs:[], sel:false };
     if(m) m.textContent = "保存しています…";
@@ -18922,7 +18991,7 @@ let SP_DRAFT = null;
 function spSetHTML(){
   const s = SP_DRAFT, name = opsDef().name, saved = pushSpot();
   return `<div class="spctop"><button class="mp-back" data-close type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>運用</button><h3>近づいたら知らせる</h3><span class="sp" aria-hidden="true"></span></div>
-    ${!pushOK() ? `<p class="hint">スマホへの通知は、この端末のブラウザでは使えません（iPhone はホーム画面に追加したそらメモから使えます）。</p>` : ""}
+    ${!pushOK() ? `<p class="hint">${PUSH_NG_TXT()}</p>` : ""}
     <div class="spcard sw">${SP_KINDS.map(([k, l, sub]) => `<button class="sprowsw" data-spkind="${k}" role="switch" aria-checked="${s.kinds.includes(k)}"><span><b>${l}</b><small>${sub}</small></span><i aria-hidden="true"></i></button>`).join("")}</div>
     ${s.kinds.includes("reg") ? `<label class="spreg"><small>知らせる機体の登録記号（10機まで・空白で区切る）</small><input id="spRegs" value="${esc(s.regs.join(" "))}" placeholder="JA01XJ JA873A" autocapitalize="characters" spellcheck="false"></label>` : ""}
     <div class="spcard"><small>いつ知らせる</small><div class="spseg">${[3, 5, 10].map(n => `<button data-splead="${n}" aria-pressed="${s.lead === n}">${n}分前</button>`).join("")}</div>
@@ -20391,7 +20460,7 @@ async function renderGaBox(){
 function gaSetHTML(){
   const d = GA_DRAFT, sw = (k, l, sub) => `<button class="sg-sw" type="button" role="switch" data-ga-kind="${k}" aria-checked="${d.kinds.includes(k)}"><span><b>${l}</b><small>${sub}</small></span><i aria-hidden="true"></i></button>`;
   return `<div class="sg-top"><button class="sg-back" data-close type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>いまの空港</button><h3>ゴーアラウンドを知らせる</h3><span class="sg-sp"></span></div>
-    ${!pushOK() ? `<p class="sg-note">スマホへの通知は、この端末のブラウザでは使えません（iPhone はホーム画面に追加したそらメモから使えます）。</p>` : ""}
+    ${!pushOK() ? `<p class="sg-note">${PUSH_NG_TXT()}</p>` : ""}
     <div class="sg-h"><b>知らせる空港</b><small>いくつでも</small></div>
     <div class="sg-chips">${GA_ORDER.filter(i => OPS_AIRPORTS[i]).map(i => `<button type="button" data-ga-ap="${i}" aria-pressed="${d.airports.includes(i)}">${esc(OPS_AIRPORTS[i].name)}</button>`).join("")}</div>
     <div class="sg-h"><b>何を知らせる</b></div>
@@ -21559,10 +21628,13 @@ if(!NATIVE && "serviceWorker" in navigator && window.isSecureContext && location
   navigator.serviceWorker.addEventListener("controllerchange", () => { if(hadController){ $("updateBar").hidden = false; track("update", "ready"); } });
   $("updateGo").onclick = () => location.reload();
   // 通知を押して開いたときは、運用のタブへ
-  navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.type === "open-ops"){
-    const sp = /#special-([A-Z0-9-]{2,10})$/.exec(e.data.url || ""); if(sp){ openSpecial(sp[1]); return; }
-    goTab("ops");
-    const m = /#ops-([A-Z]{3})(\/[a-z]+(?:\/\d+)?)?$/.exec(e.data.url || ""); if(m && OPS_AIRPORTS[m[1]]){ OPS_PICKED = true; if(m[1] !== OPS_AP) setOpsAirport(m[1]); gaFromHash(m[2]); } } });
+  navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.type === "open-ops") openFromPush(e.data.url); });
+}
+// 通知を押して開いたとき（ブラウザはサービスワーカーから、アプリは pushNotificationActionPerformed から）
+function openFromPush(url){
+  const sp = /#special-([A-Z0-9-]{2,10})$/.exec(url || ""); if(sp){ openSpecial(sp[1]); return; }
+  goTab("ops");
+  const m = /#ops-([A-Z]{3})(\/[a-z]+(?:\/\d+)?)?$/.exec(url || ""); if(m && OPS_AIRPORTS[m[1]]){ OPS_PICKED = true; if(m[1] !== OPS_AP) setOpsAirport(m[1]); gaFromHash(m[2]); }
 }
 // 運用のタブへのリンク（#ops、空港つきは #ops-NRT など）。通知や共有のリンクから開いたとき
 // ゴーアラウンドの知らせから開いたとき：/ga/123（その1件）・/gawx（着陸の天気）
