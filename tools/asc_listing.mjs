@@ -31,19 +31,25 @@ async function load(bundleId, want) {
   const vers = (await call("GET", `/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
   let ver = vers.find((v) => EDITABLE.has(v.attributes.appStoreState) || EDITABLE.has(v.attributes.appVersionState));
   if (want && ver && ver.attributes.versionString !== want) throw new Error(`変えられる版は ${ver.attributes.versionString}。${want} の文は入れない（先にその版を出し終えてから）`);
-  if (want && !ver) {
+  if (want && !ver && !vers.some((v) => v.attributes.versionString === want)) {
     ver = (await call("POST", "/appStoreVersions", { data: { type: "appStoreVersions", attributes: { platform: "IOS", versionString: want },
       relationships: { app: { data: { type: "apps", id: app.id } } } } })).data;
     console.log(`版 ${want} を作った`);
   }
-  if (!ver) throw new Error("変えられる版がない");
+  if (!ver) {
+    for (const v of vers) console.log(`版 ${v.attributes.versionString}：${v.attributes.appStoreState}（${v.attributes.appVersionState ?? "-"}）作成 ${v.attributes.createdDate ?? "-"}`);
+    throw new Error("変えられる版がない（上が各版の今の状態）");
+  }
   const infos = (await call("GET", `/apps/${app.id}/appInfos?limit=10`)).data;
   const info = infos.find((i) => !["READY_FOR_DISTRIBUTION", "READY_FOR_SALE"].includes(i.attributes.appStoreState ?? i.attributes.state)) ?? infos[0];
   return { app, ver, info };
 }
 
 async function read(bundleId, locale) {
-  const { app, ver, info } = await load(bundleId);
+  let loaded;
+  try { loaded = await load(bundleId); }
+  catch (e) { if (String(e.message).startsWith("変えられる版がない")) { console.log("審査待ち・審査中などで変えられる版はない（読むだけなので正常終了）"); return; } throw e; }
+  const { app, ver, info } = loaded;
   console.log(`アプリ ${app.attributes.name}・主な言語 ${app.attributes.primaryLocale}・版 ${ver.attributes.versionString}（${ver.attributes.appStoreState}）`);
   console.log(`著作権 ${short(ver.attributes.copyright)}・リリース ${ver.attributes.releaseType}`);
   const vl = (await call("GET", `/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)).data;
