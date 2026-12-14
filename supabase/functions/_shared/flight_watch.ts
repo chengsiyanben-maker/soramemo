@@ -10,6 +10,9 @@
 //          定刻から1時間15分たっても離陸を確認できないときも知らせる（運休・データの抜けのこともある）
 //  ・ダイバート：到着空港ではない空港の8km以内で、高度2,000ft以下に降りてきたとき（その空港への最終進入。出発空港なら「引き返し」）。
 //          到着空港のほうが近いときや、到着空港の20km以内のときは数えない（北九州と山口宇部、出雲と美保のように近い空港への進入で誤らないよう）
+//  ・緊急のコード（12/10 本人「通知に出せるようにして」・仙台へ降りた JL562 から）：機体が送るスコーク 7700（緊急）・7600（無線の故障）・7500（不法妨害）と、
+//          ADS-B の emergency の欄。1回だけの読み違いで出さないよう、同じコードを50秒以上あけて2回見たら確かめたとみなす。7500 はお知らせにしない（記録だけ）。
+//          緊急のコードを出した便が、到着空港でない空港の近くで低く見えなくなったら、その空港へ降りたとみなす（受信機が少ない空港への緊急着陸を拾う）
 //  ・同じ番号の別の会社の便（JL552 と JTA552 など）を取り違えないよう、出発空港と到着空港を結ぶ帯の外にいる機体は、その便とみなさない
 
 export type Airport = { iata: string; lat: number; lon: number; name: string };
@@ -22,7 +25,7 @@ export type Sched = {
 // プロペラ機（ATR・ボンバルディア Q400 など）とエンブラエル機：低く飛ぶ・小さな空港を使うため受信機に映らないことが多く、
 // 「離陸を確認できず」が誤りになりやすいので出さない
 export const hardToSee = (t?: string | null) => !!t && /^(AT|AR|Q\d|Q4|D[H8]|DHC|SF|SAB|YS|BN|DO|E\d|EM|ER)/i.test(t.trim());
-export type Seen = { callsign: string; lat: number; lon: number; alt_ft: number | null; ground: boolean; fpm: number | null; kt?: number | null; type?: string | null; reg?: string | null; at: number };
+export type Seen = { callsign: string; lat: number; lon: number; alt_ft: number | null; ground: boolean; fpm: number | null; kt?: number | null; type?: string | null; reg?: string | null; squawk?: string | null; emergency?: string | null; at: number };
 export type Watch = {
   phase: "sched" | "air" | "landed";
   takeoff_at: number | null; takeoff_est: boolean;
@@ -35,8 +38,10 @@ export type Watch = {
   cs?: string | null; reg?: string | null; type?: string | null;   // 見つけた機体の呼び出し符号・登録記号・機種（毎日の記録と航跡に使う）
   eta60?: number | null; eta30?: number | null; eta15?: number | null;   // 到着の60・30・15分前ごろの到着予想（当たり具合を毎日の記録で確かめる）
   lates?: Record<string, number>;                   // 遅れのお知らせを出したときの遅れ（分）。30分以上ふえたら出し直す（通知は同じ便の1件を上書き）
+  sq?: string | null; sq_at?: number | null;        // 緊急のコードを最初に見たコードと時刻（2回目で確かめる）
+  emerg?: string | null; emerg_at?: number | null;  // 確かめた緊急のコード（7700・7600・7500）と時刻
 };
-export type Alert = { kind: "delay_dep" | "no_takeoff" | "delay_arr" | "divert" | "return" | "divert_landed"; iata: string[]; message: string; late?: number };
+export type Alert = { kind: "delay_dep" | "no_takeoff" | "delay_arr" | "divert" | "return" | "divert_landed" | "emergency"; iata: string[]; message: string; late?: number };
 // 遅れのお知らせを出す境目（分）。「この便に乗る」の人へは15分から知らせる（空港ごとの通知は60分から。分けるのは alert_merge.ts）
 export const DELAY_MIN = 15;
 // 一度出した遅れが、ここまでふえたら出し直す（分）
@@ -196,6 +201,16 @@ export function onRoute(s: Sched, p: { lat: number; lon: number }, aps: Map<stri
   return km(a, p) + km(p, b) <= km(a, b) * 1.3 + 150;
 }
 export const NO_TAKEOFF_ALERT = false;
+// 緊急のコード：スコーク（7700・7600・7500）か、ADS-B の emergency の欄（general など）。なければ null
+const EMERG_FIELD: Record<string, string> = { general: "7700", lifeguard: "7700", minfuel: "7700", downed: "7700", nordo: "7600", unlawful: "7500" };
+export function emergCode(p: { squawk?: string | null; emergency?: string | null }): "7700" | "7600" | "7500" | null {
+  const sq = String(p.squawk ?? "").trim();
+  if (sq === "7700" || sq === "7600" || sq === "7500") return sq;
+  const e = EMERG_FIELD[String(p.emergency ?? "").trim().toLowerCase()];
+  return (e as "7700" | "7600" | "7500" | undefined) ?? null;
+}
+export const EMERG_CONFIRM_MS = 50_000;   // 同じコードを、これだけあけて2回見たら確かめたとみなす
+export const emergText = (code: string) => code === "7600" ? "無線の故障を示すコード（スコーク7600）" : "緊急事態を示すコード（スコーク7700）";
 // 1便ぶんを1回進める。seen は今回見つかった機体（見つからなければ null）
 export function step(s: Sched, w0: Watch, seen: Seen | null, now: number, aps: Map<string, Airport>): { watch: Watch; alerts: Alert[] } {
   const w: Watch = { ...w0, sent: [...w0.sent] }, out: Alert[] = [];
@@ -221,6 +236,15 @@ export function step(s: Sched, w0: Watch, seen: Seen | null, now: number, aps: M
     }
     w.last = { lat: seen.lat, lon: seen.lon, alt_ft: seen.alt_ft, at: seen.at };
     w.cs = seen.callsign; if (seen.reg) w.reg = seen.reg; if (seen.type) w.type = seen.type;
+    // 緊急のコード
+    const code = emergCode(seen);
+    if (!code) { w.sq = null; w.sq_at = null; }
+    else if (w.sq !== code || w.sq_at == null) { w.sq = code; w.sq_at = seen.at; }
+    else if (seen.at - w.sq_at >= EMERG_CONFIRM_MS && w.emerg !== code && !(w.emerg === "7700" && code !== "7700")) {
+      if (w.emerg === "7600" && code === "7700") w.sent = w.sent.filter((k) => k !== "emergency");   // 無線の故障 → 緊急は出し直す
+      w.emerg = code; w.emerg_at = w.sq_at;
+      if (code !== "7500") emit({ kind: "emergency", iata: [s.dep, s.arr], message: `${route}は、${emergText(code)}を出しています（${hm(w.sq_at)}ごろから・推定）` });
+    }
     const arrA = aps.get(s.arr);
     if (arrA) {
       w.eta = Math.round(predictEta(seen, arrA, seen.type || s.aircraft));
@@ -259,6 +283,18 @@ export function step(s: Sched, w0: Watch, seen: Seen | null, now: number, aps: M
   if (w.phase === "air" && !seen && w.low_iata && w.low_at && w.last && w.last.at === w.low_at && now - w.low_at >= 5 * MIN) {
     w.phase = "landed"; w.landed_at = w.low_at; w.landed_iata = w.low_iata;
     if (w.landed_iata !== s.arr && w.landed_iata !== s.dep) emit({ kind: "divert_landed", iata: [s.arr, w.landed_iata, s.dep], message: `${route}は、${name(w.landed_iata)}に着陸したようです（ダイバート・推定）` });
+  }
+  // 緊急のコードを出した便が、到着空港でない空港の近く（40km以内・10,000ft以下）で見えなくなって10分：その空港へ降りたとみなす
+  //（到着空港がそこより遠く、80km以上はなれているときだけ。出発空港なら引き返し）
+  if (w.phase === "air" && !seen && w.emerg && w.last && now - w.last.at >= 10 * MIN && (w.last.alt_ft ?? 99999) <= 10000) {
+    const arr = aps.get(s.arr), dArr = arr ? km(w.last, arr) : Infinity;
+    let best: Airport | null = null, bestD = Infinity;
+    for (const a of aps.values()) { const d = km(w.last, a); if (a.iata !== s.arr && d <= 40 && d < bestD) { best = a; bestD = d; } }
+    if (best && dArr >= 80 && bestD < dArr) {
+      w.phase = "landed"; w.landed_iata = best.iata; w.landed_at = landingFrom(w.last, best, w.type || s.aircraft);
+      if (best.iata === s.dep) emit({ kind: "return", iata: [s.dep, s.arr], message: `${route}は、${name(s.dep)}へ引き返したようです（推定）` });
+      else emit({ kind: "divert_landed", iata: [s.arr, best.iata, s.dep], message: `${route}は、${name(best.iata)}に着陸したようです（ダイバート・推定）` });
+    }
   }
   if (w.phase === "air" && !seen && w.last && now - w.last.at >= 10 * MIN) {
     const arr = aps.get(s.arr);
