@@ -1,6 +1,6 @@
 import os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
-# 出発案内のような運航情報（12/14・移行222）：紺の時刻表の2行目に、搭乗口の変更と航空会社のお知らせの文を出す
+# 出発案内のような運航情報（12/14・移行225）：紺の時刻表の2行目に、搭乗口の変更と航空会社のお知らせの文を出す
 #   1. 搭乗口が変わった便は「搭乗口は12番に変更」（前の搭乗口 gate_prev があって今と違うときだけ。英字の搭乗口は「番」を付けない）
 #   2. お知らせの文（note）をそのまま出す。条件付き運航（引き返すことがある など）は目立つ色（.hot）、ふつうの理由は白
 #   3. 出発済みの便には出さない。文も変更もない便は2行目を作らない。読み上げ（aria-label）にも入る

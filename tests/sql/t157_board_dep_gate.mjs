@@ -55,7 +55,7 @@ insert into public.eta_calib (iata, taxi_out, n_out) values ('HND', 17.5, 40) on
 analyze public.flight_schedule; analyze public.flight_watch;`);
 
 const strip = (b) => { const { dep_today, arr_today, ...r } = b;
-  return { ...r, next_arr: r.next_arr.map(({ gate, note, ...x }) => x), next_dep: r.next_dep.map(({ gate, boarding, note, gate_prev, ...x }) => x) }; };   // note・gate_prev は移行222（12/14）で足した
+  return { ...r, next_arr: r.next_arr.map(({ gate, note, ...x }) => x), next_dep: r.next_dep.map(({ gate, boarding, note, gate_prev, ...x }) => x) }; };   // note・gate_prev は移行225（12/14）で足した
 const pairs = [];
 for (const ap of ['HND', 'ITM', 'CTS', 'FUK', 'OKA', 'KIX', 'ICN']) for (const k of ['all', 'intl', 'dom']) pairs.push([ap, k]);
 await db.exec('begin');
