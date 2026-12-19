@@ -46,6 +46,16 @@ const VENDOR = [
 const NM = path.join(HERE, "node_modules"), VOUT = path.join(OUT, "vendor");
 const inlineHash = (h) => new Map([...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => [m[1], `'sha256-${createHash("sha256").update(m[1], "utf8").digest("base64")}'`]));
 const before = [...inlineHash(html).values()];
+// 12/16 審査（2.5.19・2.3.1 隠し機能）：アプリには、出していない機能の入口と文を入れない
+//   ・エアライン経営：KEIEI_VISIBLE = false のまま。e2e テスト用の window.__SORAMEMO_TEST_KEIEI はアプリの中では見ない（src/index.html の keieiShown）
+//   ・そらメモ＋のマイページの欄（いつも hidden。値段と申し込みの文がある）：中身を外し、スクリプトが触る id だけ残す
+const PLUS_SEC = /<section class="mp-sec" data-mp-sec="acct" aria-labelledby="mpPlus" hidden>[\s\S]*?<\/section>/;
+if (!PLUS_SEC.test(html)) throw new Error("そらメモ＋の欄が見つからない（build_www.mjs をそろえる）");
+html = html.replace(PLUS_SEC, '<section class="mp-sec" data-mp-sec="acct" aria-labelledby="mpPlus" hidden><h4 id="mpPlus"></h4><small id="plusInfo"></small><button id="plusBtn" hidden></button><button id="plusBtnYear" hidden></button></section>');
+//   ・アカウント削除の注意の「そらメモ＋に加入中なら解約されます。」（アプリでは売っていないプランの名前を出さない）
+const PLUS_DEL = "そらメモ＋に加入中なら解約されます。";
+if (html.split(PLUS_DEL).length !== 2) throw new Error("アカウント削除の注意の文が見つからない（build_www.mjs をそろえる）");
+html = html.replace(PLUS_DEL, "");
 for (const [url, from, to] of VENDOR) {
   const src = path.join(NM, from);
   if (!fs.existsSync(src)) throw new Error(`${from} がありません。ios-app で npm ci を流してください`);
