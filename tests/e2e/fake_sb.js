@@ -5,7 +5,7 @@
     const rows = () => db[table].slice(lo, Math.min(hi, lo + 999) + 1);   // 本物と同じく1回に1,000行まで
     const api = { select(){ return api; }, order(){ return api; }, eq(){ return api; },
       update(patch){ return { eq(k, v){ if(window.__profileFail && table === 'user_profiles') return Promise.resolve({error:{message:'fail'}}); (db[table] || []).forEach(r => { if(r[k] === v) Object.assign(r, JSON.parse(JSON.stringify(patch))); }); window.__updates = (window.__updates||[]).concat([{table, patch}]); return Promise.resolve({error:null}); } }; }, range(a, b){ lo = a; hi = b; return api; },
-      then(res){ const d = {data: rows(), error:null}; if(window.__netDelay) setTimeout(() => res(d), window.__netDelay); else res(d); },   /* __netDelay：遅い電波のテスト（11/25 stamp-fast） */
+      then(res){ const d = window.__qFail ? {data:null, error:{message:'TypeError: Failed to fetch'}} : {data: rows(), error:null};   /* __qFail：電波がなくて表が読めない（12/19 オフライン） */ if(window.__netDelay) setTimeout(() => res(d), window.__netDelay); else res(d); },   /* __netDelay：遅い電波のテスト（11/25 stamp-fast） */
       maybeSingle(){ if(!db[table]) return Promise.resolve({data:null, error:{message:'relation does not exist'}}); return Promise.resolve({data: db[table][0] || null, error:null}); },
       upsert(row, opt){ if(opt && opt.onConflict === 'user_id,client_id'){   /* 送り直しの二重防止（data/idem）。__noCidCol：移行200 の前のサーバー */
           window.__idemUps = (window.__idemUps||0) + 1; if(window.__mfNoCol && table === 'manual_flights' && (Array.isArray(row) ? row : [row]).some(r => 'flight_no' in r)) return Promise.resolve({error:{code:'PGRST204', message:"Could not find the 'flight_no' column of 'manual_flights' in the schema cache"}});   /* 便名の列がまだないサーバー（11/25 flight-suggest） */
@@ -19,7 +19,7 @@
       delete(){ return { eq(k, v){ db[table] = db[table].filter(r => r[k] !== v); return Promise.resolve({error:null}); } }; } };
     return api; }
   window.supabase = { createClient(){ return {
-    auth:{ getSession: async()=>({data:{session}}), onAuthStateChange(f){ listeners.push(f); },
+    auth:{ getSession: async()=>{ if(!session && window.__startSession) session = {access_token:'tok-u1', user:{id:'u1', email:'test@example.com', created_at:'2026-10-01T00:00:00Z'}}; return {data:{session}}; },   /* __startSession：ログインしたまま開き直した（12/19） */ onAuthStateChange(f){ listeners.push(f); },
       signInWithOtp: async(o)=>{ window.__otp = o; window.__otps = (window.__otps||[]).concat([o]); if(window.__otpErr) return {error:window.__otpErr}; if(o.options && o.options.shouldCreateUser === false && window.__noUser) return {error:{code:'otp_disabled', status:422, message:'Signups not allowed for otp'}}; return {error:null}; },
       verifyOtp: async(o)=>{ window.__verify = o; if(o.token !== (window.__otpCode || '12345678')) return {error:{message:'invalid'}}; session = {user:{id:'u1', email:o.email, created_at: window.__userCreatedAt || new Date().toISOString()}}; listeners.forEach(f=>f('SIGNED_IN', session)); return {data:{session}, error:null}; }, signOut: async()=>{ session=null; return {error:null}; },
       /* パスワード（12/15）：__pw がそのメールのパスワード。setSession は pw-login の札で入る */

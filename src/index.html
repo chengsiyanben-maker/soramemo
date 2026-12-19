@@ -5629,8 +5629,9 @@ function nvNetRender(){
   set("nvNetHome", "チェックインは保留して、電波が戻ったら送ります", q ? `送っていない印 ${q}` : "");
   if(!NATIVE) return;
   set("nvNetOps", "戻ると、自動で読み直します", nvLastText());
-  set("nvNetBook", "図鑑とフライトは、この iPhone の記録で見られます");
-  set("nvNetLog", "図鑑とフライトは、この iPhone の記録で見られます");
+  const kept = typeof S_CACHE_AT !== "undefined" && S_CACHE_AT ? `${srvCacheWhen()}に読んだ記録です` : "";
+  set("nvNetBook", "図鑑とフライトは、この iPhone の記録で見られます", kept);
+  set("nvNetLog", "図鑑とフライトは、この iPhone の記録で見られます", kept);
 }
 async function nvNetBack(){
   nvNetRender();
@@ -8638,7 +8639,8 @@ async function applyPlan(){
 }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function loadServer(){
-  const [c, f, m, g, sg] = await Promise.all([
+  const uid = user && user.id;
+  const all = Promise.all([
     fetchAll("checkins", "id,airport_id,terminal_id,created_at,accuracy_m,weather,wind_kt,ops", "created_at"),
     // 実際の出発・到着（11/20 data/flight-actual・移行187）。列がまだないサーバーでは前の列で読み直す
     fetchAll("flights", "id,from_airport,to_airport,dep_at,arr_at,distance_km,status,airline,flight_no,fare,seat,track,price,act_dep_at,act_arr_at,act_src", "arr_at")
@@ -8649,10 +8651,22 @@ async function loadServer(){
     fetchAll("intl_flights", "id,flown_on,dep,arr,flight_no,airline,seat,dep_at,arr_at,distance_km", null),
     sb.from("shugyo_prefs").select("data").maybeSingle().then(x => x, () => ({ data:null })),
   ]);
+  // 案2（12/19）：端末に残した記録があるのに読み込みが長引くとき（電波が弱い）は、先に残した記録を出す。読めたらあとで差し替える
+  if(srvCacheHas(uid)){
+    const r = await Promise.race([all, new Promise(res => setTimeout(() => res(null), SRV_WAIT_MS))]);
+    if(!r){ srvCacheLoad();
+      all.then(async x => { if(!S_CACHE_AT || !user || user.id !== uid || demo) return; await loadServerApply(x); if(!S_CACHE_AT){ render(); say(""); } }).catch(() => {});
+      return; }
+  }
+  return loadServerApply(await all);
+}
+const SRV_WAIT_MS = 6000;
+async function loadServerApply([c, f, m, g, sg]){
   await loadPlus();
   if(gameAvail()) await loadCompanyServer();   // 経営が公開前か、オフにしている人には、会社の計算を頼まない
   const err = c.error || f.error || m.error;
-  if(err){ say("記録を読み込めませんでした。電波のよい場所で開き直してください。", true); return; }
+  if(err){ if(srvCacheLoad()) return; say("記録を読み込めませんでした。電波のよい場所で開き直してください。", true); return; }
+  S_CACHE_AT = 0;
   S = { demoClock:null,
     checkins: c.data.map(r => ({a:r.airport_id, term:r.terminal_id, t:Date.parse(r.created_at), acc:r.accuracy_m, wx:r.weather || null, wind:r.wind_kt ?? null, ops:r.ops || null})),
     flights: f.data.map(r => ({id:r.id, from:r.from_airport, to:r.to_airport, dep:Date.parse(r.dep_at), arr:Date.parse(r.arr_at), km:r.distance_km, status:r.status, airline:r.airline, no:r.flight_no, fare:r.fare || null, seat:r.seat || null, price:r.price ?? null, track:Array.isArray(r.track) ? r.track : null, ...fbActOf(r)})),
@@ -8661,9 +8675,37 @@ async function loadServer(){
     // 国際線の記録（読めなくてもほかの記録は出す。表がまだない古いサーバーでも動くように）
     intl: (g.data || []).map(r => ({id:r.id, dep:r.dep, arr:r.arr, d:r.flown_on, no:r.flight_no, airline:r.airline, seat:r.seat, km:r.distance_km != null ? r.distance_km : intlKm(r.dep, r.arr),
       depAt:r.dep_at ? Date.parse(r.dep_at) : null, arrAt:r.arr_at ? Date.parse(r.arr_at) : null})) };
+  srvCacheSave();   // 送れていない印を足す前の、サーバーの記録だけを残す
   qMerge();   // まだ送れていない印も、地図・図鑑・数に出す（11/25 stamp-edge）
 }
+// 12/19 オフライン（1.0.1・本人「1」）：ログインした人の記録を、読めたときに端末にも残す。電波がなくて読めないときはそれを出す（決めるのはいつもサーバー。つながったら読み直す）
+//   アカウントごとに soramemo.cache.<id>。飛んだ線（track）は大きいので残さない。ログアウト・アカウント削除で消す
+const srvCacheKey = uid => "soramemo.cache." + uid;
+var S_CACHE_AT = 0;   // 端末に残した記録を出しているとき、それを読んだ時刻（0 はサーバーから読んだ記録）
+function srvCacheSave(){
+  if(!user || !user.id) return;
+  try{ localStorage.setItem(srvCacheKey(user.id), JSON.stringify({ v:1, at:Date.now(), s:{ ...S, flights:S.flights.map(f => ({ ...f, track:null })) } })); }
+  catch(e){ try{ localStorage.removeItem(srvCacheKey(user.id)); }catch(_){} }   // 入りきらないときは古いものを残さない
+}
+function srvCacheHas(uid){ try{ return !!uid && !!localStorage.getItem(srvCacheKey(uid)); }catch(e){ return false; } }
+function srvCacheLoad(){
+  if(!user || !user.id) return false;
+  let o = null; try{ o = JSON.parse(localStorage.getItem(srvCacheKey(user.id)) || "null"); }catch(e){}
+  if(!o || o.v !== 1 || !o.s || !Array.isArray(o.s.checkins)) return false;
+  S = Object.assign(blank(), o.s); S_CACHE_AT = Number(o.at) || 1;
+  qMerge(); try{ nvNetRender(); }catch(e){}
+  say(`電波が届かないため、${srvCacheWhen()}に読んだ記録を出しています。つながると読み直します。`);
+  return true;
+}
+function srvCacheWhen(){
+  const d = new Date(S_CACHE_AT), now = new Date(), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return d.toDateString() === now.toDateString() ? hm : `${d.getMonth() + 1}月${d.getDate()}日 ${hm}`;
+}
+function srvCacheDrop(uid){ if(!uid) return; try{ localStorage.removeItem(srvCacheKey(uid)); }catch(e){} }
+// つながったら、端末の記録を出していた分をサーバーから読み直す（送れていない印があれば flushQueue のほうが読み直す）
+window.addEventListener("online", () => setTimeout(() => { if(S_CACHE_AT && SERVER && user && !demo && !flushing) reload(); }, 1200));
 async function reload(){
+  S_CACHE_AT = 0;
   if(SERVER && !demo){ if(user) await loadServer(); else S = blank(); } else load();
   render(); updateAuthUI(); applyPlan(); renderRide();
   if(SERVER && user && !demo) authAfterLoad(); else renderWelcome();
@@ -14313,7 +14355,7 @@ $("delAcct").onclick = async () => {
   $("delAcct").disabled = false;
   if(!ok){ alert(msg); return; }
   const uid = user.id;
-  try{ ["soramemo.company." + uid, "soramemo.queue." + uid].forEach(k => localStorage.removeItem(k)); }catch(e){}
+  try{ ["soramemo.company." + uid, "soramemo.queue." + uid, srvCacheKey(uid)].forEach(k => localStorage.removeItem(k)); }catch(e){}
   try{ await sb.auth.signOut(); }catch(e){}
   try{ localStorage.removeItem("soramemo.welcome"); localStorage.removeItem("soramemo.signupPending"); }catch(e){}
   user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; $("dSettings").close(); await reload();
@@ -15377,7 +15419,7 @@ window.addEventListener("online", () => { if(typeof OH_LIST === "function" && OH
 const OH_STAT_MEMO = "soramemo.ops.stats", OH_STAT_MS = 6 * 36e5;
 const ohJstDay = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10);
 function ohStatKeep(){
-  const d = BOARD && BOARD_AP === OPS_AP ? BOARD : null, op = OPS_CUR && !OPS_CUR.prov && OPS_CUR.op, sp = SPECIAL_AT ? opsFlying().length : null;
+  const d = BOARD && BOARD_AP === OPS_AP && !BOARD.keptAt ? BOARD : null, op = OPS_CUR && !OPS_CUR.prov && OPS_CUR.op, sp = SPECIAL_AT ? opsFlying().length : null;
   if(!d && !op && sp == null) return;
   try{ const o = JSON.parse(localStorage.getItem(OH_STAT_MEMO) || "{}"), x = o[OPS_AP] || {}, now = Date.now();
     if(d){ const tm = f => Date.parse(f.actual || f.est || f.inferred || f.predicted || f.sched || f.t), ok = t => Number.isFinite(t) && t >= now - 60000;
@@ -16935,9 +16977,28 @@ async function loadBoard(iata){
   if(BOARD && BOARD_AP === iata && BOARD.kind === BOARD_KIND && opsFresh(BOARD_AT, 110_000)) return BOARD;
   try{ const r = await fetch(SORAMEMO_CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/airport_board", { method:"POST",
       headers:{ "Content-Type":"application/json", apikey:SORAMEMO_CONFIG.supabaseAnonKey, Authorization:"Bearer " + SORAMEMO_CONFIG.supabaseAnonKey }, body:JSON.stringify({ p_iata:iata, p_kind:BOARD_KIND }) });
-    if(r.ok){ BOARD = await r.json(); BOARD_AP = iata; BOARD.kind = BOARD_KIND; BOARD_AT = Date.now(); BOARD_ERR = null; BOARD_RETRY.delete(iata); if(OH_LIST()) setTimeout(opsHubRender, 0); return BOARD; } }catch(e){}
-  if(BOARD_AP === iata && BOARD) return BOARD;
+    if(r.ok){ BOARD = await r.json(); BOARD_AP = iata; BOARD.kind = BOARD_KIND; BOARD_AT = Date.now(); BOARD_ERR = null; BOARD_RETRY.delete(iata); boardKeep(iata); if(OH_LIST()) setTimeout(opsHubRender, 0); return BOARD; } }catch(e){}
+  if(BOARD_AP === iata && BOARD){ if(!BOARD.keptAt) BOARD.keptAt = BOARD_AT; return BOARD; }
+  const kept = boardKept(iata); if(kept){ BOARD = kept.d; BOARD_AP = iata; BOARD.kind = BOARD_KIND; BOARD.keptAt = kept.at; BOARD_AT = 0; BOARD_ERR = null; return BOARD; }
   BOARD_ERR = iata; return null;   // 読めなかった（時間切れ・電波なし）：遅れ・短冊・撮る人のページに「読み込めませんでした・もう一度」
+}
+// 案3（12/19 オフライン）：読めた案内板を端末にも残す（新しい3つまで）。読めないときは、同じ日（日本時間）・12時間以内のものを「○時○分に読んだ時刻表」として出す
+const BOARD_KEEP = "soramemo.board.kept", BOARD_KEEP_MS = 12 * 36e5;
+function boardKeep(iata){
+  try{ const o = JSON.parse(localStorage.getItem(BOARD_KEEP) || "{}"), k = iata + "." + BOARD_KIND;
+    o[k] = { at:BOARD_AT, d:BOARD };
+    const keys = Object.keys(o).sort((a, b) => (o[b].at || 0) - (o[a].at || 0)); keys.slice(3).forEach(x => delete o[x]);
+    localStorage.setItem(BOARD_KEEP, JSON.stringify(o)); }
+  catch(e){ try{ localStorage.removeItem(BOARD_KEEP); }catch(_){} }
+}
+function boardKept(iata){
+  try{ const x = (JSON.parse(localStorage.getItem(BOARD_KEEP) || "{}"))[iata + "." + BOARD_KIND], now = Date.now();
+    if(!x || !x.d || !x.at || now < x.at || now - x.at >= BOARD_KEEP_MS || ohJstDay(x.at) !== ohJstDay(now)) return null;
+    const { keptAt, ...d } = x.d; return { at:x.at, d }; }catch(e){ return null; }
+}
+function boardKeptHTML(at){
+  const d = new Date(at), today = d.toDateString() === new Date().toDateString();
+  return `<p class="ohnet" role="status"><b>電波が届かないため、${today ? "" : `${d.getMonth() + 1}月${d.getDate()}日 `}${d.getHours()}時${String(d.getMinutes()).padStart(2, "0")}分に読んだ時刻表です</b><span>遅れや欠航は、いまと違うことがあります</span></p>`;
 }
 // 案内板のデータが読めなかったとき（11/24 見直し B の2）：遅れ・短冊・撮る人のページに「読み込めませんでした・もう一度」のピル。
 //   10秒ほどで1回だけ自動で取り直す（読めたら次の失敗のときにまた1回）
@@ -17218,7 +17279,7 @@ async function renderBoard(){
   // 海外の空港の止まり具合は、国際線を出すとき（すべて・国際線）だけ読む
   const [d, fg] = await Promise.all([loadBoard(iata), opsNeed("foreign") ? loadForeign(iata) : FOREIGN_AP === iata ? FOREIGN : null, opsNeed("foreign") && BOARD_KIND !== "dom" ? loadWorldOps() : null]); if(OPS_AP !== iata) return;
   if(!d){ box.hidden = true; box.innerHTML = ""; opsBoardFail(iata); renderOpsLate(); return; }
-  box.hidden = false; box.innerHTML = boardHTML(d, fg); renderOpsDerived(d); renderOpsLate();
+  box.hidden = false; box.innerHTML = (d.keptAt ? boardKeptHTML(d.keptAt) : "") + boardHTML(d, fg); renderOpsDerived(d); renderOpsLate();
 }
 // 運用の一覧の「遅れ」の専用ページの頭（11/21 の見回り1：カードは「9便」なのに、開くと白紙だった）。
 //   カードと同じ数（案内板の1時間ごとの数の今日の合計：15分以上の遅れ＋欠航）を大きく出し、時間ごとの内訳を札で。
@@ -20889,7 +20950,7 @@ const LOGIN_GUARD = {
   get(k){ try{ return JSON.parse(localStorage.getItem("soramemo." + k) || "null"); }catch(e){ return null; } },
   set(k, v){ try{ localStorage.setItem("soramemo." + k, JSON.stringify(v)); }catch(e){} }
 };
-$("logout").onclick = async () => { if(sb) await sb.auth.signOut(); user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; $("dSettings").close(); await reload(); };
+$("logout").onclick = async () => { srvCacheDrop(user && user.id); if(sb) await sb.auth.signOut(); user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; $("dSettings").close(); await reload(); };
 /* ---------- 新規登録・ログイン・同意（全画面 dAuth）。画面案 docs/design/signup（ブランチ design/signup） ----------
    流れ：ログイン →「はじめての方は新規登録」→ メール → コード → 表示名 → 使い方のアンケート → 同意 → 位置情報の説明 → ホーム
    ・プロフィールは user_profiles（表示名・使い方の答え）。同意は agree_terms(規約の版, プライバシーポリシーの版) で記録する
@@ -21345,7 +21406,7 @@ document.addEventListener("click", async e => {
     if(AU.flow === "signup"){ if(auSkipLoc()) return auFinish(); AU.step = "location"; AU.msg = ""; authRender(); return; }
     authClose(); renderWelcome(); obPendRun(); return; }
   if(a === "disagree"){
-    track("terms", "disagree:" + AU.flow); auSetPending("");
+    track("terms", "disagree:" + AU.flow); auSetPending(""); srvCacheDrop(user && user.id);
     try{ await sb.auth.signOut(); }catch(_){}
     user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; await reload();
     AU.flow = "login"; AU.step = "login"; authRender();
