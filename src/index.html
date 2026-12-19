@@ -2144,6 +2144,13 @@ dialog.mypage .mp-back{white-space:nowrap;min-height:44px}
 #v-ops .bdtt .hrl{margin:12px 6px 4px;font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--lab)}
 #v-ops .bdtt .cols>span{font-size:12px;font-weight:700}
 #v-ops .bdtt .tthint{margin:10px 6px 4px;font-size:13px;color:var(--lab)}
+/* 12/19：続きを見る・ほかの会社の便（いつもの時刻・推定）。推定の行は時刻に点線、「ごろ」を小さく */
+#v-ops .bdtt .ttmore{display:block;width:calc(100% - 12px);min-height:44px;margin:10px 6px 2px;border:1.5px solid rgba(255,255,255,.28);border-radius:12px;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer;text-align:center;line-height:44px;padding:0}
+#v-ops .bdtt p.ttmore{border-style:dashed;color:var(--lab);font-weight:700}
+#v-ops .bdtt .tt.u .sch{border-bottom:1.5px dotted var(--lab);align-self:flex-start}
+#v-ops .bdtt .tt.u .ugo{font-size:11px;font-weight:700;color:var(--lab)}
+#v-ops .bdtt .s-usual .c-st{color:var(--lab);font-weight:700}
+#v-ops .bdtt .s-usual .c-st [data-k=st]{border-bottom:1.5px dotted var(--lab)}
 /* パタパタ（状況・変更の時刻が変わったときだけ。動きを減らす設定では動かさない） */
 #v-ops .bdtt .fch{display:inline-block;transform-origin:50% 50%;backface-visibility:hidden}
 #v-ops .bdtt .fch.go{animation:ttflip .34s cubic-bezier(.2,.8,.2,1) both}
@@ -17130,6 +17137,7 @@ const ttEq = a => String(a || "").split("/").map((x, i, xs) => `<span class="eqp
 // 1便を時刻表の1行の形に
 function ttRow(f, now, dir){
   const dep = dir === "dep";
+  if(f.usual) return ttRowUsual(f, now, dep);
   const sched = Date.parse(f.sched), cancel = f.cancelled === true;
   const act = f.actual || f.inferred, actT = Date.parse(act || ""), estT = Date.parse(f.est || ""), preT = Date.parse(f.predicted || "");
   const t = Number.isFinite(actT) ? actT : Number.isFinite(estT) ? estT : Number.isFinite(preT) ? preT : sched;
@@ -17147,35 +17155,91 @@ function ttRow(f, now, dir){
   return { f, sched, st, label, chg, chgLate:late > 0 && st !== "gone", al:no ? no[1].toUpperCase() : "", num:no ? no[2] : String(f.flight || ""),
     gate:f.gate || (dep ? f.dep_gate : f.arr_gate) || "", via:f.via ? placeAny(f.via) : "", key:`${BOARD_AP}|${dep ? "d" : "a"}|${f.flight}|${f.sched}` };
 }
-// 時刻表に出す便：next_arr／next_dep（欠航を除いた便）＋ bad の同じ向きの欠航（同じ幅・同じ国内線／国際線の絞り込み）。定刻の順
+// JAL・ANA 以外の会社の便（推定・12/19 本人「他の航空会社も見れるように」）：時刻はいつもの時刻（前の8週に機体の位置で見えた離陸・着陸の時刻の真ん中の値）。
+//   状況は、今日の実績（機体の位置から）があれば 出発済み・到着済み（その時刻）、ダイバート・引き返し。なければ「推定」。欠航・出発前の遅れは分からない
+function ttRowUsual(f, now, dep){
+  const sched = Date.parse(f.sched), actT = Date.parse(f.actual || "");
+  let st = "usual", label = "推定";
+  if(f.event === "divert"){ st = "late"; label = "ダイバート"; }
+  else if(f.event === "return"){ st = "late"; label = "引き返し"; }
+  else if(Number.isFinite(actT)){ st = "gone"; label = dep ? "出発済み" : "到着済み"; }
+  const chg = Number.isFinite(actT) && Number.isFinite(sched) && Math.abs(actT - sched) >= 5 * 60000 ? jstHM(f.actual) : "";
+  const no = String(f.flight || "").match(/^([A-Z0-9]{2})\s*(\d.*)$/i);
+  return { f, sched, st, label, chg, chgLate:false, usual:true, al:no ? no[1].toUpperCase() : "", num:no ? no[2] : String(f.flight || ""),
+    gate:"", via:"", key:`${BOARD_AP}|${dep ? "d" : "a"}|${f.flight}|${f.sched}` };
+}
+// 時刻表の続き（12/19 本人「もっと先の便まで見られるように」）。案内板（airport_board）は3時間先・12便までなので、
+//   下の「続きを見る」で airport_board_more から20便ずつ足す。夜遅くなど3時間に便がないときは、開いたときに自動で次の便（翌朝）を読む。
+//   JAL・ANA 以外の会社の便（airport_board_usual・推定）は、JAL・ANA の便を出している時刻の幅の分だけ混ぜる
+const TT_MORE = new Map(), TT_USUAL = new Map();   // 空港|向き|国内線・国際線 → 足した便
+const ttKey = dir => `${BOARD_AP}|${dir}|${BOARD_KIND}`;
+const ttT = (f, dir) => dir === "dep" ? (f.takeoff || f.t) : f.t;
+function ttRerender(){ const box = $("opsBoard"); if(box && !box.hidden && BOARD && OPS_AP === BOARD_AP) box.innerHTML = boardHTML(BOARD, FOREIGN_AP === OPS_AP ? FOREIGN : null); }
+async function ttMoreLoad(dir){
+  const d = BOARD, k = ttKey(dir); if(!d) return;
+  let M = TT_MORE.get(k); if(M && (M.busy || M.done)) return;
+  if(!M){ M = { rows:[], done:false, busy:false, err:false, cur:null }; TT_MORE.set(k, M); }
+  if(!M.cur){ const ts = ((dir === "dep" ? d.next_dep : d.next_arr) || []).map(f => ttT(f, dir)).filter(Boolean).sort();
+    M.cur = { t:ts.length ? ts[ts.length - 1] : new Date().toISOString(), fl:"" }; }   // 便名は空：同じ時刻の便も読み、重なりは ttList で除く
+  M.busy = true; M.err = false; ttRerender();
+  const r = await rpcPost("airport_board_more", { p_iata:k.split("|")[0], p_kind:k.split("|")[2], p_dir:dir, p_after:M.cur.t, p_after_flight:M.cur.fl, p_limit:20 });
+  M.busy = false;
+  if(!r || !Array.isArray(r.flights)) M.err = true;
+  else { M.rows.push(...r.flights); const z = r.flights[r.flights.length - 1]; if(z) M.cur = { t:ttT(z, dir), fl:z.flight || "" }; if(!r.more) M.done = true; }
+  track("board_more", dir); ttRerender();
+}
+async function ttUsualLoad(dir, to){
+  const k = ttKey(dir); let U = TT_USUAL.get(k); if(U && U.busy) return;
+  if(!U){ U = { rows:[], to:0, at:0, busy:false }; TT_USUAL.set(k, U); }
+  U.busy = true;
+  const r = await rpcPost("airport_board_usual", { p_iata:k.split("|")[0], p_kind:k.split("|")[2], p_dir:dir, p_from:new Date(Date.now() - 20 * 60000).toISOString(), p_to:new Date(to).toISOString() });
+  U.busy = false; U.to = to; U.at = Date.now();   // 読めなかったときも10分は読み直さない（何度も問い合わせない）
+  if(r && Array.isArray(r.flights)){ U.rows = r.flights; ttRerender(); }
+}
+// 時刻表に出す便：next_arr／next_dep（欠航を除いた便）＋ bad の同じ向きの欠航（同じ幅・同じ国内線／国際線の絞り込み）＋ 続き ＋ ほかの会社（推定）。定刻の順
 function ttList(d, now, dir){
   const xs = ((dir === "dep" ? d.next_dep : d.next_arr) || []).slice(), seen = new Set(xs.map(f => `${f.flight}|${f.sched}`));
   (Array.isArray(d.bad) ? d.bad : []).forEach(f => { const t = Date.parse(f.sched);
     if(f.dir !== (dir === "dep" ? "dep" : "arr") || f.cancelled !== true || !Number.isFinite(t) || t < now - 20 * 60000 || t > now + 3 * 3600000) return;
     if(BOARD_KIND !== "all" && (BOARD_KIND === "intl") !== !!f.intl) return;
     const k = `${f.flight}|${f.sched}`; if(seen.has(k)) return; seen.add(k); xs.push(f); });
+  const M = TT_MORE.get(ttKey(dir)), U = TT_USUAL.get(ttKey(dir));
+  if(M) M.rows.forEach(f => { const k = `${f.flight}|${f.sched}`; if(seen.has(k)) return; seen.add(k); xs.push(f); });
+  // ほかの会社の便を混ぜる幅：JAL・ANA の便が途中で切れているあいだは、出している最後の定刻まで（切れていなければ3時間先、続きを読み終えたら全部）
+  const page1 = ((dir === "dep" ? d.next_dep : d.next_arr) || []).filter(f => Date.parse(ttT(f, dir)) >= now).length;
+  const last = Math.max(0, ...xs.map(f => Date.parse(f.sched)).filter(Number.isFinite));
+  const end = M && M.done ? Infinity : (M || page1 >= 12) ? last : Math.max(last, now + 3 * 3600000);
+  if(U) U.rows.forEach(f => { const t = Date.parse(f.sched); if(!Number.isFinite(t) || t < now - 20 * 60000 || t > end) return;
+    const k = `${f.flight}|${f.sched}`; if(seen.has(k)) return; seen.add(k); xs.push(f); });
+  const want = Math.min(Number.isFinite(end) ? end : now + 24 * 3600000, now + 24 * 3600000);
+  if(SERVER && (!U || !U.busy && (U.to < want - 60000 || Date.now() - U.at > 10 * 60000))) setTimeout(() => ttUsualLoad(dir, want), 0);
   return xs.map(f => ttRow(f, now, dir)).sort((a, b) => (a.sched || 0) - (b.sched || 0) || String(a.f.flight).localeCompare(String(b.f.flight)));
 }
 function boardTT(d, now, dir){
   const dep = dir === "dep", dirK = dep ? "dep" : "arr";
   const rows = ttList(d, now, dirK), anim = !ttReduce(), first = !rows.some(r => TT_PREV.has(r.key));
   const nowHM = jstHM(new Date(now).toISOString()), hourOf = t => Number(jstHM(new Date(t).toISOString()).slice(0, 2));
+  const dayOf = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10), today = dayOf(now);
+  const M = TT_MORE.get(ttKey(dirK));
+  // 3時間に便がない（夜遅く）：次の便を自動で1回読む
+  if(!rows.some(r => !r.usual) && !M && SERVER) setTimeout(() => ttMoreLoad(dirK), 0);
   const nCan = (Array.isArray(d.bad) ? d.bad : []).filter(f => f.dir === dirK && f.cancelled === true && (BOARD_KIND === "all" || (BOARD_KIND === "intl") === !!f.intl)).length;
   const nToday = dep ? d.dep_today : d.arr_today, nArr = nToday != null && Number.isFinite(+nToday) ? +nToday : null;
   let out = "", nowDone = false, prevH = null;
   rows.forEach((r, i) => {
     if(!nowDone && r.sched > now){ nowDone = true; if(i > 0) out += `<li class="nowl" aria-hidden="true"><span>いま <b class="num">${nowHM}</b></span></li>`; }
-    const h = Number.isFinite(r.sched) ? hourOf(r.sched) : null;
-    if(i > 0 && h != null && prevH != null && h !== prevH) out += `<li class="hrl" aria-hidden="true">${h}時台</li>`;
-    prevH = h;
+    const h = Number.isFinite(r.sched) ? hourOf(r.sched) : null, dy = Number.isFinite(r.sched) ? dayOf(r.sched) : today;
+    const hk = h == null ? null : `${dy}|${h}`;
+    if(hk != null && (i > 0 ? prevH != null && hk !== prevH : dy !== today)) out += `<li class="hrl" aria-hidden="true">${dy !== today ? "明日 " : ""}${h}時台</li>`;
+    prevH = hk;
     const p = TT_PREV.get(r.key), goSt = anim && !first && p && p.label !== r.label, goT = anim && !first && p && p.chg !== r.chg && !!r.chg;
     TT_PREV.set(r.key, { label:r.label, chg:r.chg });
     const f = r.f, place = esc(placeAny(f.other) || f.other || "");
-    const aria = `${Number.isFinite(r.sched) ? jstHM(f.sched) : ""} ${f.flight || ""} ${placeAny(f.other) || ""}${dep ? "行き" : "から"} ${r.label}${r.chg ? `（${r.st === "gone" ? (dep ? "出発" : "到着") : "変更"} ${r.chg}）` : ""}${r.gate ? ` ゲート${r.gate}` : ""}`;
-    out += `<li class="tt s-${r.st}${(goSt || goT) ? " flash" : ""}" data-tt="${esc(f.flight || "")}" aria-label="${esc(aria)}">
-      <span class="c-t"><span class="sch num">${Number.isFinite(r.sched) ? jstHM(f.sched) : "—"}</span><span class="chg num${r.chgLate ? "" : " ok2"}" data-k="t2">${ttFlap(r.chg, goT)}</span></span>
+    const aria = `${r.usual ? "いつもの時刻 " : ""}${Number.isFinite(r.sched) ? jstHM(f.sched) : ""} ${f.flight || ""} ${placeAny(f.other) || (r.usual && f.intl ? "海外の空港" : "")}${dep ? "行き" : "から"} ${r.label}${r.chg ? `（${r.st === "gone" ? (dep ? "出発" : "到着") : "変更"} ${r.chg}）` : ""}${r.gate ? ` ゲート${r.gate}` : ""}`;
+    out += `<li class="tt s-${r.st}${r.usual ? " u" : ""}${(goSt || goT) ? " flash" : ""}" data-tt="${esc(f.flight || "")}" aria-label="${esc(aria)}">
+      <span class="c-t"><span class="sch num">${Number.isFinite(r.sched) ? jstHM(f.sched) : "—"}</span>${r.usual && !r.chg ? `<small class="ugo">ごろ</small>` : ""}<span class="chg num${r.chgLate ? "" : " ok2"}" data-k="t2">${ttFlap(r.chg, goT)}</span></span>
       <span class="c-no">${r.al ? `<small class="cc" data-cc="${esc(ccKey(r.al))}">${esc(r.al)}</small>` : ""}<b class="num">${esc(r.num)}</b></span>
-      <span class="c-dst"><b${place.length >= 6 ? ` class="xl"` : place.length >= 5 ? ` class="lg"` : ""}>${place}</b>${r.via ? `<small>${esc(r.via)}経由</small>` : f.intl ? `<small>国際線</small>` : ""}${woRowTag(f, now)}</span>
+      <span class="c-dst"><b${place.length >= 6 ? ` class="xl"` : place.length >= 5 ? ` class="lg"` : ""}>${place || (r.usual && f.intl ? "海外" : "")}</b>${r.usual ? (f.intl ? `<small>国際線</small>` : "") : r.via ? `<small>${esc(r.via)}経由</small>` : f.intl ? `<small>国際線</small>` : ""}${r.usual ? "" : woRowTag(f, now)}</span>
       <span class="c-eq">${ttEq(f.aircraft)}</span>
       <span class="c-g">${r.gate ? `<span class="num">${esc(r.gate)}</span>` : `<span class="na">—</span>`}</span>
       <span class="c-st"><span data-k="st">${ttFlap(r.label, goSt)}</span></span></li>`;
@@ -17185,8 +17249,16 @@ function boardTT(d, now, dir){
   return `<section class="bdtt${dep ? " dep" : ""}" aria-label="${dep ? "これから出る便" : "これから着く便"}の時刻表">
     <div class="bcap"><b>${dep ? "出発" : "到着"}</b><span>${cap}</span></div>
     <div class="cols" aria-hidden="true"><span class="c-t">定刻<br>変更</span><span class="c-no">便名</span><span class="c-dst">${dep ? "行き先" : "出発地"}</span><span class="c-eq">機材</span><span class="c-g">ゲート</span><span class="c-st">状況</span></div>
-    ${rows.length ? `<ol class="ttl">${out}</ol>` : `<p class="tthint">この3時間に${dep ? "出る" : "着く"} JAL・ANA の時刻表の${BOARD_KIND === "intl" ? "国際線の" : BOARD_KIND === "dom" ? "国内線の" : ""}便はありません。</p>`}
+    ${rows.length ? `<ol class="ttl">${out}</ol>` : `<p class="tthint">この3時間に${dep ? "出る" : "着く"}${BOARD_KIND === "intl" ? "国際線の" : BOARD_KIND === "dom" ? "国内線の" : ""}便はありません。${M && M.done ? "明日の分までの時刻表にもありません。" : M && M.err ? "" : "次の便を探しています…"}</p>`}
+    ${ttMoreHTML(M, dirK)}
   </section>`;
+}
+// 時刻表の下の「続きを見る」（読み込み中・読めなかった・終わり）
+function ttMoreHTML(M, dir){
+  if(!SERVER) return "";
+  if(M && M.busy) return `<p class="ttmore" role="status">読み込んでいます…</p>`;
+  if(M && M.done) return M.rows.length ? `<p class="tthint">ここまでが、いまある時刻表です（明日の分まで）。</p>` : "";
+  return `<button type="button" class="ttmore" data-tt-more="${dir}">${M && M.err ? "読み込めませんでした。もう一度" : "続きを見る"}</button>`;
 }
 function boardHTML(d, fg){
   const now = Date.now(), arr = BOARD_DIR === "arr";
@@ -17210,7 +17282,8 @@ function boardHTML(d, fg){
       <line x1="0" y1="${H - 4}" x2="${W}" y2="${H - 4}" class="base"/>${bars}<path d="${ref}" class="ref"/>
       ${[0, 6, 12, 18].map(h => `<text x="${h * bw + 1}" y="${H + 10}">${h}時</text>`).join("")}</svg>
     <p class="bdleg"><span><i class="bar"></i>今日（15分以上の遅れと欠航）</span><span><i class="line"></i>いつも（前の7日の平均）</span></p>
-    <p class="fwnote">JAL・ANA の時刻表に載っている便だけです（エア・ドゥ、ソラシドエアなど共同運航の便を含みます）。時刻は「実際」「見込み」が航空会社の運航情報、「推定」は機体の位置からの推定です。${ODPT_CREDIT}</p>`;
+    <p class="fwnote">遅れ・欠航の数は、JAL・ANA の時刻表に載っている便だけです（エア・ドゥ、ソラシドエアなど共同運航の便を含みます）。時刻は「実際」「見込み」が航空会社の運航情報、「推定」は機体の位置からの推定です。${ODPT_CREDIT}</p>
+    <p class="fwnote">時刻表の「いつもの時刻」の便（JAL・ANA 以外の会社）は、時刻表がないため、前の8週に同じ便が離陸・着陸した時刻（${ADSB_A}・ODbL の機体の位置から読んだ推定）の真ん中の値です。3回以上見えた便だけで、新しい便・運休・欠航・出発前の遅れは分かりません。行き先は前の実績からで、海外の空港は出せません。</p>`;
 }
 async function renderBoard(){
   const iata = OPS_AP, box = $("opsBoard"); if(!box) return;
@@ -17317,6 +17390,7 @@ function renderOpsLate(){
   box.hidden = false; box.innerHTML = `<div class="fwlist">${opsLateHTML()}</div>`;
   if(!LT_JUMPED) setTimeout(ltJump, OH_BUSY ? OH_OPEN_MS + 80 : 40);
 }
+document.addEventListener("click", e => { const b = e.target.closest("[data-tt-more]"); if(!b) return; ttMoreLoad(b.dataset.ttMore); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-board-dir]"); if(!b) return; BOARD_DIR = b.dataset.boardDir; if(BOARD) $("opsBoard").innerHTML = boardHTML(BOARD, FOREIGN_AP === OPS_AP ? FOREIGN : null); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-board-kind]"); if(!b || b.dataset.boardKind === BOARD_KIND) return; BOARD_KIND = b.dataset.boardKind; track("board_kind", BOARD_KIND); renderBoard(); });
 
