@@ -100,3 +100,11 @@ Deno.test("二重にしない：D:呼び出し符号が20時間以内なら、�
   assertEquals(departedRecently(marks, "BAW7", now), false);
   assertEquals(departedRecently([{ ...marks[0], notified_at: "2026-12-03T13:00:00Z" }], "BAW5", now), false);   // 21時間前
 });
+
+Deno.test("12/20 カタール・エミレーツ・ルフトハンザも出発を見張る：ドーハ・ドバイ・フランクフルト", () => {
+  for (const p of ["QTR", "UAE", "DLH"]) assert(watchPrefixes().includes(p), p);
+  assertEquals(originOf("QTR812")?.iata, "DOH");
+  assertEquals(originOf("UAE312")?.iata, "DXB");
+  assertEquals(originOf("DLH716")?.iata, "FRA");
+  assertEquals(originOf("DLH714")?.iata, "MUC");
+});
