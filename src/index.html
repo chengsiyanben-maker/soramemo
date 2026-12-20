@@ -14191,7 +14191,7 @@ async function glogMapInit(id){
   }catch(e){}
 }
 function gpsLiveHTML(){
-  const g = GPS || {}, c = g.cur, n = v => fmtKm(v);
+  const g = GPS || {}, wf = ifwUse(), c = wf || g.cur, n = v => fmtKm(v);   // GPS が届かない間は機内 Wi‑Fi の値（下の ifw）
   const arrow = d => `<svg class="gpsarw" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(d)}deg)"><path d="M12 3l6 16-6-4-6 4z" fill="currentColor"/></svg>`;
   const age = c ? Math.round((Date.now() - c.t) / 1000) : null;
   const st = g.err ? `<p class="gpsst warn" role="alert">${esc(g.err)}</p>`
@@ -14203,10 +14203,10 @@ function gpsLiveHTML(){
   const rec = GLOG_R ? (() => { const s = glogStats(GLOG_R); return `<div class="glogrec" role="status"><b><i aria-hidden="true"></i>記録中 ${glogHM(GLOG_R.start)}から</b><span>${glogDur((Date.now() - GLOG_R.start) / 1000)}・${n(s.d)} km・${GLOG_R.p.length}点</span></div>
       <button type="button" class="btn1" data-glog="stop">記録を止めて、ログに残す</button>`; })()
     : `<button type="button" class="btn1" data-glog="start">フライトログの記録を始める</button>`;
-  return `<h3 id="gpsT">機内の速度・高度</h3>${st}${g.msg ? `<p class="gpsst">${esc(g.msg)}</p>` : ""}
+  return `<h3 id="gpsT">機内の速度・高度</h3>${wf ? ifwStatusHTML(wf) : st}${g.msg ? `<p class="gpsst">${esc(g.msg)}</p>` : ""}
     <div class="gpsgrid">
       <div><small>速さ（対地速度）</small><b>${v != null ? n(v) : "—"}<i>km/h</i></b><span>${v != null ? `${n(v / 1.852)} kt` : "　"}</span></div>
-      <div><small>高さ（GPS）</small><b>${alt != null ? n(alt * 3.28084) : "—"}<i>ft</i></b><span>${alt != null ? `${n(alt)} m${c.altAcc != null ? `（±${n(c.altAcc)}m）` : ""}` : "　"}</span></div>
+      <div><small>高さ（${wf ? "機内 Wi‑Fi" : "GPS"}）</small><b>${alt != null ? n(alt * 3.28084) : "—"}<i>ft</i></b><span>${alt != null ? `${n(alt)} m${c.altAcc != null ? `（±${n(c.altAcc)}m）` : ""}` : "　"}</span></div>
       <div class="w"><small>進む向き</small><b>${c && c.h != null ? `${arrow(c.h)}${gpsDir(c.h)}<i>${Math.round(c.h)}°</i>` : "—"}</b></div>
       ${dest != null ? `<div class="w"><small>${esc(g.dest.name)}まで（まっすぐの道のり）</small><b>${n(dest)}<i>km</i></b>${v != null && v > 100 ? `<span>いまの速さなら あと約${n(dest / v * 60)}分</span>` : ""}</div>` : ""}
       <div class="w"><small>この画面を開いてからの最高</small><span>速さ ${GPS && GPS.maxV ? `${n(GPS.maxV * 3.6)} km/h` : "—"}・高さ ${GPS && GPS.maxAlt != null ? `${n(GPS.maxAlt * 3.28084)} ft` : "—"}</span></div>
@@ -14226,7 +14226,7 @@ function gpsLogsHTML(){
 function gpsLogHTML(id){
   const r = glogList().find(x => x.id === id); if(!r) return gpsLogsHTML();
   const s = glogStats(r), n = v => fmtKm(v);
-  return `<h3 id="gpsT">${esc(r.label || "フライト")}</h3><p class="gpsst">${glogDay(r.start)} ${glogHM(r.start)}〜${glogHM(r.end || r.start)}</p>
+  return `<h3 id="gpsT">${esc(r.label || "フライト")}</h3><p class="gpsst">${glogDay(r.start)} ${glogHM(r.start)}〜${glogHM(r.end || r.start)}${r.p.some(q => q[5] === "w") ? "（GPS が届かない間は、機内 Wi‑Fi の値で記録）" : ""}</p>
     <div class="glogleaf" id="glogLeaf">${glogTrackSVG(r)}</div><p class="glogattr" id="glogAttr" hidden>地図：国土地理院</p>
     <div class="gpsgrid">
       <div><small>時間</small><b class="sm">${glogDur(s.dur)}</b></div>
@@ -14245,6 +14245,65 @@ function gpsHTML(){
 }
 function gpsRender(){ const b = $("gpsBody"); if(b && $("dGps").open || b && !b.innerHTML){ b.innerHTML = gpsHTML(); glogMapAfter(); } glogCardRender(); }
 function glogMapAfter(){ const v = GPS && GPS.view; if(v && v.startsWith("log:")) glogMapInit(v.slice(4)); else if(GLOG_MAP){ try{ GLOG_MAP.remove(); }catch(e){} GLOG_MAP = null; } }
+/* ---------- 機内 Wi‑Fi の飛行データで GPS を補う（12/20 本人「いいよー」。JAL 国内線の機内 Wi‑Fi で、ポータルに高度・速度が出ていた） ----------
+   JAL の機内 Wi‑Fi（www.jal-wifi.com）は Panasonic の仕組みで、ページは裏で下の URL から飛行機の値（JSON）を読んでいる。
+   機内で GPS が届かない（20秒より古い）間だけ、iPhone のアプリから同じ URL を読んで、速さ・高さ・位置を出し、記録中ならログに入れる（点に "w" の印）。
+   公開の API ではない（予告なく変わることがある）参考の値。読むのは端末の中だけで、送らない。読むのは 15秒に1回まで。つながらなければ間をあけて（最長 2分）
+   HTTP なので iOS の Info.plist でこのドメインだけ許す（NSAppTransportSecurity）。ブラウザ版は https のページから http を読めないので使わない
+   値の形（Panasonic の inflight.js と同じ読み方）：高さ ft・対地速度 kt は先頭1字が符号（"8" ならマイナス）。緯度・経度は 符号1字＋度4桁＋分2桁＋0.1分 */
+const IFW_URL = "http://services.inflightpanasonic.aero/inflight/services/flightdata/v1/flightdata";
+const IFW = { cur:null, busy:false, next:0, fails:0, tail:null, no:null };
+function ifwSigned(v){ if(typeof v === "number") return Number.isFinite(v) ? v : null; v = String(v == null ? "" : v).trim(); if(!/^\d{2,}$/.test(v)) return null; const n = parseInt(v.slice(1), 10); return Number.isFinite(n) ? (v[0] === "8" ? -n : n) : null; }
+function ifwCoord(v, max){
+  let d = null;
+  if(typeof v === "number") d = v;
+  else { v = String(v == null ? "" : v).trim();
+    if(/^-?\d+\.\d+$/.test(v)) d = parseFloat(v);
+    else if(/^\d{8,}$/.test(v)){ d = parseFloat(v.slice(1, 5)) + parseFloat(v.slice(5, 7)) / 60 + parseFloat(v.slice(7)) / 600; if(v[0] === "8") d = -d; } }
+  return Number.isFinite(d) && Math.abs(d) <= max ? d : null;
+}
+// JSON から：{ t, lat, lon, alt(m), v(m/s), h(度) }。位置が読めなければ null
+function ifwParse(o){
+  if(typeof o === "string"){ try{ o = JSON.parse(o); }catch(e){ return null; } }
+  if(o && typeof o === "object" && !("td_id_fltdata_present_position_latitude" in o) && o.data && typeof o.data === "object") o = o.data;
+  if(!o || typeof o !== "object") return null;
+  const lat = ifwCoord(o.td_id_fltdata_present_position_latitude, 90), lon = ifwCoord(o.td_id_fltdata_present_position_longitude, 180);
+  if(lat == null || lon == null || (lat === 0 && lon === 0)) return null;
+  const ft = ifwSigned(o.td_id_fltdata_altitude), kt = ifwSigned(o.td_id_fltdata_ground_speed), hd = parseInt(o.td_id_fltdata_true_heading, 10);
+  return { t:Date.now(), lat, lon, alt:ft != null && ft > -2000 && ft < 60000 ? ft * 0.3048 : null, v:kt != null && kt >= 0 && kt < 900 ? kt * 0.514444 : null,
+    h:Number.isFinite(hd) && hd >= 0 && hd <= 360 ? hd % 360 : null, acc:null, altAcc:null, src:"wifi",
+    tail:String(o.td_id_airframe_tail_number || "").trim() || null, no:String(o.td_id_fltdata_flight_number || "").trim() || null };
+}
+async function ifwFetch(){
+  const C = window.Capacitor, H = C && ((C.Plugins && C.Plugins.CapacitorHttp) || capPlugin("CapacitorHttp")); if(!H || typeof H.request !== "function") return null;
+  const r = await H.request({ url:IFW_URL + "?t=" + Date.now(), method:"GET", connectTimeout:4000, readTimeout:4000, headers:{ Accept:"application/json" } });
+  return r && r.status === 200 ? ifwParse(r.data) : null;
+}
+const ifwGpsOld = () => !GPS || !GPS.cur || GPS.cur.src === "wifi" || Date.now() - GPS.cur.t > 20000;
+// 出す値：GPS が古く、Wi‑Fi の値が 60秒以内のときだけ
+function ifwUse(){ const w = IFW.cur; return w && GPS && Date.now() - w.t < 60000 && ifwGpsOld() ? w : null; }
+async function ifwTick(){
+  if(!NATIVE || GPS_W == null || !GPS || IFW.busy || Date.now() < IFW.next || !ifwGpsOld()) return;
+  if(document.hidden && !GLOG_R) return;
+  IFW.busy = true; let w = null;
+  try{ w = await ifwFetch(); }catch(e){ w = null; }
+  IFW.busy = false;
+  if(!w){ IFW.fails++; IFW.next = Date.now() + Math.min(120000, 15000 * Math.pow(2, Math.min(IFW.fails, 3))); return; }
+  if(!IFW.fails && !IFW.cur){ try{ track("gps", "wifi"); }catch(e){} }
+  IFW.fails = 0; IFW.next = Date.now() + 15000;
+  const L = IFW.cur; if(w.h == null && L && km(L, w) > 0.05) w.h = gpsBrg(L, w);
+  IFW.cur = w;
+  if(!GPS || !ifwGpsOld()) return;
+  if(w.v != null) GPS.maxV = Math.max(GPS.maxV || 0, w.v);
+  if(w.alt != null) GPS.maxAlt = GPS.maxAlt == null ? w.alt : Math.max(GPS.maxAlt, w.alt);
+  if(GLOG_R){ const P = GLOG_R.p, n = P.length; glogAdd(w); if(P.length > n) P[P.length - 1][5] = "w"; }
+  if($("dGps").open && GPS.view === "live") gpsRender(); else glogCardRender();
+}
+setInterval(ifwTick, 5000);
+function ifwStatusHTML(w){
+  const age = Math.round((Date.now() - w.t) / 1000);
+  return `<p class="gpsst" role="status">GPS が届かないので、機内 Wi‑Fi の飛行機の値を出しています${age > 20 ? `（${age}秒前）` : ""}${w.no || w.tail ? `・${esc([w.no, w.tail].filter(Boolean).join(" "))}` : ""}。公開の仕組みではないので、参考の値です</p>`;
+}
 // フライトのタブの「フライトログ」の欄：電波があってもなくても、ここから記録を始められる
 function glogCardRender(){
   const el = $("glogCard"); if(!el) return;
