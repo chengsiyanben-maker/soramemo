@@ -68,3 +68,9 @@ Deno.test("12/4 本人「すべて入れて」：確かめきれなかった候�
   assertEquals(m.get("B-18311")?.name, "スカイチーム塗装（A330-300）");
   assertEquals(m.get("B-KPL")?.name, "ワンワールド塗装（777-300ER）");
 });
+
+Deno.test("12/20 カタール航空のワンワールド塗装（A350-900）：A7-ALZ は海外の会社のアライアンス塗装として出る", () => {
+  const l = liveryMap(new Date("2026-12-20")).get("A7-ALZ");
+  assertEquals(l?.name, "ワンワールド塗装（A350-900）");
+  assertEquals(l?.kind, "alliance");
+});
