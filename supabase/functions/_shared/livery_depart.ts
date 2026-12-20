@@ -25,12 +25,17 @@ export const ORIGINS: Record<string, Origin> = {
   ACA: { iata: "YVR", name: "バンクーバー" },             // エア・カナダ
   HVN: { iata: "HAN", name: "ハノイ" },                   // ベトナム航空
   AAL: { iata: "DFW", name: "ダラス・フォートワース" },   // アメリカン航空
+  // 12/20 本人「ドーハ、ドバイ、フランクフルトは足して」
+  QTR: { iata: "DOH", name: "ドーハ" },                   // カタール航空（日本への便はすべてドーハ発）
+  UAE: { iata: "DXB", name: "ドバイ" },                   // エミレーツ航空（日本への便はすべてドバイ発）
+  DLH: { iata: "FRA", name: "フランクフルト" },           // ルフトハンザ（LH716 など）
+  DLH714: { iata: "MUC", name: "ミュンヘン" },            // ルフトハンザ LH714 はミュンヘン発（便ごとの直し）
 };
 
 // 会社の名前（知らせの文の頭。一覧の airline と同じ書き方）
 const AIRLINE_JA: Record<string, string> = {
   BAW: "ブリティッシュ・エアウェイズ", EVA: "エバー航空", THA: "タイ国際航空", AIC: "エア・インディア", ACA: "エア・カナダ",
-  HVN: "ベトナム航空", AAL: "アメリカン航空", UAL: "ユナイテッド航空",
+  HVN: "ベトナム航空", AAL: "アメリカン航空", UAL: "ユナイテッド航空", QTR: "カタール航空", UAE: "エミレーツ航空", DLH: "ルフトハンザ",
 };
 
 export const OFFSETS_MIN = [15, 30, 60];   // ふだんの出発の何分後に探すか（引いた回数 0・1・2 のとき）

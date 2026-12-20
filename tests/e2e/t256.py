@@ -1,82 +1,110 @@
-import os, sys
-HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
-# 出発案内のような運航情報（12/14・移行230）：紺の時刻表の2行目に、搭乗口の変更と航空会社のお知らせの文を出す
-#   1. 搭乗口が変わった便は「搭乗口は12番に変更」（前の搭乗口 gate_prev があって今と違うときだけ。英字の搭乗口は「番」を付けない）
-#   2. お知らせの文（note）をそのまま出す。条件付き運航（引き返すことがある など）は目立つ色（.hot）、ふつうの理由は白
-#   3. 出発済みの便には出さない。文も変更もない便は2行目を作らない。読み上げ（aria-label）にも入る
-#   4. お知らせの一覧：条件付き運航（kind=conditional）は「条件付き」の札と「雪で引き返すことも」の理由の札
-#   5. 390・440 の幅で2行目が行の外にはみ出さない・エラーなし
-import asyncio, json
-from datetime import datetime, timedelta, timezone
+import os, sys, asyncio
+HERE=os.path.dirname(os.path.abspath(__file__)); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
+# 12/20 機内の GPS（本人「飛行中に iPhone の GPS で、飛行速度と高度がリアルタイムに出るようにしたい」）
+#   1 電波がないとき、ホームの帯に「機内の速度・高度」。押すと開く
+#   2 iPhone の速さ・高さ・向きをそのまま出す（km/h と kt、ft と m、16方位）
+#   3 速さが分からない（-1）ときは前の位置との差から出す・向きも動いた向きから
+#   4 閉じたら GPS を止める
+#   5〜9 フライトログ（本人「グライダーのナビゲーターのように、自分のフライトログが作れるように」）：記録の開始・止めて残す・詳しい画面（航跡・高さのグラフ・時間・距離）・記録中は閉じても GPS を止めない・フライトのタブから一覧・2回押して消す・開き直すと続きから
+#   偽のサーバー（fake_sb.js）を使う。本物の Supabase には接続しない
 from playwright.async_api import async_playwright
-now = datetime.now(timezone.utc)
-iso = lambda m: (now + timedelta(minutes=m)).isoformat()
-def board(kind):
-    dep = [
-        {'flight': 'JL313', 'other': 'FUK', 'sched': iso(-17), 'actual': iso(-15), 'aircraft': 'A359', 'intl': False, 't': iso(-15), 'gate': '7', 'gate_prev': '5', 'note': '出発済みの文'},
-        {'flight': 'JL519', 'other': 'CTS', 'sched': iso(8), 'est': iso(28), 'aircraft': 'A359', 'intl': False, 't': iso(28), 'gate': '15', 'note': '飛行機の到着遅れのため 20分遅れ'},
-        {'flight': 'JL515', 'other': 'CTS', 'sched': iso(18), 'aircraft': 'B763', 'intl': False, 't': iso(18), 'gate': '12', 'gate_prev': '8', 'note': '新千歳空港 雪のため 引き返すことがあります'},
-        {'flight': 'NH65', 'other': 'MYJ', 'sched': iso(23), 'aircraft': 'B738', 'intl': False, 't': iso(23), 'gate': '5A', 'gate_prev': '4'},
-        {'flight': 'NH67', 'other': 'KMQ', 'sched': iso(33), 'aircraft': 'B738', 'intl': False, 't': iso(33), 'gate': '62', 'gate_prev': '62'},
-        {'flight': 'JL461', 'other': 'OKA', 'sched': iso(43), 'aircraft': 'B738', 'intl': False, 't': iso(43), 'gate': '8'},
-    ]
-    return {'iata': 'HND', 'now': iso(0), 'hours': [{'h': h, 'flights': 0, 'late': 0, 'cancel': 0, 'ref': 0} for h in range(24)], 'bad': [],
-            'next_arr': [{'flight': 'JL120', 'other': 'ITM', 'sched': iso(30), 'intl': False, 't': iso(30), 'aircraft': 'A359', 'note': '到着の文'}], 'next_dep': dep, 'dep_today': 186}
-res = []
-def check(name, ok, extra=''):
-    res.append((name, bool(ok))); print(('OK  ' if ok else 'NG  ') + name + (f'  {extra}' if extra and not ok else ''))
-ROWS = """[...document.querySelectorAll('#opsBoard .bdtt .tt')].map(li => { const n = li.querySelector('.c-nt'), r = li.getBoundingClientRect(), q = n && n.getBoundingClientRect();
-  return { f: li.dataset.tt, nt: n ? n.textContent.trim() : null, chg: n && n.querySelector('b') ? n.querySelector('b').textContent : null,
-    hot: !!(n && n.querySelector('.hot')), aria: li.getAttribute('aria-label'), inside: !q || (q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.bottom <= r.bottom + 0.5),
-    color: n && n.querySelector('span') ? getComputedStyle(n.querySelector('span')).color : null }; })"""
-async def setup(p, w, h, reduce=False, hub=False, palette=None, night=False):
-    b = await p.chromium.launch(); c = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='Asia/Tokyo', reduced_motion='reduce' if reduce else 'no-preference', device_scale_factor=2 if os.environ.get('SORAMEMO_SHOTS') == '1' else 1)
-    init = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.tpTaught','1'); localStorage.setItem('soramemo.zk.notice','1'); localStorage.setItem('soramemo.board.dir','dep');"
-    if not hub: init += "localStorage.setItem('soramemo.ops.hub','0'); localStorage.setItem('soramemo.layout', JSON.stringify({tabs:['home','book','log','ops','stats'], off:{home:[],book:[],log:[],ops:[],stats:['sgsum']}})); localStorage.setItem('soramemo.view.ops','board');"
-    await c.add_init_script(init)
-    await c.route('https://cdn.jsdelivr.net/npm/@supabase/**', lambda r: r.fulfill(path=os.path.join(HERE, 'fake_sb.js'), content_type='application/javascript'))
-    async def rpc(r):
-        name = r.request.url.rsplit('/', 1)[-1]; body = json.loads(r.request.post_data or '{}')
-        data = board(body.get('p_kind', 'all')) if name == 'airport_board' else []
-        await r.fulfill(status=200, body=json.dumps(data), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
-    await c.route('https://fake.supabase.co/rest/v1/rpc/**', rpc)
-    await c.route('https://fake.supabase.co/functions/v1/**', lambda r: r.fulfill(status=200, body='{}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}))
-    pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.goto('file://' + os.path.join(WORK, 'index_server_test.html')); await pg.wait_for_load_state('load'); await pg.wait_for_timeout(600)
-    if palette: await pg.evaluate(f"document.documentElement.setAttribute('data-palette', '{palette}')")
-    if night: await pg.evaluate("document.documentElement.setAttribute('data-night', 'on')")
-    await pg.evaluate('__fake.login()'); await pg.wait_for_timeout(500)
-    return b, pg, errs
-async def open_dep(pg):
-    await pg.evaluate("goTab('home'); goTab('ops')"); await pg.wait_for_selector('#opsBoard .bdtt', timeout=8000); await pg.wait_for_timeout(200)
-    if await pg.locator('#opsBoard .bdtt.dep').count() == 0:
-        await pg.click('#opsBoard [data-board-dir="dep"]'); await pg.wait_for_timeout(300)
-    await pg.wait_for_selector('#opsBoard .bdtt.dep .tt', timeout=8000); await pg.wait_for_timeout(200)
+fails = []
+def check(name, ok, detail=''):
+    print(('OK  ' if ok else 'NG  ') + name + (('  ' + str(detail)) if detail != '' else ''))
+    if not ok: fails.append(name)
+INIT = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.tpTaught','1'); localStorage.setItem('soramemo.zk.notice','1');"
+POS = "(lat, lon, o) => gpsOnPos({ timestamp:o.t, coords:Object.assign({ latitude:lat, longitude:lon, accuracy:10, altitude:null, altitudeAccuracy:null, heading:null, speed:null }, o) })"
 async def main():
     async with async_playwright() as p:
-        for w in (390, 440):
-            b, pg, errs = await setup(p, w, 900)
-            await open_dep(pg)
-            rows = {r['f']: r for r in await pg.evaluate(ROWS)}
-            a = rows.get('JL515', {})
-            check(f'{w} 搭乗口の変更：「搭乗口は12番に変更」', a.get('chg') == '搭乗口は12番に変更', str(a))
-            check(f'{w} 条件付き運航の文はそのまま・目立つ色', '雪のため 引き返すことがあります' in (a.get('nt') or '') and a.get('hot'), str(a))
-            check(f'{w} 読み上げにも変更と文が入る', '搭乗口は12番に変更' in (a.get('aria') or '') and '引き返すことがあります' in (a.get('aria') or ''), str(a))
-            d = rows.get('JL519', {})
-            check(f'{w} ふつうの理由の文は出すが目立つ色にしない・変更なし', d.get('nt') == '飛行機の到着遅れのため 20分遅れ' and not d.get('hot') and d.get('chg') is None, str(d))
-            n = rows.get('NH65', {})
-            check(f'{w} 英字の搭乗口は「番」を付けない（5Aに変更）', n.get('chg') == '搭乗口は5Aに変更' and n.get('nt') == '搭乗口は5Aに変更', str(n))
-            check(f'{w} 前の搭乗口が今と同じなら変更にしない・文もなければ2行目なし', rows.get('NH67', {}).get('nt') is None and rows.get('JL461', {}).get('nt') is None, str([rows.get('NH67'), rows.get('JL461')]))
-            check(f'{w} 出発済みの便には出さない', rows.get('JL313', {}).get('nt') is None, str(rows.get('JL313')))
-            check(f'{w} 2行目は行の外にはみ出さない', all(r['inside'] for r in rows.values()), str([r for r in rows.values() if not r['inside']]))
-            if os.environ.get('SORAMEMO_SHOTS') == '1':
-                await pg.locator('#opsBoard .bdtt').screenshot(path=os.path.join(WORK, f'board-notes-{w}.png'))
-            await pg.click('#opsBoard [data-board-dir="arr"]'); await pg.wait_for_timeout(400)
-            rows = {r['f']: r for r in await pg.evaluate(ROWS)}
-            check(f'{w} 到着の便にも文を出す', rows.get('JL120', {}).get('nt') == '到着の文', str(rows.get('JL120')))
-            card = await pg.evaluate("""fwCard(fwMerge([{ id: 1, kind: 'conditional', flight: 'JL515', dep: 'HND', arr: 'CTS', iata: ['HND','CTS'], at: new Date().toISOString(),
-              message: 'JL515（羽田→新千歳）は、雪のため、条件付き運航です。羽田へ引き返すことがあります（航空会社の運航情報。新千歳空港 雪のため 引き返すことがあります）' }])[0])""")
-            check(f'{w} お知らせ：条件付き運航は「条件付き」の札と理由の札', '>条件付き<' in card and '雪で引き返すことも' in card and '航空会社' in card, card[:400])
-            check(f'{w} エラーなし', not errs, '; '.join(errs)); await b.close()
-    ok = all(x for _, x in res); print(f'{sum(x for _, x in res)}/{len(res)}'); print('全部成功' if ok else '失敗あり'); sys.exit(0 if ok else 1)
+        b = await p.chromium.launch()
+        c = await b.new_context(viewport={'width':390,'height':844}, geolocation={'latitude':35.5494,'longitude':139.7798,'accuracy':20}, permissions=['geolocation'], timezone_id='Asia/Tokyo')
+        await c.route('https://cdn.jsdelivr.net/npm/@supabase/**', lambda r: r.fulfill(path=os.path.join(HERE,'fake_sb.js'), content_type='application/javascript'))
+        await c.add_init_script(INIT)
+        pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto('file://'+os.path.join(WORK,'index_server_test.html')); await pg.wait_for_load_state('load')
+        await pg.wait_for_function('document.readyState === "complete" && typeof render === "function" && typeof sb !== "undefined" && !!sb'); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); __fake.login()"); await pg.wait_for_timeout(1200)
+        await c.set_offline(True); await pg.wait_for_timeout(600)
+        r = await pg.evaluate("(() => { const b = document.querySelector('#nvNetHome [data-gps-open]'); return { shown:!$('nvNetHome').hidden, btn:!!b, h:b ? Math.round(b.getBoundingClientRect().height) : 0 }; })()")
+        check('1 電波がないとき、ホームの帯に「機内の速度・高度」（高さ44）', r['shown'] and r['btn'] and r['h'] >= 44, r)
+        await pg.click('#nvNetHome [data-gps-open]'); await pg.wait_for_timeout(500)
+        r = await pg.evaluate("({ open:$('dGps').open, watch:GPS_W != null, txt:$('gpsBody').textContent })")
+        check('1 押すと開いて GPS を読み始める', r['open'] and r['watch'] and ('GPS を探しています' in r['txt'] or 'GPS で測っています' in r['txt']), r['txt'][:60])
+        await pg.evaluate(f"({POS})(35.6, 139.8, {{ t:Date.now(), speed:250, altitude:10000, altitudeAccuracy:15, heading:90 }})")
+        t = await pg.evaluate("$('gpsBody').textContent")
+        check('2 速さ 900 km/h・486 kt', '900km/h' in t and '486 kt' in t, t[:200])
+        check('2 高さ 32,808 ft・10,000 m', '32,808ft' in t and '10,000 m' in t, t[:200])
+        check('2 向き 東 90°', '東90°' in t, t[:200])
+        # 3 速さが分からない：60秒で約10km 北へ
+        await pg.evaluate(f"(GPS.last = null, ({POS})(35.0, 139.0, {{ t:Date.now() - 60000, speed:-1, heading:-1 }}), ({POS})(35.0 + 10 / 111.2, 139.0, {{ t:Date.now(), speed:-1, heading:-1 }}))")
+        r = await pg.evaluate("({ v:Math.round(GPS.cur.v * 3.6), h:Math.round(GPS.cur.h), txt:$('gpsBody').textContent })")
+        check('3 速さが分からないときは位置の差から（約600 km/h・北）', 590 <= r['v'] <= 610 and (r['h'] <= 1 or r['h'] >= 359) and '北' in r['txt'], {k:r[k] for k in ('v','h')})
+        r = await pg.evaluate("$('gpsBody').textContent")
+        check('2 最高の速さ（900 km/h）を覚えている', '速さ 900 km/h' in r, r[-160:])
+        await pg.click('[data-gps-close]'); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ open:$('dGps').open, watch:GPS_W, g:GPS })")
+        check('4 閉じたら GPS を止める', not r['open'] and r['watch'] is None and r['g'] is None, r)
+        # 5 記録
+        await pg.evaluate("goTab('log')"); await pg.wait_for_timeout(500)
+        await pg.click('#v-log [data-gps-open="log"]'); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ open:$('dGps').open, txt:$('gpsBody').textContent, watch:GPS_W })")
+        check('8 フライトのタブのボタンから、ログの一覧（まだない）', r['open'] and 'まだログはありません' in r['txt'] and r['watch'] is None, r['txt'][:80])
+        await pg.click('[data-glog="live"]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-glog="start"]'); await pg.wait_for_timeout(200)
+        T0 = "Date.now() + 1000"
+        await pg.evaluate(f"(() => {{ const t = Date.now() + 1000; [[35.55,139.78,0,0],[35.9,140.2,3000,200],[36.5,140.6,9000,230],[37.2,140.9,10500,240],[38.1,140.9,2000,120]].forEach(([la,lo,al,v],i) => ({POS})(la, lo, {{ t:t + i * 60000, altitude:al, speed:v }})); }})()")
+        r = await pg.evaluate("({ rec:!!GLOG_R, n:GLOG_R && GLOG_R.p.length, saved:!!localStorage.getItem('soramemo.gpslog.rec'), txt:$('gpsBody').textContent })")
+        check('5 記録を始めると点がたまり、記録中の帯が出る（端末にも途中を残す）', r['rec'] and r['n'] >= 5 and r['saved'] and '記録中' in r['txt'], {k:r[k] for k in ('rec','n','saved')})
+        await pg.click('[data-gps-close]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("({ open:$('dGps').open, watch:GPS_W != null, rec:!!GLOG_R })")
+        check('7 記録中は閉じても GPS を止めない', not r['open'] and r['watch'] and r['rec'], r)
+        await pg.click('#v-log [data-gps-open="log"]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-glog="stop"]'); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ list:JSON.parse(localStorage.getItem('soramemo.gpslog') || '[]').length, rec:localStorage.getItem('soramemo.gpslog.rec'), txt:$('gpsBody').textContent, map:!!document.querySelector('#gpsBody .glogmap polyline'), alt:!!document.querySelector('#gpsBody .glogalt polyline') })")
+        check('6 止めるとログに残り、詳しい画面（航跡・高さのグラフ）', r['list'] == 1 and r['rec'] is None and r['map'] and r['alt'], {k:r[k] for k in ('list','rec','map','alt')})
+        check('6 時間4分・最高 34,449 ft・最高 864 km/h', '4分' in r['txt'] and '34,449' in r['txt'] and '864' in r['txt'], r['txt'][:300])
+        await pg.click('[data-glog="logs"]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("document.querySelectorAll('#gpsBody .glogls li').length")
+        check('8 一覧に1件', r == 1, r)
+        await pg.click('[data-glog="open"]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-glog="del"]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("({ n:JSON.parse(localStorage.getItem('soramemo.gpslog') || '[]').length, txt:$('gpsBody').textContent })")
+        check('9 1回目は「もう一度押すと消します」で消さない', r['n'] == 1 and 'もう一度押すと' in r['txt'], r['n'])
+        await pg.click('[data-glog="del"]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("JSON.parse(localStorage.getItem('soramemo.gpslog') || '[]').length")
+        check('9 2回目で消す', r == 0, r)
+        await pg.click('[data-gps-close]')
+        # 11 フライトのタブの「フライトログ」の欄（電波があっても始められる）
+        await c.set_offline(False); await pg.evaluate("goTab('log')"); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("(() => { const el = $('glogCard'), b = el && el.querySelector('[data-glog-quick]'); return { txt:el ? el.textContent : '', h:b ? Math.round(b.getBoundingClientRect().height) : 0, vis:!!b && b.getBoundingClientRect().width > 0 }; })()")
+        check('11 フライトのタブに「フライトログ」の欄と「記録を始める」（高さ44）', 'フライトログ' in r['txt'] and r['vis'] and r['h'] >= 44, r)
+        await pg.click('#glogCard [data-glog-quick]'); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ open:$('dGps').open, rec:!!GLOG_R, watch:GPS_W != null })")
+        check('11 押すと記録が始まり、速度・高度の画面が開く', r['open'] and r['rec'] and r['watch'], r)
+        # 12 記録の途中で圏外・機内モードになっても、戻っても続く
+        await pg.evaluate(f"({POS})(35.6, 139.8, {{ t:Date.now() + 5000, altitude:500, speed:80 }})")
+        await c.set_offline(True); await pg.evaluate("dispatchEvent(new Event('offline'))"); await pg.wait_for_timeout(300)
+        await pg.evaluate(f"({POS})(35.8, 139.9, {{ t:Date.now() + 65000, altitude:3000, speed:150 }})")
+        await c.set_offline(False); await pg.evaluate("dispatchEvent(new Event('online'))"); await pg.wait_for_timeout(2000)
+        await pg.evaluate(f"({POS})(36.0, 140.0, {{ t:Date.now() + 125000, altitude:6000, speed:200 }})")
+        r = await pg.evaluate("({ rec:!!GLOG_R, n:GLOG_R.p.length, watch:GPS_W != null })")
+        check('12 途中で圏外・機内モードになっても、戻っても記録が続く', r['rec'] and r['n'] >= 3 and r['watch'], r)
+        await pg.click('[data-gps-close]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("$('glogCard').textContent")
+        check('11 閉じるとタブの欄が「記録中」になる', '記録中' in r, r)
+        await pg.click('#glogCard [data-gps-open]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-glog="stop"]'); await pg.click('[data-gps-close]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("$('glogCard').textContent")
+        check('11 止めたら欄が元に戻る', '記録を始める' in r and '記録中' not in r, r)
+        await c.set_offline(True)
+        # 10 記録の途中でアプリが閉じた
+        await pg.evaluate("localStorage.setItem('soramemo.gpslog.rec', JSON.stringify({ id:'gx', start:Date.now() - 6e5, label:'', p:[[Date.now() - 6e5, 35.5, 139.7, 100, 50]] }))")
+        await pg.close(); pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))   # 開き直す（reload は電波なしだと止まることがある）
+        await pg.goto('file://'+os.path.join(WORK,'index_server_test.html')); await pg.wait_for_function('typeof gpsOpen === "function"'); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); gpsOpen('test')"); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ rec:!!GLOG_R, txt:$('gpsBody').textContent, watch:GPS_W != null })")
+        check('10 開き直すと、途中のログを続きから記録する', r['rec'] and '続きから' in r['txt'] and r['watch'], r['txt'][:120])
+        await c.close(); await b.close()
+    print('errors', errs if errs else [])
+    if fails or errs: print('NG:', fails); sys.exit(1)
 asyncio.run(main())

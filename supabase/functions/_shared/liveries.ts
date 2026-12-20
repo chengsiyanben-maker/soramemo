@@ -177,6 +177,8 @@ const ALLIANCE: [string, string, string, string, string?][] = [   // 登録記�
   ["JA872A", "ANA", "787-9", "https://viaflight-jp.com/special-livery-japan/"], ["JA875A", "ANA", "787-9", "https://viaflight-jp.com/special-livery-japan/"],
   ["B-HLU", "キャセイパシフィック航空", "A330-300", "https://en.wikipedia.org/wiki/Cathay_Pacific_fleet"], ["B-KPL", "キャセイパシフィック航空", "777-300ER", "https://en.wikipedia.org/wiki/Cathay_Pacific_fleet"], ["B-KPD", "キャセイパシフィック航空", "777-300ER", "https://en.wikipedia.org/wiki/Cathay_Pacific_fleet"],
   ["EI-EIB", "ITAエアウェイズ", "A320", "https://www.airliners.net/forum/viewtopic.php?t=1508963"],
+  // 2026-12-20：カタール航空のワンワールド塗装の A350-900（QR812 で羽田に来た。本人の FR24 の画面がきっかけ。出典は撮る人の記録 JetPhotos）
+  ["A7-ALZ", "カタール航空", "A350-900", "https://www.jetphotos.com/photo/8954682"],
 ];
 const ONEWORLD = new Set(["JAL", "北海道エアシステム", "ブリティッシュ・エアウェイズ", "アメリカン航空", "キャセイパシフィック航空", "カンタス航空", "カタール航空", "マレーシア航空", "スリランカ航空", "ハワイアン航空"]);
 const SKYTEAM = new Set(["ベトナム航空", "チャイナエアライン", "大韓航空", "中国東方航空", "デルタ航空", "エールフランス", "KLM"]);
