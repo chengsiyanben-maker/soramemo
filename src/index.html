@@ -14039,7 +14039,17 @@ $("coName").onclick = async () => { const n = prompt("会社名（20文字まで
    iPhone の GPS は機内モードでも使える（電波は要らない）。位置はどこにも送らない。記録を始めたときだけ、この端末の中にログを残す（soramemo.gpslog）
    航空機の計器ではない参考の値。速度は対地速度。iPhone が速度を出さないときは前の位置との差から。向きは進んでいる方角（GPS の進路。コンパスは機内でずれるので使わない）
    記録中は画面を消さないよう頼む（Wake Lock）。iPhone のアプリでは記録中だけ裏でも位置を読む（画面が消えても続く。下の GPS_BG）。アプリを閉じても記録中のログは残り、開き直すと続きから */
-let GPS_W = null, GPS = null, GPS_TICK = null, GPS_LOCK = null;
+let GPS_W = null, GPS = null, GPS_TICK = null, GPS_LOCK = null, GPS_T0 = 0;
+// 12/20 機内で離陸のあと位置が止まった（21分前の値のまま）：画面が出ている間に 40秒 位置が来なければ、読み方を一度止めて始め直す（最短 40秒おき）
+const GPS_STALL_MS = 40000;
+function gpsKick(force){
+  if(GPS_W == null || !GPS || document.hidden) return;
+  const last = Math.max(GPS.cur ? GPS.cur.t : 0, GPS.cur ? GPS.cur.got || 0 : 0), now = Date.now();
+  if(!force && (now - GPS_T0 < GPS_STALL_MS || now - last < GPS_STALL_MS)) return;
+  if(force && now - last < 15000) return;
+  GPS.kicks = (GPS.kicks || 0) + 1; try{ track("gps", "restart"); }catch(e){}
+  gpsStart(); if($("dGps").open && GPS.view === "live") gpsRender();
+}
 const GPS_DIR16 = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
 const gpsDir = d => GPS_DIR16[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
 const gpsBrg = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r); return (Math.atan2(y, x) / r + 360) % 360; };
@@ -14062,7 +14072,10 @@ async function gpsWake(on){
   try{ if(on){ if(!GPS_LOCK && navigator.wakeLock){ GPS_LOCK = await navigator.wakeLock.request("screen"); GPS_LOCK.addEventListener("release", () => { GPS_LOCK = null; }); } }
     else if(GPS_LOCK){ const l = GPS_LOCK; GPS_LOCK = null; await l.release(); } }catch(e){}
 }
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && GLOG_R && GPS_W != null) gpsWake(true); });
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible"){ if(GLOG_R && GPS_W != null) gpsWake(true); gpsKick(true); }
+  else if(GLOG_R) glogPersist(true);   // 裏に回る前に、ここまでの点を残す
+});
 function gpsOpen(from){
   try{ track("gps", from || "open"); }catch(e){}
   if(!GPS) GPS = { cur:null, last:null, maxV:0, maxAlt:null, err:null };
@@ -14077,7 +14090,12 @@ function gpsBgStart(){
   const w = { bg:null }; GPS_W = w;
   Promise.resolve(GPS_BG.addWatcher({ backgroundMessage:"フライトログを記録しています", backgroundTitle:"そらメモ", requestPermissions:false, stale:false, distanceFilter:0 }, (loc, err) => {
     if(GPS_W !== w) return;
-    if(err){ if(GPS){ GPS.err = err.code === "NOT_AUTHORIZED" ? NV_TXT.locDenied : null; gpsRender(); } return; }
+    if(err){
+      if(!GPS) return;
+      if(err.code === "NOT_AUTHORIZED"){ GPS.err = NV_TXT.locDenied; gpsRender(); return; }
+      setTimeout(() => { if(GPS_W === w) gpsStart(); }, 5000);   // 位置を読む部品が止まったら、少しして始め直す
+      return;
+    }
     if(loc) gpsOnPos({ timestamp:loc.time || Date.now(), coords:{ latitude:loc.latitude, longitude:loc.longitude, accuracy:loc.accuracy, altitude:loc.altitude, altitudeAccuracy:loc.altitudeAccuracy, heading:loc.bearing, speed:loc.speed } });
   })).then(id => { if(GPS_W === w) w.bg = id; else GPS_BG.removeWatcher({ id }).catch(() => {}); }, () => { if(GPS_W === w){ GPS_W = null; gpsStart(true); } });
 }
@@ -14086,7 +14104,8 @@ function gpsStart(noBg){
   if(GLOG_R && GPS_BG && !noBg){ gpsBgStart(); }
   else if(!navigator.geolocation){ GPS.err = "この端末では位置を使えません。"; gpsRender(); return; }
   else GPS_W = navigator.geolocation.watchPosition(gpsOnPos, e => { if(!GPS) return; GPS.err = e && e.code === 1 ? (NATIVE ? NV_TXT.locDenied : "位置情報の利用が許可されていません。ブラウザかアプリの設定で許可してください。") : null; gpsRender(); }, { enableHighAccuracy:true, maximumAge:0, timeout:30000 });
-  clearInterval(GPS_TICK); GPS_TICK = setInterval(() => { if($("dGps").open && GPS && GPS.view === "live") gpsRender(); }, 3000);   // 「○秒前の値」と記録の時間を進める
+  GPS_T0 = Date.now();
+  clearInterval(GPS_TICK); GPS_TICK = setInterval(() => { gpsKick(); if($("dGps").open && GPS && GPS.view === "live") gpsRender(); }, 3000);   // 「○秒前の値」と記録の時間を進める
   if(GLOG_R) gpsWake(true);
 }
 function gpsStop(keep){ if(GPS_W != null){ const w = GPS_W; GPS_W = null; try{ if(typeof w === "object"){ if(w.bg != null) Promise.resolve(GPS_BG.removeWatcher({ id:w.bg })).catch(() => {}); } else navigator.geolocation.clearWatch(w); }catch(e){} } clearInterval(GPS_TICK); GPS_TICK = null; gpsWake(false); if(!keep) GPS = null; }
@@ -14100,7 +14119,7 @@ function gpsOnPos(x){
   let h = Number.isFinite(c.heading) && c.heading >= 0 && v != null && v > 2 ? c.heading : null;
   if(h == null && L && moved > 50) h = gpsBrg(L, pt);
   const alt = Number.isFinite(c.altitude) ? c.altitude : null;
-  GPS.cur = { v, h, alt, altAcc:Number.isFinite(c.altitudeAccuracy) ? c.altitudeAccuracy : null, acc:Number.isFinite(c.accuracy) ? c.accuracy : null, t, lat:pt.lat, lon:pt.lon };
+  GPS.cur = { v, h, alt, altAcc:Number.isFinite(c.altitudeAccuracy) ? c.altitudeAccuracy : null, acc:Number.isFinite(c.accuracy) ? c.accuracy : null, t, got:Date.now(), lat:pt.lat, lon:pt.lon };
   if(!L || moved > 30 || dt > 20) GPS.last = pt;   // 少しずつ動いた分も速さに入るよう、30m 動くか20秒たつまで前の点を残す
   if(v != null && (c.accuracy == null || c.accuracy <= 200)) GPS.maxV = Math.max(GPS.maxV, v);
   if(alt != null) GPS.maxAlt = GPS.maxAlt == null ? alt : Math.max(GPS.maxAlt, alt);
@@ -14196,7 +14215,7 @@ function gpsLiveHTML(){
   const age = c ? Math.round((Date.now() - c.t) / 1000) : null;
   const st = g.err ? `<p class="gpsst warn" role="alert">${esc(g.err)}</p>`
     : !c ? `<p class="gpsst" role="status">GPS を探しています…（窓の近くだと早く見つかります。はじめは1〜2分かかることがあります）</p>`
-    : age > 20 ? `<p class="gpsst warn" role="status">GPS が届いていません（${age < 120 ? `${age}秒` : `${Math.round(age / 60)}分`}前の値）。窓に近づけてみてください</p>`
+    : age > 20 ? `<p class="gpsst warn" role="status">GPS が届いていません（${age < 120 ? `${age}秒` : `${Math.round(age / 60)}分`}前の値）。${g.kicks ? "読み直しています。" : ""}iPhone を窓のそばに置いてみてください（通路側の席では届かないことがあります）</p>`
     : `<p class="gpsst" role="status">GPS で測っています${c.acc != null ? `（位置のずれ 約${n(c.acc)}m）` : ""}</p>`;
   const v = c && c.v != null ? c.v * 3.6 : null, alt = c && c.alt;
   const dest = g.dest && c ? km(c, g.dest) : null, nLog = glogList().length;

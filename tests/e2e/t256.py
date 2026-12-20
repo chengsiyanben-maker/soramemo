@@ -103,7 +103,7 @@ async def main():
         await pg.goto('file://'+os.path.join(WORK,'index_server_test.html')); await pg.wait_for_function('typeof gpsOpen === "function"'); await pg.wait_for_timeout(1500)
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); gpsOpen('test')"); await pg.wait_for_timeout(300)
         r = await pg.evaluate("({ rec:!!GLOG_R, txt:$('gpsBody').textContent, watch:GPS_W != null })")
-        check('10 開き直すと、途中のログを続きから記録する', r['rec'] and '続きから' in r['txt'] and r['watch'], r['txt'][:120])
+        check('10 開き直すと、途中のログを続きから記録する', r['rec'] and '続きから' in r['txt'] and r['watch'], r)
         await c.close(); await b.close()
     print('errors', errs if errs else [])
     if fails or errs: print('NG:', fails); sys.exit(1)
