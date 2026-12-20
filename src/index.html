@@ -711,6 +711,11 @@ dialog.gpssheet .gpsst.warn{color:#92400E}
 .glogrec{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;padding:10px 14px;border-radius:14px;background:#FEF2F2;color:#991B1B;font-size:13px}
 .glogrec b{display:flex;align-items:center;gap:6px}.glogrec i{width:10px;height:10px;border-radius:50%;background:#DC2626;animation:mxFade 1s ease-in-out infinite alternate}
 .glogrec span{font-variant-numeric:tabular-nums}
+.glogcard{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:22px;background:var(--lg-card,#fff);box-shadow:0 6px 16px -10px rgba(15,23,42,.35)}
+.glogcard .tx{flex:1;min-width:0}.glogcard .tx b{display:block;font-size:15px}.glogcard .tx small{display:block;font-size:12px;color:var(--sumi)}
+.glogcard.rec .tx b{color:#991B1B}
+.glogcard button{flex:none;min-height:44px;border:0;border-radius:14px;padding:0 14px;font:800 13px var(--gothic);background:#111;color:#fff}
+.glogcard button.sub{background:#F3F4F6;color:#111}
 .glogls{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .glogls button{display:block;width:100%;text-align:left;border:0;border-radius:16px;background:#F3F4F6;padding:12px 14px;min-height:44px;font-family:var(--gothic)}
 .glogls b{display:block;font-size:15px}.glogls span,.glogls small{display:block;font-size:12px;color:var(--sumi)}
@@ -5148,6 +5153,7 @@ div.rwdh{cursor:default}
         </div>
       </div>
       <div class="nvnet" id="nvNetLog" hidden role="status"></div>
+      <div class="glogcard" id="glogCard"></div>   <!-- フライトログ（12/20 本人「電波が立っている状態でも記録を始めたい。フライトのタブに追加して」） -->
       <div class="viewsw" id="logViews" role="tablist" aria-label="フライトの見方"></div>
       <div id="bpPending"></div>
       <div class="fbyr" id="fbYr"></div>
@@ -14197,9 +14203,20 @@ function gpsHTML(){
   const v = (GPS && GPS.view) || "live";
   return `<div class="sph" aria-hidden="true"><span class="grab"></span></div>` + (v === "logs" ? gpsLogsHTML() : v.startsWith("log:") ? gpsLogHTML(v.slice(4)) : gpsLiveHTML());
 }
-function gpsRender(){ const b = $("gpsBody"); if(b && $("dGps").open || b && !b.innerHTML) b.innerHTML = gpsHTML(); }
+function gpsRender(){ const b = $("gpsBody"); if(b && $("dGps").open || b && !b.innerHTML) b.innerHTML = gpsHTML(); glogCardRender(); }
+// フライトのタブの「フライトログ」の欄：電波があってもなくても、ここから記録を始められる
+function glogCardRender(){
+  const el = $("glogCard"); if(!el) return;
+  const n = glogList().length;
+  if(GLOG_R){ const s = glogStats(GLOG_R); el.className = "glogcard rec";
+    el.innerHTML = `<div class="tx"><b>フライトログを記録中</b><small>${glogHM(GLOG_R.start)}から・${glogDur((Date.now() - GLOG_R.start) / 1000)}・${fmtKm(s.d)} km</small></div><button type="button" data-gps-open="logtab">開く</button>`; return; }
+  el.className = "glogcard";
+  el.innerHTML = `<div class="tx"><b>フライトログ</b><small>GPS で飛んだ道すじと速さ・高さを残します${n ? `（これまで ${n}件）` : ""}</small></div>${n ? `<button type="button" class="sub" data-gps-open="log">一覧</button>` : ""}<button type="button" data-glog-quick>記録を始める</button>`;
+}
+setTimeout(glogCardRender, 0); setInterval(() => { if(GLOG_R) glogCardRender(); }, 30000);
 document.addEventListener("click", e => {
   const o = e.target.closest && e.target.closest("[data-gps-open]"); if(o){ gpsOpen(o.dataset.gpsOpen); return; }
+  if(e.target.closest && e.target.closest("[data-glog-quick]")){ gpsOpen("logtab"); if(!GLOG_R) glogStart(); return; }
   if(e.target.closest && e.target.closest("[data-gps-close]")){ $("dGps").close(); return; }
   const g = e.target.closest && e.target.closest("[data-glog]"); if(!g || !GPS) return;
   const k = g.dataset.glog, id = g.dataset.id;
@@ -14210,7 +14227,7 @@ document.addEventListener("click", e => {
   else if(k === "live"){ GPS.view = "live"; GPS.msg = ""; if(GPS_W == null) gpsStart(); }
   else if(k === "open"){ GPS.view = "log:" + id; }
   else if(k === "del"){ if(GPS.delAsk !== id){ GPS.delAsk = id; } else { glogSaveList(glogList().filter(x => x.id !== id)); GPS.delAsk = null; GPS.view = "logs"; } }
-  $("gpsBody").innerHTML = gpsHTML(); $("gpsBody").scrollTop = 0;
+  $("gpsBody").innerHTML = gpsHTML(); $("gpsBody").scrollTop = 0; glogCardRender();
 });
 $("dGps").addEventListener("close", () => { if(!GLOG_R) gpsStop(); });   // 記録中は閉じても GPS を止めない
 /* ---------- 電波がないときの保留（サーバー版のみ） ---------- */
