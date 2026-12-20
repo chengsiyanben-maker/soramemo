@@ -1,69 +1,82 @@
-import os, sys, asyncio, shutil
+import os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
-# 12/20 機内で離陸のころに記録が止まった件：iPhone のアプリの中の FlightLog が位置をためて、web の側が take() で受け取る
-#   1 記録を始めると FlightLog.start({ fresh:true })（BackgroundGeolocation は使わない）
-#   2 "pos" の知らせで take() し、ためてあった点を古い順にログへ入れる（画面が消えていた間の点も）
-#   3 アプリに戻ったら take() する
-#   4 止めると FlightLog.stop()
-#   5 FlightLog の無いビルド（start が断られる）では BackgroundGeolocation に戻る
+# 出発案内のような運航情報（12/14・移行230）：紺の時刻表の2行目に、搭乗口の変更と航空会社のお知らせの文を出す
+#   1. 搭乗口が変わった便は「搭乗口は12番に変更」（前の搭乗口 gate_prev があって今と違うときだけ。英字の搭乗口は「番」を付けない）
+#   2. お知らせの文（note）をそのまま出す。条件付き運航（引き返すことがある など）は目立つ色（.hot）、ふつうの理由は白
+#   3. 出発済みの便には出さない。文も変更もない便は2行目を作らない。読み上げ（aria-label）にも入る
+#   4. お知らせの一覧：条件付き運航（kind=conditional）は「条件付き」の札と「雪で引き返すことも」の理由の札
+#   5. 390・440 の幅で2行目が行の外にはみ出さない・エラーなし
+import asyncio, json
+from datetime import datetime, timedelta, timezone
 from playwright.async_api import async_playwright
-fails = []
-def check(name, ok, detail=''):
-    print(('OK  ' if ok else 'NG  ') + name + (('  ' + str(detail)) if detail != '' else ''))
-    if not ok: fails.append(name)
-FAKE_CAP = """
-localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.native.locwhy','1');
-window.__cap = []; window.__buf = []; window.__ls = {}; window.__flNG = false;
-const plugins = {
-  Geolocation: {
-    getCurrentPosition: async (o) => ({ timestamp: Date.now(), coords: { latitude: 35.5494, longitude: 139.7798, accuracy: 12 } }),
-    watchPosition: async (o, cb) => { __cap.push(['geo.watch']); return 'cb-' + __cap.length; },
-    clearWatch: async (o) => { __cap.push(['geo.clear']); }
-  },
-  FlightLog: {
-    start: async (o) => { __cap.push(['fl.start', o]); if(__flNG) throw Object.assign(new Error('not implemented'), { code:'UNIMPLEMENTED' }); },
-    stop: async () => { __cap.push(['fl.stop']); },
-    take: async () => { __cap.push(['fl.take']); const p = __buf; __buf = []; return { points:p }; },
-    addListener: async (n, f) => { __ls[n] = f; return { remove: () => { delete __ls[n]; } }; }
-  },
-  BackgroundGeolocation: {
-    addWatcher: async (o, cb) => { __cap.push(['bg.add']); return 'bg-1'; },
-    removeWatcher: async (o) => { __cap.push(['bg.remove']); }
-  },
-  Share: { share: async () => ({}) }, Browser: { open: async () => {} }
-};
-window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: (n) => plugins[n], Plugins: plugins };
-"""
+now = datetime.now(timezone.utc)
+iso = lambda m: (now + timedelta(minutes=m)).isoformat()
+def board(kind):
+    dep = [
+        {'flight': 'JL313', 'other': 'FUK', 'sched': iso(-17), 'actual': iso(-15), 'aircraft': 'A359', 'intl': False, 't': iso(-15), 'gate': '7', 'gate_prev': '5', 'note': '出発済みの文'},
+        {'flight': 'JL519', 'other': 'CTS', 'sched': iso(8), 'est': iso(28), 'aircraft': 'A359', 'intl': False, 't': iso(28), 'gate': '15', 'note': '飛行機の到着遅れのため 20分遅れ'},
+        {'flight': 'JL515', 'other': 'CTS', 'sched': iso(18), 'aircraft': 'B763', 'intl': False, 't': iso(18), 'gate': '12', 'gate_prev': '8', 'note': '新千歳空港 雪のため 引き返すことがあります'},
+        {'flight': 'NH65', 'other': 'MYJ', 'sched': iso(23), 'aircraft': 'B738', 'intl': False, 't': iso(23), 'gate': '5A', 'gate_prev': '4'},
+        {'flight': 'NH67', 'other': 'KMQ', 'sched': iso(33), 'aircraft': 'B738', 'intl': False, 't': iso(33), 'gate': '62', 'gate_prev': '62'},
+        {'flight': 'JL461', 'other': 'OKA', 'sched': iso(43), 'aircraft': 'B738', 'intl': False, 't': iso(43), 'gate': '8'},
+    ]
+    return {'iata': 'HND', 'now': iso(0), 'hours': [{'h': h, 'flights': 0, 'late': 0, 'cancel': 0, 'ref': 0} for h in range(24)], 'bad': [],
+            'next_arr': [{'flight': 'JL120', 'other': 'ITM', 'sched': iso(30), 'intl': False, 't': iso(30), 'aircraft': 'A359', 'note': '到着の文'}], 'next_dep': dep, 'dep_today': 186}
+res = []
+def check(name, ok, extra=''):
+    res.append((name, bool(ok))); print(('OK  ' if ok else 'NG  ') + name + (f'  {extra}' if extra and not ok else ''))
+ROWS = """[...document.querySelectorAll('#opsBoard .bdtt .tt')].map(li => { const n = li.querySelector('.c-nt'), r = li.getBoundingClientRect(), q = n && n.getBoundingClientRect();
+  return { f: li.dataset.tt, nt: n ? n.textContent.trim() : null, chg: n && n.querySelector('b') ? n.querySelector('b').textContent : null,
+    hot: !!(n && n.querySelector('.hot')), aria: li.getAttribute('aria-label'), inside: !q || (q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.bottom <= r.bottom + 0.5),
+    color: n && n.querySelector('span') ? getComputedStyle(n.querySelector('span')).color : null }; })"""
+async def setup(p, w, h, reduce=False, hub=False, palette=None, night=False):
+    b = await p.chromium.launch(); c = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='Asia/Tokyo', reduced_motion='reduce' if reduce else 'no-preference', device_scale_factor=2 if os.environ.get('SORAMEMO_SHOTS') == '1' else 1)
+    init = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.tpTaught','1'); localStorage.setItem('soramemo.zk.notice','1'); localStorage.setItem('soramemo.board.dir','dep');"
+    if not hub: init += "localStorage.setItem('soramemo.ops.hub','0'); localStorage.setItem('soramemo.layout', JSON.stringify({tabs:['home','book','log','ops','stats'], off:{home:[],book:[],log:[],ops:[],stats:['sgsum']}})); localStorage.setItem('soramemo.view.ops','board');"
+    await c.add_init_script(init)
+    await c.route('https://cdn.jsdelivr.net/npm/@supabase/**', lambda r: r.fulfill(path=os.path.join(HERE, 'fake_sb.js'), content_type='application/javascript'))
+    async def rpc(r):
+        name = r.request.url.rsplit('/', 1)[-1]; body = json.loads(r.request.post_data or '{}')
+        data = board(body.get('p_kind', 'all')) if name == 'airport_board' else []
+        await r.fulfill(status=200, body=json.dumps(data), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+    await c.route('https://fake.supabase.co/rest/v1/rpc/**', rpc)
+    await c.route('https://fake.supabase.co/functions/v1/**', lambda r: r.fulfill(status=200, body='{}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}))
+    pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.goto('file://' + os.path.join(WORK, 'index_server_test.html')); await pg.wait_for_load_state('load'); await pg.wait_for_timeout(600)
+    if palette: await pg.evaluate(f"document.documentElement.setAttribute('data-palette', '{palette}')")
+    if night: await pg.evaluate("document.documentElement.setAttribute('data-night', 'on')")
+    await pg.evaluate('__fake.login()'); await pg.wait_for_timeout(500)
+    return b, pg, errs
+async def open_dep(pg):
+    await pg.evaluate("goTab('home'); goTab('ops')"); await pg.wait_for_selector('#opsBoard .bdtt', timeout=8000); await pg.wait_for_timeout(200)
+    if await pg.locator('#opsBoard .bdtt.dep').count() == 0:
+        await pg.click('#opsBoard [data-board-dir="dep"]'); await pg.wait_for_timeout(300)
+    await pg.wait_for_selector('#opsBoard .bdtt.dep .tt', timeout=8000); await pg.wait_for_timeout(200)
 async def main():
-    shutil.copy(os.path.join(WEB, 'index.html'), os.path.join(WORK, 'index_server_test.html'))
-    if not os.path.exists(os.path.join(WORK, 'config.js')):
-        open(os.path.join(WORK, 'config.js'), 'w', encoding='utf-8').write('window.SORAMEMO_CONFIG = { supabaseUrl: "https://fake.supabase.co", supabaseAnonKey: "anon" };')
-    errs = []
     async with async_playwright() as p:
-        b = await p.chromium.launch()
-        c = await b.new_context(viewport={'width':390,'height':844}, timezone_id='Asia/Tokyo'); await c.add_init_script(FAKE_CAP)
-        await c.route('https://cdn.jsdelivr.net/npm/@supabase/**', lambda r: r.fulfill(path=os.path.join(HERE,'fake_sb.js'), content_type='application/javascript'))
-        pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('file://'+os.path.join(WORK,'index_server_test.html')); await pg.wait_for_function('typeof gpsOpen === "function" && NATIVE'); await pg.wait_for_timeout(800)
-        await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); __cap.length = 0; gpsOpen('test')"); await pg.wait_for_timeout(200)
-        await pg.click('[data-glog="start"]'); await pg.wait_for_timeout(300)
-        r = await pg.evaluate("({ cap:__cap.map(x => x[0]), opt:(__cap.find(x => x[0] === 'fl.start') || [])[1], ls:Object.keys(__ls).sort() })")
-        check('1 記録を始めると FlightLog.start({ fresh:true })', 'fl.start' in r['cap'] and 'bg.add' not in r['cap'] and (r['opt'] or {}).get('fresh') is True and r['ls'] == ['err', 'pos'], r)
-        # 画面が消えていた20分の点（1分おき）が、まとめて届く
-        await pg.evaluate("(() => { const t = Date.now(); for(let i = 1; i <= 20; i++) __buf.push({ t:t + i * 60000, lat:35.55 + i * 0.05, lon:139.78 + i * 0.03, acc:10, alt:i * 300, altAcc:10, spd:200, crs:340 }); __ls.pos({ n:20 }); })()")
-        await pg.wait_for_timeout(300)
-        r = await pg.evaluate("({ n:GLOG_R.p.length, alt:GLOG_R.p[GLOG_R.p.length - 1][3], v:GPS.cur.v, h:GPS.cur.h })")
-        check('2 ためてあった点を古い順にログへ入れる', r['n'] >= 20 and r['alt'] == 6000 and r['v'] == 200 and r['h'] == 340, r)
-        await pg.evaluate("__buf.push({ t:Date.now() + 22 * 60000, lat:36.7, lon:140.5, acc:10, alt:6500, spd:210, crs:345 }); __cap.length = 0; document.dispatchEvent(new Event('visibilitychange'))"); await pg.wait_for_timeout(300)
-        r = await pg.evaluate("({ cap:__cap.map(x => x[0]), alt:GLOG_R.p[GLOG_R.p.length - 1][3] })")
-        check('3 アプリに戻ったら take() する', 'fl.take' in r['cap'] and r['alt'] == 6500, r)
-        await pg.evaluate("__cap.length = 0"); await pg.click('[data-glog="stop"]'); await pg.wait_for_timeout(300)
-        r = await pg.evaluate("({ cap:__cap.map(x => x[0]), saved:JSON.parse(localStorage.getItem('soramemo.gpslog') || '[]').length })")
-        check('4 止めると FlightLog.stop() して、ふだんの読み方に戻す', r['cap'][:1] == ['fl.stop'] and 'geo.watch' in r['cap'] and r['saved'] == 1, r)
-        await pg.evaluate("__flNG = true; __cap.length = 0; glogStart()"); await pg.wait_for_timeout(400)
-        r = await pg.evaluate("__cap.map(x => x[0])")
-        check('5 FlightLog が断られたら BackgroundGeolocation に戻る', 'fl.start' in r and r[-1] == 'bg.add', r)
-        await b.close()
-    print('errors', errs if errs else [])
-    if fails or errs: print('NG:', fails); sys.exit(1)
+        for w in (390, 440):
+            b, pg, errs = await setup(p, w, 900)
+            await open_dep(pg)
+            rows = {r['f']: r for r in await pg.evaluate(ROWS)}
+            a = rows.get('JL515', {})
+            check(f'{w} 搭乗口の変更：「搭乗口は12番に変更」', a.get('chg') == '搭乗口は12番に変更', str(a))
+            check(f'{w} 条件付き運航の文はそのまま・目立つ色', '雪のため 引き返すことがあります' in (a.get('nt') or '') and a.get('hot'), str(a))
+            check(f'{w} 読み上げにも変更と文が入る', '搭乗口は12番に変更' in (a.get('aria') or '') and '引き返すことがあります' in (a.get('aria') or ''), str(a))
+            d = rows.get('JL519', {})
+            check(f'{w} ふつうの理由の文は出すが目立つ色にしない・変更なし', d.get('nt') == '飛行機の到着遅れのため 20分遅れ' and not d.get('hot') and d.get('chg') is None, str(d))
+            n = rows.get('NH65', {})
+            check(f'{w} 英字の搭乗口は「番」を付けない（5Aに変更）', n.get('chg') == '搭乗口は5Aに変更' and n.get('nt') == '搭乗口は5Aに変更', str(n))
+            check(f'{w} 前の搭乗口が今と同じなら変更にしない・文もなければ2行目なし', rows.get('NH67', {}).get('nt') is None and rows.get('JL461', {}).get('nt') is None, str([rows.get('NH67'), rows.get('JL461')]))
+            check(f'{w} 出発済みの便には出さない', rows.get('JL313', {}).get('nt') is None, str(rows.get('JL313')))
+            check(f'{w} 2行目は行の外にはみ出さない', all(r['inside'] for r in rows.values()), str([r for r in rows.values() if not r['inside']]))
+            if os.environ.get('SORAMEMO_SHOTS') == '1':
+                await pg.locator('#opsBoard .bdtt').screenshot(path=os.path.join(WORK, f'board-notes-{w}.png'))
+            await pg.click('#opsBoard [data-board-dir="arr"]'); await pg.wait_for_timeout(400)
+            rows = {r['f']: r for r in await pg.evaluate(ROWS)}
+            check(f'{w} 到着の便にも文を出す', rows.get('JL120', {}).get('nt') == '到着の文', str(rows.get('JL120')))
+            card = await pg.evaluate("""fwCard(fwMerge([{ id: 1, kind: 'conditional', flight: 'JL515', dep: 'HND', arr: 'CTS', iata: ['HND','CTS'], at: new Date().toISOString(),
+              message: 'JL515（羽田→新千歳）は、雪のため、条件付き運航です。羽田へ引き返すことがあります（航空会社の運航情報。新千歳空港 雪のため 引き返すことがあります）' }])[0])""")
+            check(f'{w} お知らせ：条件付き運航は「条件付き」の札と理由の札', '>条件付き<' in card and '雪で引き返すことも' in card and '航空会社' in card, card[:400])
+            check(f'{w} エラーなし', not errs, '; '.join(errs)); await b.close()
+    ok = all(x for _, x in res); print(f'{sum(x for _, x in res)}/{len(res)}'); print('全部成功' if ok else '失敗あり'); sys.exit(0 if ok else 1)
 asyncio.run(main())
