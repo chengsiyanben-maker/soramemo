@@ -93,6 +93,8 @@ public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCont
 //   iOS 17 からは CLBackgroundActivitySession を持っている間、「使用中のみ」の許可のままでも裏で位置が届き続ける。
 //   activityType は .airborne（飛行機）。ためた点は UserDefaults にも残すので、アプリが閉じられても次に開いたとき受け取れる。
 //   start({ fresh:true }) で前の残りを捨てて始める。stop() は読むのをやめるだけ（残りは次の take で渡す）。
+//   12/20 CTS→HND で位置が8分・12分 途切れた：画面が消えると web の側の機内 Wi‑Fi の読み取り（15秒おき）も止まっていた。
+//   start({ wifi:URL }) で、GPS の良い値が20秒来ない間はこちらで機内 Wi‑Fi の飛行データを読み、{ t, w:{…} } としてためる（読み解きは web の側の ifwParse）。
 @objc(FlightLogPlugin)
 public class FlightLogPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate {
     public let identifier = "FlightLogPlugin"
@@ -109,6 +111,12 @@ public class FlightLogPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
     private var buf: [[String: Any]] = []
     private var savedAt = Date.distantPast
     private var running = false
+    private var lastFix = Date.distantPast
+    private var wifiURL: URL?
+    private var wifiTimer: Timer?
+    private var wifiBusy = false
+    private var wifiNext = Date.distantPast
+    private var wifiFails = 0
 
     override public func load() {
         buf = (UserDefaults.standard.array(forKey: FlightLogPlugin.key) as? [[String: Any]]) ?? []
@@ -145,13 +153,62 @@ public class FlightLogPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
             self.running = true
             m.stopUpdatingLocation()
             m.startUpdatingLocation()
-            call.resolve()
+            self.wifiURL = call.getString("wifi").flatMap { URL(string: $0) }
+            self.wifiFails = 0
+            self.wifiNext = Date.distantPast
+            self.wifiTimer?.invalidate()
+            self.wifiTimer = nil
+            if self.wifiURL != nil {
+                let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.wifiTick() }
+                RunLoop.main.add(t, forMode: .common)
+                self.wifiTimer = t
+            }
+            call.resolve(["wifi": self.wifiURL != nil])
         }
+    }
+
+    // 機内 Wi‑Fi（JAL＝Panasonic）の飛行データ。GPS の良い値（ずれ 150m 以内）が20秒来ないときだけ、15秒に1回まで。つながらなければ間をあける（最長2分）
+    private func wifiTick() {
+        guard running, !wifiBusy, let base = wifiURL, Date() >= wifiNext, Date().timeIntervalSince(lastFix) > 20 else { return }
+        var c = URLComponents(url: base, resolvingAgainstBaseURL: false)
+        c?.queryItems = [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970 * 1000)))]
+        guard let url = c?.url else { return }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        wifiBusy = true
+        URLSession.shared.dataTask(with: req) { [weak self] data, res, _ in
+            let ok = (res as? HTTPURLResponse)?.statusCode == 200
+            let obj: Any? = ok ? data.flatMap { try? JSONSerialization.jsonObject(with: $0) } : nil
+            DispatchQueue.main.async { self?.wifiDone(obj) }
+        }.resume()
+    }
+
+    private func wifiDone(_ obj: Any?) {
+        wifiBusy = false
+        var o = obj as? [String: Any]
+        if let d = o, d["td_id_fltdata_present_position_latitude"] == nil, let inner = d["data"] as? [String: Any] { o = inner }
+        var w: [String: Any] = [:]
+        for (k, v) in o ?? [:] where k.hasPrefix("td_id_fltdata_") || k == "td_id_airframe_tail_number" {
+            if v is String || v is NSNumber { w[k] = v }   // UserDefaults に入らない null などは外す
+        }
+        guard running, w["td_id_fltdata_present_position_latitude"] != nil else {
+            wifiFails += 1
+            wifiNext = Date().addingTimeInterval(min(120, 15 * pow(2, Double(min(wifiFails, 3)))))
+            return
+        }
+        wifiFails = 0
+        wifiNext = Date().addingTimeInterval(15)
+        buf.append(["t": Date().timeIntervalSince1970 * 1000, "w": w])
+        if buf.count > FlightLogPlugin.maxPoints { buf.removeFirst(buf.count - FlightLogPlugin.maxPoints) }
+        if Date().timeIntervalSince(savedAt) > 15 { save() }
+        notifyListeners("pos", data: ["n": buf.count])
     }
 
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.running = false
+            self.wifiTimer?.invalidate()
+            self.wifiTimer = nil
             self.manager?.stopUpdatingLocation()
             if let m = self.manager { m.allowsBackgroundLocationUpdates = false }
             if #available(iOS 17.0, *) { (self.session as? CLBackgroundActivitySession)?.invalidate() }
@@ -180,6 +237,7 @@ public class FlightLogPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
             if l.verticalAccuracy >= 0 { p["alt"] = l.altitude; p["altAcc"] = l.verticalAccuracy }
             if l.speed >= 0 { p["spd"] = l.speed }
             if l.course >= 0 { p["crs"] = l.course }
+            if l.horizontalAccuracy >= 0 && l.horizontalAccuracy <= 150 && l.timestamp > lastFix { lastFix = l.timestamp }
             buf.append(p)
         }
         if buf.count > FlightLogPlugin.maxPoints { buf.removeFirst(buf.count - FlightLogPlugin.maxPoints) }
