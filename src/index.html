@@ -14075,7 +14075,7 @@ async function gpsWake(on){
     else if(GPS_LOCK){ const l = GPS_LOCK; GPS_LOCK = null; await l.release(); } }catch(e){}
 }
 document.addEventListener("visibilitychange", () => {
-  if(document.visibilityState === "visible"){ if(GLOG_R){ glogEv("show"); if(GPS_W != null) gpsWake(true); } gpsKick(true); }
+  if(document.visibilityState === "visible"){ if(GLOG_R){ glogEv("show"); if(GPS_W != null) gpsWake(true); } if(GPS_W && GPS_W.fl) gpsFlTake().then(() => gpsKick(true)); else gpsKick(true); }
   else if(GLOG_R) glogEv("hide");   // 裏に回る前に、ここまでの点を残す
 });
 function gpsOpen(from){
@@ -14102,17 +14102,49 @@ function gpsBgStart(){
     if(loc) gpsOnPos({ timestamp:loc.time || Date.now(), coords:{ latitude:loc.latitude, longitude:loc.longitude, accuracy:loc.accuracy, altitude:loc.altitude, altitudeAccuracy:loc.altitudeAccuracy, heading:loc.bearing, speed:loc.speed } });
   })).then(id => { if(GPS_W === w) w.bg = id; else GPS_BG.removeWatcher({ id }).catch(() => {}); }, () => { if(GPS_W === w){ GPS_W = null; gpsStart(true); } });
 }
+// 12/20 機内で離陸のころに記録が止まった：画面が消えると web の側は止まり、上の部品も1分ほどで位置が届かなくなる。
+//   iPhone のアプリの中の FlightLog（ios-app/ios/App/App/SceneDelegate.swift）が位置をためておき、ここで take() して受け取る。
+//   iOS 17 からの「裏で位置を使い続ける」宣言（CLBackgroundActivitySession）と、飛行機向けの読み方（.airborne）を使う。
+//   FlightLog が無いビルドでは、上の BackgroundGeolocation に戻る
+const GPS_FL = NATIVE ? capPlugin("FlightLog") : null;
+let GPS_FL_NG = false, GPS_FL_TAKING = false, GPS_FL_FRESH = false;
+function gpsFlStart(){
+  const w = { fl:true, hs:[] }; GPS_W = w;
+  const fresh = GPS_FL_FRESH; GPS_FL_FRESH = false;
+  Promise.resolve(GPS_FL.start({ fresh })).then(() => {
+    if(GPS_W !== w) return;
+    const on = (n, f) => Promise.resolve(GPS_FL.addListener(n, f)).then(h => { if(GPS_W === w) w.hs.push(h); else if(h && h.remove) h.remove(); }).catch(() => {});
+    on("pos", () => { if(GPS_W === w) gpsFlTake(); });
+    on("err", e => { if(GPS_W !== w || !GPS) return; if(e && e.code === "NOT_AUTHORIZED"){ GPS.err = NV_TXT.locDenied; gpsRender(); } else glogEv("err:" + ((e && e.code) || "")); });
+    gpsFlTake();
+  }, e => {
+    if(GPS_W !== w) return;
+    if(e && e.code === "NOT_AUTHORIZED"){ if(GPS){ GPS.err = NV_TXT.locDenied; gpsRender(); } return; }
+    GPS_FL_NG = true; GPS_W = null; gpsStart();   // FlightLog の無いビルド：前の部品で読む
+  });
+}
+// ためてある点をまとめて受け取り、古い順にログへ入れる（画面が消えていた間の点も入る）
+async function gpsFlTake(){
+  if(!GPS_FL || GPS_FL_NG || GPS_FL_TAKING || !GPS) return;
+  GPS_FL_TAKING = true;
+  try{
+    const r = await GPS_FL.take(), P = (r && Array.isArray(r.points)) ? r.points : [];
+    P.forEach(p => gpsOnPos({ timestamp:p.t, coords:{ latitude:p.lat, longitude:p.lon, accuracy:p.acc, altitude:p.alt, altitudeAccuracy:p.altAcc, heading:p.crs, speed:p.spd } }, true));
+    if(P.length && GPS && GPS.view === "live" && $("dGps").open && !document.hidden) gpsRender();
+  }catch(e){} finally{ GPS_FL_TAKING = false; }
+}
 function gpsStart(noBg){
   gpsStop(true);
-  if(GLOG_R && GPS_BG && !noBg){ gpsBgStart(); }
+  if(GLOG_R && GPS_FL && !GPS_FL_NG && !noBg){ gpsFlStart(); }
+  else if(GLOG_R && GPS_BG && !noBg){ gpsBgStart(); }
   else if(!navigator.geolocation){ GPS.err = "この端末では位置を使えません。"; gpsRender(); return; }
   else GPS_W = navigator.geolocation.watchPosition(gpsOnPos, e => { if(!GPS) return; GPS.err = e && e.code === 1 ? (NATIVE ? NV_TXT.locDenied : "位置情報の利用が許可されていません。ブラウザかアプリの設定で許可してください。") : null; gpsRender(); }, { enableHighAccuracy:true, maximumAge:0, timeout:30000 });
   GPS_T0 = Date.now();
-  clearInterval(GPS_TICK); GPS_TICK = setInterval(() => { gpsKick(); if($("dGps").open && GPS && GPS.view === "live") gpsRender(); }, 3000);   // 「○秒前の値」と記録の時間を進める
+  clearInterval(GPS_TICK); GPS_TICK = setInterval(() => { if(document.hidden) return; if(GPS_W && GPS_W.fl) gpsFlTake(); gpsKick(); if($("dGps").open && GPS && GPS.view === "live") gpsRender(); }, 3000);   // 「○秒前の値」と記録の時間を進める
   if(GLOG_R) gpsWake(true);
 }
-function gpsStop(keep){ if(GPS_W != null){ const w = GPS_W; GPS_W = null; try{ if(typeof w === "object"){ if(w.bg != null) Promise.resolve(GPS_BG.removeWatcher({ id:w.bg })).catch(() => {}); } else navigator.geolocation.clearWatch(w); }catch(e){} } clearInterval(GPS_TICK); GPS_TICK = null; gpsWake(false); if(!keep) GPS = null; }
-function gpsOnPos(x){
+function gpsStop(keep){ if(GPS_W != null){ const w = GPS_W; GPS_W = null; try{ if(typeof w === "object"){ if(w.fl){ w.hs.forEach(h => { try{ h.remove(); }catch(e){} }); Promise.resolve(GPS_FL.stop()).catch(() => {}); } else if(w.bg != null) Promise.resolve(GPS_BG.removeWatcher({ id:w.bg })).catch(() => {}); } else navigator.geolocation.clearWatch(w); }catch(e){} } clearInterval(GPS_TICK); GPS_TICK = null; gpsWake(false); if(!keep) GPS = null; }
+function gpsOnPos(x, quiet){
   if(!GPS || !x || !x.coords) return;
   const c = x.coords, t = x.timestamp || Date.now(), pt = { lat:c.latitude, lon:c.longitude, t };
   if(!Number.isFinite(pt.lat) || !Number.isFinite(pt.lon)) return;
@@ -14127,7 +14159,7 @@ function gpsOnPos(x){
   if(v != null && (c.accuracy == null || c.accuracy <= 200)) GPS.maxV = Math.max(GPS.maxV, v);
   if(alt != null) GPS.maxAlt = GPS.maxAlt == null ? alt : Math.max(GPS.maxAlt, alt);
   if(GLOG_R) glogAdd(GPS.cur);
-  GPS.err = null; if(GPS.view === "live") gpsRender();
+  GPS.err = null; if(!quiet && GPS.view === "live") gpsRender();
 }
 // 記録：4秒か300mごとに1点（ずれが150mより大きい点は入れない）
 function glogAdd(c){
@@ -14142,13 +14174,13 @@ function glogStart(){
   GLOG_R = { id:"g" + Date.now(), start:Date.now(), label:r && (r.from || r.to) ? `${r.no ? r.no + " " : ""}${r.from}→${r.to}` : "", p:[] };
   if(GPS && GPS.cur && Date.now() - GPS.cur.t < 20000) glogAdd(GPS.cur);
   glogPersist(true); gpsWake(true); try{ track("gps", "rec_start"); }catch(e){}
-  if(GPS_W == null || GPS_BG) gpsStart(); gpsRender();   // iPhone のアプリでは裏でも読む方に切り替える
+  GPS_FL_FRESH = true; if(GPS_W == null || GPS_BG || GPS_FL) gpsStart(); gpsRender();   // iPhone のアプリでは裏でも読む方に切り替える
 }
 function glogStop(){
   const r = GLOG_R; GLOG_R = null; try{ localStorage.removeItem(GLOG_REC); }catch(e){} gpsWake(false);
   if(r && r.p.length >= 2){ r.end = r.p[r.p.length - 1][0]; r.stop = Date.now(); glogSaveList([r, ...glogList()]); GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
   else { GPS.msg = "記録した点が少ないため、ログは残しませんでした（GPS が届いているときに、しばらく記録してください）。"; }
-  if(GPS_BG && GPS_W != null){ if($("dGps").open) gpsStart(); else gpsStop(); }   // 裏で読むのをやめて、元の読み方に戻す
+  if((GPS_BG || GPS_FL) && GPS_W != null){ if($("dGps").open) gpsStart(); else gpsStop(); }   // 裏で読むのをやめて、元の読み方に戻す
   gpsRender();
 }
 // まとめ：時間・距離・最高の高さと速さ・平均の速さ
@@ -14235,7 +14267,7 @@ function gpsLiveHTML(){
     </div>
     ${rec}
     <button type="button" class="btn2" data-glog="logs">これまでのフライトログ${nLog ? `（${nLog}）` : ""}</button>
-    <p class="gpsnote">iPhone の GPS で測った参考の値です（飛行機の計器の値ではありません）。電波は使わないので、機内モードのままで見られます。位置はどこにも送りません。記録したログは、この iPhone の中にだけ残します。${GLOG_R ? (GPS_BG ? "記録中は画面が消えても、アプリを閉じなければ続けます（画面の上に位置を使っている印が出ます）。" : "記録中は画面を点けたままにしてください（画面が消えると記録が止まります）。") : ""}</p>
+    <p class="gpsnote">iPhone の GPS で測った参考の値です（飛行機の計器の値ではありません）。電波は使わないので、機内モードのままで見られます。位置はどこにも送りません。記録したログは、この iPhone の中にだけ残します。${GLOG_R ? (GPS_BG || GPS_FL ? "記録中は画面が消えても、アプリを閉じなければ続けます（画面の上に位置を使っている印が出ます）。" : "記録中は画面を点けたままにしてください（画面が消えると記録が止まります）。") : ""}</p>
     <button type="button" class="btn2" data-gps-close>${GLOG_R ? "閉じる（記録は続けます）" : "閉じる"}</button>`;
 }
 function gpsLogsHTML(){
