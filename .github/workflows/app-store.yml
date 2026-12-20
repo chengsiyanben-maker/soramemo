@@ -144,6 +144,13 @@ jobs:
         run: |
           if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_KEY_P8" ]; then echo "ASC_KEY_ID・ASC_KEY_P8 がまだ入っていない"; exit 1; fi
           node tools/asc_screenshots.mjs --write-p8 "$RUNNER_TEMP/asc.p8"
+      - name: 開発用の証明書の掃除（GitHub の Mac が毎回作るものが上限に達するため。12/20）
+        continue-on-error: true
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/asc_dev_certs.mjs
       - name: Archive（版の番号は日時で毎回大きくする）
         working-directory: ios-app/ios/App
         env:
