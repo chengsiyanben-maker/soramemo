@@ -14121,8 +14121,9 @@ let GPS_FL_NG = false, GPS_FL_TAKING = false, GPS_FL_FRESH = false;
 function gpsFlStart(){
   const w = { fl:true, hs:[] }; GPS_W = w;
   const fresh = GPS_FL_FRESH; GPS_FL_FRESH = false;
-  Promise.resolve(GPS_FL.start({ fresh })).then(() => {
+  Promise.resolve(GPS_FL.start({ fresh, wifi:IFW_URL })).then(r => {
     if(GPS_W !== w) return;
+    w.wifi = !!(r && r.wifi);   // 画面が消えていても、機内 Wi‑Fi はアプリの中（FlightLog）で読む（下の ifw）
     const on = (n, f) => Promise.resolve(GPS_FL.addListener(n, f)).then(h => { if(GPS_W === w) w.hs.push(h); else if(h && h.remove) h.remove(); }).catch(() => {});
     on("pos", () => { if(GPS_W === w) gpsFlTake(); });
     on("err", e => { if(GPS_W !== w || !GPS) return; if(e && e.code === "NOT_AUTHORIZED"){ GPS.err = NV_TXT.locDenied; gpsRender(); } else glogEv("err:" + ((e && e.code) || "")); });
@@ -14138,8 +14139,9 @@ async function gpsFlTake(){
   if(!GPS_FL || GPS_FL_NG || GPS_FL_TAKING || !GPS) return;
   GPS_FL_TAKING = true;
   try{
-    const r = await GPS_FL.take(), P = (r && Array.isArray(r.points)) ? r.points : [];
-    P.forEach(p => gpsOnPos({ timestamp:p.t, coords:{ latitude:p.lat, longitude:p.lon, accuracy:p.acc, altitude:p.alt, altitudeAccuracy:p.altAcc, heading:p.crs, speed:p.spd } }, true));
+    const r = await GPS_FL.take(), P = (r && Array.isArray(r.points)) ? r.points.slice().sort((a, b) => a.t - b.t) : [];
+    P.forEach(p => { if(p.w){ const w = ifwParse(p.w); if(w){ w.t = p.t; ifwApply(w); } return; }   // 機内 Wi‑Fi の値（画面が消えていた間も、アプリの中で読んだ分）
+      gpsOnPos({ timestamp:p.t, coords:{ latitude:p.lat, longitude:p.lon, accuracy:p.acc, altitude:p.alt, altitudeAccuracy:p.altAcc, heading:p.crs, speed:p.spd } }, true); });
     if(P.length && GPS && GPS.view === "live" && $("dGps").open && !document.hidden) gpsRender();
   }catch(e){} finally{ GPS_FL_TAKING = false; }
 }
@@ -14416,9 +14418,9 @@ function glogGapHTML(r){
   for(let i = 1; i < P.length; i++) if(P[i][0] - P[i - 1][0] > 180000) g.push([P[i - 1][0], P[i][0]]);
   if(r.stop && P.length && r.stop - P[P.length - 1][0] > 180000) g.push([P[P.length - 1][0], r.stop]);
   if(!g.length) return "";
-  const ev = r.ev || [], cnt = k => ev.filter(e => e[1].startsWith(k)).length, kicks = cnt("kick"), errs = cnt("err"), res = cnt("resume");
+  const ev = r.ev || [], cnt = k => ev.filter(e => e[1].startsWith(k)).length, kicks = cnt("kick"), errs = cnt("err"), res = cnt("resume"), hid = cnt("hide");
   const ls = g.slice(0, 4).map(([a, b]) => `${glogHM(a)}〜${glogHM(b)}（${Math.round((b - a) / 60000)}分）`).join("、");
-  return `<p class="gpsst warn">位置が届かなかった時間：${ls}${g.length > 4 ? ` ほか${g.length - 4}回` : ""}。${kicks || errs || res ? `読み直し ${kicks}回・部品のエラー ${errs}回・開き直し ${res}回。` : ""}</p>`;
+  return `<p class="gpsst warn">位置が届かなかった時間：${ls}${g.length > 4 ? ` ほか${g.length - 4}回` : ""}。${kicks || errs || res ? `読み直し ${kicks}回・部品のエラー ${errs}回・開き直し ${res}回。` : ""}${hid ? `画面が消えた ${hid}回。` : ""}</p>`;
 }
 function gpsHTML(){
   const v = (GPS && GPS.view) || "live";
@@ -14433,6 +14435,7 @@ function glogMapAfter(){ const v = GPS && GPS.view;
    機内で GPS が届かない（20秒より古い）間だけ、iPhone のアプリから同じ URL を読んで、速さ・高さ・位置を出し、記録中ならログに入れる（点に "w" の印）。
    公開の API ではない（予告なく変わることがある）参考の値。読むのは端末の中だけで、送らない。読むのは 15秒に1回まで。つながらなければ間をあけて（最長 2分）
    HTTP なので iOS の Info.plist でこのドメインだけ許す（NSAppTransportSecurity）。ブラウザ版は https のページから http を読めないので使わない
+   12/20 記録中は iPhone のアプリの中（FlightLog）が読む：画面が消えると web の側の時計（setInterval）は止まり、CTS→HND で 8分・12分 位置が途切れたため
    値の形（Panasonic の inflight.js と同じ読み方）：高さ ft・対地速度 kt は先頭1字が符号（"8" ならマイナス）。緯度・経度は 符号1字＋度4桁＋分2桁＋0.1分 */
 const IFW_URL = "http://services.inflightpanasonic.aero/inflight/services/flightdata/v1/flightdata";
 const IFW = { cur:null, busy:false, next:0, fails:0, tail:null, no:null };
@@ -14462,25 +14465,32 @@ async function ifwFetch(){
   const r = await H.request({ url:IFW_URL + "?t=" + Date.now(), method:"GET", connectTimeout:4000, readTimeout:4000, headers:{ Accept:"application/json" } });
   return r && r.status === 200 ? ifwParse(r.data) : null;
 }
-const ifwGpsOld = () => !GPS || !GPS.cur || GPS.cur.src === "wifi" || Date.now() - GPS.cur.t > 20000;
+// 12/20 CTS→HND で位置が2回（8分・12分）途切れた：ずれの大きい（150m より大きい）GPS の値はログに入らないのに、届いているとみなして Wi‑Fi を読んでいなかった → 古いのと同じに扱う
+const ifwGpsOld = () => !GPS || !GPS.cur || GPS.cur.src === "wifi" || Date.now() - GPS.cur.t > 20000 || (GPS.cur.acc != null && GPS.cur.acc > 150);
 // 出す値：GPS が古く、Wi‑Fi の値が 60秒以内のときだけ
 function ifwUse(){ const w = IFW.cur; return w && GPS && Date.now() - w.t < 60000 && ifwGpsOld() ? w : null; }
 async function ifwTick(){
   if(!NATIVE || GPS_W == null || !GPS || IFW.busy || Date.now() < IFW.next || !ifwGpsOld()) return;
   if(document.hidden && !GLOG_R) return;
+  if(GLOG_R && GPS_W.fl && GPS_W.wifi) return;   // 記録中はアプリの中（FlightLog）が読んでいる。画面が消えると web の側の時計は止まるので、こちらでは読まない
   IFW.busy = true; let w = null;
   try{ w = await ifwFetch(); }catch(e){ w = null; }
   IFW.busy = false;
   if(!w){ IFW.fails++; IFW.next = Date.now() + Math.min(120000, 15000 * Math.pow(2, Math.min(IFW.fails, 3))); return; }
   if(!IFW.fails && !IFW.cur){ try{ track("gps", "wifi"); }catch(e){} }
   IFW.fails = 0; IFW.next = Date.now() + 15000;
-  const L = IFW.cur; if(w.h == null && L && km(L, w) > 0.05) w.h = gpsBrg(L, w);
-  IFW.cur = w;
-  if(!GPS || !ifwGpsOld()) return;
+  if(!ifwGpsOld()){ ifwHead(w); IFW.cur = w; return; }
+  ifwApply(w);
+  if($("dGps").open && GPS.view === "live") gpsRender(); else glogCardRender();
+}
+function ifwHead(w){ const L = IFW.cur; if(w.h == null && L && w.t > L.t && km(L, w) > 0.05) w.h = gpsBrg(L, w); }
+// Wi‑Fi の値を出す・記録に入れる（GPS が届かないと分かっているとき。アプリの中で読んだ分もここ）
+function ifwApply(w){
+  ifwHead(w); if(!IFW.cur || w.t >= IFW.cur.t) IFW.cur = w;
+  if(!GPS) return;
   if(w.v != null) GPS.maxV = Math.max(GPS.maxV || 0, w.v);
   if(w.alt != null) GPS.maxAlt = GPS.maxAlt == null ? w.alt : Math.max(GPS.maxAlt, w.alt);
   if(GLOG_R){ const P = GLOG_R.p, n = P.length; glogAdd(w); if(P.length > n) P[P.length - 1][5] = "w"; }
-  if($("dGps").open && GPS.view === "live") gpsRender(); else glogCardRender();
 }
 setInterval(ifwTick, 5000);
 function ifwStatusHTML(w){
