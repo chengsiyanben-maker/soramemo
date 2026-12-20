@@ -14042,12 +14042,14 @@ $("coName").onclick = async () => { const n = prompt("会社名（20文字まで
 let GPS_W = null, GPS = null, GPS_TICK = null, GPS_LOCK = null, GPS_T0 = 0;
 // 12/20 機内で離陸のあと位置が止まった（21分前の値のまま）：画面が出ている間に 40秒 位置が来なければ、読み方を一度止めて始め直す（最短 40秒おき）
 const GPS_STALL_MS = 40000;
+// 記録の様子（原因を後で見るため）：読み直し・部品のエラー・裏に回った／戻った・開き直し を時刻つきで残す
+function glogEv(k){ if(!GLOG_R) return; const e = GLOG_R.ev || (GLOG_R.ev = []); e.push([Date.now(), String(k).slice(0, 80)]); if(e.length > 300) e.splice(0, e.length - 300); glogPersist(true); }
 function gpsKick(force){
   if(GPS_W == null || !GPS || document.hidden) return;
   const last = Math.max(GPS.cur ? GPS.cur.t : 0, GPS.cur ? GPS.cur.got || 0 : 0), now = Date.now();
   if(!force && (now - GPS_T0 < GPS_STALL_MS || now - last < GPS_STALL_MS)) return;
   if(force && now - last < 15000) return;
-  GPS.kicks = (GPS.kicks || 0) + 1; try{ track("gps", "restart"); }catch(e){}
+  GPS.kicks = (GPS.kicks || 0) + 1; glogEv("kick"); try{ track("gps", "restart"); }catch(e){}
   gpsStart(); if($("dGps").open && GPS.view === "live") gpsRender();
 }
 const GPS_DIR16 = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
@@ -14073,13 +14075,14 @@ async function gpsWake(on){
     else if(GPS_LOCK){ const l = GPS_LOCK; GPS_LOCK = null; await l.release(); } }catch(e){}
 }
 document.addEventListener("visibilitychange", () => {
-  if(document.visibilityState === "visible"){ if(GLOG_R && GPS_W != null) gpsWake(true); gpsKick(true); }
-  else if(GLOG_R) glogPersist(true);   // 裏に回る前に、ここまでの点を残す
+  if(document.visibilityState === "visible"){ if(GLOG_R){ glogEv("show"); if(GPS_W != null) gpsWake(true); } gpsKick(true); }
+  else if(GLOG_R) glogEv("hide");   // 裏に回る前に、ここまでの点を残す
 });
 function gpsOpen(from){
   try{ track("gps", from || "open"); }catch(e){}
   if(!GPS) GPS = { cur:null, last:null, maxV:0, maxAlt:null, err:null };
   GPS.dest = gpsDest(); GPS.view = from === "log" && !GLOG_R ? "logs" : "live"; GPS.msg = GLOG_R && GPS_W == null ? "記録の途中で止まっていたログを、続きから記録します。" : "";
+  if(GLOG_R && GPS_W == null) glogEv("resume");
   $("gpsBody").innerHTML = gpsHTML(); const d = $("dGps"); if(!d.open) d.showModal();
   if(GPS.view === "live" && GPS_W == null) gpsStart();
 }
@@ -14093,7 +14096,7 @@ function gpsBgStart(){
     if(err){
       if(!GPS) return;
       if(err.code === "NOT_AUTHORIZED"){ GPS.err = NV_TXT.locDenied; gpsRender(); return; }
-      setTimeout(() => { if(GPS_W === w) gpsStart(); }, 5000);   // 位置を読む部品が止まったら、少しして始め直す
+      glogEv("err:" + (err.code || "") + " " + (err.message || "")); setTimeout(() => { if(GPS_W === w) gpsStart(); }, 5000);   // 位置を読む部品が止まったら、少しして始め直す
       return;
     }
     if(loc) gpsOnPos({ timestamp:loc.time || Date.now(), coords:{ latitude:loc.latitude, longitude:loc.longitude, accuracy:loc.accuracy, altitude:loc.altitude, altitudeAccuracy:loc.altitudeAccuracy, heading:loc.bearing, speed:loc.speed } });
@@ -14143,7 +14146,7 @@ function glogStart(){
 }
 function glogStop(){
   const r = GLOG_R; GLOG_R = null; try{ localStorage.removeItem(GLOG_REC); }catch(e){} gpsWake(false);
-  if(r && r.p.length >= 2){ r.end = r.p[r.p.length - 1][0]; glogSaveList([r, ...glogList()]); GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
+  if(r && r.p.length >= 2){ r.end = r.p[r.p.length - 1][0]; r.stop = Date.now(); glogSaveList([r, ...glogList()]); GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
   else { GPS.msg = "記録した点が少ないため、ログは残しませんでした（GPS が届いているときに、しばらく記録してください）。"; }
   if(GPS_BG && GPS_W != null){ if($("dGps").open) gpsStart(); else gpsStop(); }   // 裏で読むのをやめて、元の読み方に戻す
   gpsRender();
@@ -14253,10 +14256,21 @@ function gpsLogHTML(id){
       <div><small>最高の高さ</small><b class="sm">${s.maxA != null ? n(s.maxA * 3.28084) : "—"}<i>ft</i></b><span>${s.maxA != null ? `${n(s.maxA)} m` : "　"}</span></div>
       <div><small>最高の速さ</small><b class="sm">${s.maxV ? n(s.maxV * 3.6) : "—"}<i>km/h</i></b><span>平均 ${s.avgV ? n(s.avgV * 3.6) : "—"} km/h</span></div>
     </div>
+    ${glogGapHTML(r)}
     ${glogAltSVG(r) ? `<div class="glogaltw"><small>高さの移り変わり</small>${glogAltSVG(r)}</div>` : ""}
     ${glogSpdSVG(r) ? `<div class="glogaltw"><small>速さの移り変わり</small>${glogSpdSVG(r)}</div>` : ""}
     <button type="button" class="btn2" data-glog="del" data-id="${esc(r.id)}">${GPS && GPS.delAsk === r.id ? "もう一度押すと、このログを消します" : "このログを消す"}</button>
     <button type="button" class="btn2" data-glog="logs">ログの一覧にもどる</button><button type="button" class="btn2" data-gps-close>閉じる</button>`;
+}
+// 位置が3分以上届かなかった所（最後の点から止めるまでも）と、読み直した回数
+function glogGapHTML(r){
+  const P = r.p || [], g = [];
+  for(let i = 1; i < P.length; i++) if(P[i][0] - P[i - 1][0] > 180000) g.push([P[i - 1][0], P[i][0]]);
+  if(r.stop && P.length && r.stop - P[P.length - 1][0] > 180000) g.push([P[P.length - 1][0], r.stop]);
+  if(!g.length) return "";
+  const ev = r.ev || [], cnt = k => ev.filter(e => e[1].startsWith(k)).length, kicks = cnt("kick"), errs = cnt("err"), res = cnt("resume");
+  const ls = g.slice(0, 4).map(([a, b]) => `${glogHM(a)}〜${glogHM(b)}（${Math.round((b - a) / 60000)}分）`).join("、");
+  return `<p class="gpsst warn">位置が届かなかった時間：${ls}${g.length > 4 ? ` ほか${g.length - 4}回` : ""}。${kicks || errs || res ? `読み直し ${kicks}回・部品のエラー ${errs}回・開き直し ${res}回。` : ""}</p>`;
 }
 function gpsHTML(){
   const v = (GPS && GPS.view) || "live";
