@@ -1,4 +1,4 @@
-// 出発案内のような運航情報（移行227・12/14）
+// 出発案内のような運航情報（移行230・12/14）
 //   1. 案内板 airport_board：足した項目（next の note・next_dep の gate_prev）を除けば前（移行217）と全部同じ。note は dep_note・arr_note、gate_prev はまだ出発していない便だけ
 //   2. apply_flight_status：お知らせの文（dep_note・arr_note）を残す。搭乗口が変わったら前の搭乗口を dep_gate_prev に、元に戻ったら消す。空の搭乗口では変更にしない。
 //      足した項目を除けば前（移行186）と同じ書き方（時刻・状態・搭乗口）
@@ -25,6 +25,8 @@ const prevBoard = await q1(`select pg_get_functiondef('public.airport_board(text
 await db.exec(prevBoard.replace(/public\.airport_board\(/, 'public.airport_board_old('));
 const prevApply = await q1(`select pg_get_functiondef('public.apply_flight_status(jsonb)'::regprocedure)`);
 await db.exec(prevApply.replace(/public\.apply_flight_status\(/, 'public.apply_flight_status_old('));
+const prevMore = await q1(`select pg_get_functiondef('public.airport_board_more(text, text, text, timestamptz, text, int)'::regprocedure)`);
+await db.exec(prevMore.replace(/public\.airport_board_more\(/, 'public.airport_board_more_old('));
 await db.exec(fs.readFileSync(dir + mine, 'utf8'));
 for (const f of files.slice(files.indexOf(mine) + 1)) await db.exec(fs.readFileSync(dir + f, 'utf8'));
 
@@ -73,6 +75,19 @@ check('next_dep の note は dep_note、gate_prev はまだ出発していない
 const ngA = H.next_arr.filter((x) => { const r = byArr.get(x.flight + '|' + at(x.sched)); return !r || x.note !== r.arr_note || 'gate_prev' in x; });
 check('next_arr の note は arr_note（gate_prev は出さない）', ngA.length === 0, ngA.slice(0, 3));
 check('作り物に、文のある便・前の搭乗口のある便が入っている', H.next_dep.some((x) => x.note) && H.next_dep.some((x) => x.gate_prev), H.next_dep.map((x) => [x.flight, x.note, x.gate_prev, x.actual]));
+
+// 1b. 時刻表の続き（airport_board_more）も同じ
+let sameM = 0; const diffM = []; let withNote = 0;
+for (const [ap, k] of pairs) for (const dr of ['arr', 'dep']) {
+  const a = JSON.parse(await q1(`select public.airport_board_more_old('${ap}', '${k}', '${dr}', now() + interval '1 hour', '', 40)::text`));
+  const b = JSON.parse(await q1(`select public.airport_board_more('${ap}', '${k}', '${dr}', now() + interval '1 hour', '', 40)::text`));
+  withNote += b.flights.filter((x) => x.note).length;
+  const st = { ...b, flights: b.flights.map(({ note, gate_prev, ...x }) => x) };
+  const okKeys = b.flights.every((x) => 'note' in x && (dr === 'dep') === ('gate_prev' in x));
+  if (JSON.stringify(st) === JSON.stringify(a) && okKeys) sameM++; else diffM.push([ap, k, dr]);
+}
+check('続き（airport_board_more）も42通りで、note・gate_prev を除けば前と同じ', sameM === pairs.length * 2, diffM);
+check('続きにも文のある便がある', withNote > 0, withNote);
 
 // 2
 await db.exec(`insert into public.flight_schedule (id, svc_date, flight, dep, arr, std, sta, source) overriding system value values
