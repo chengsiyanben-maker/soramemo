@@ -5,6 +5,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); WORK=os.environ.get('SORAMEMO_T
 #   2 iPhone の速さ・高さ・向きをそのまま出す（km/h と kt、ft と m、16方位）
 #   3 速さが分からない（-1）ときは前の位置との差から出す・向きも動いた向きから
 #   4 閉じたら GPS を止める
+#   5〜9 フライトログ（本人「グライダーのナビゲーターのように、自分のフライトログが作れるように」）：記録の開始・止めて残す・詳しい画面（航跡・高さのグラフ・時間・距離）・記録中は閉じても GPS を止めない・フライトのタブから一覧・2回押して消す・開き直すと続きから
 #   偽のサーバー（fake_sb.js）を使う。本物の Supabase には接続しない
 from playwright.async_api import async_playwright
 fails = []
@@ -43,6 +44,43 @@ async def main():
         await pg.click('[data-gps-close]'); await pg.wait_for_timeout(300)
         r = await pg.evaluate("({ open:$('dGps').open, watch:GPS_W, g:GPS })")
         check('4 閉じたら GPS を止める', not r['open'] and r['watch'] is None and r['g'] is None, r)
+        # 5 記録
+        await pg.evaluate("goTab('log')"); await pg.wait_for_timeout(500)
+        await pg.click('#v-log [data-gps-open="log"]'); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ open:$('dGps').open, txt:$('gpsBody').textContent, watch:GPS_W })")
+        check('8 フライトのタブのボタンから、ログの一覧（まだない）', r['open'] and 'まだログはありません' in r['txt'] and r['watch'] is None, r['txt'][:80])
+        await pg.click('[data-glog="live"]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-glog="start"]'); await pg.wait_for_timeout(200)
+        T0 = "Date.now() + 1000"
+        await pg.evaluate(f"(() => {{ const t = Date.now() + 1000; [[35.55,139.78,0,0],[35.9,140.2,3000,200],[36.5,140.6,9000,230],[37.2,140.9,10500,240],[38.1,140.9,2000,120]].forEach(([la,lo,al,v],i) => ({POS})(la, lo, {{ t:t + i * 60000, altitude:al, speed:v }})); }})()")
+        r = await pg.evaluate("({ rec:!!GLOG_R, n:GLOG_R && GLOG_R.p.length, saved:!!localStorage.getItem('soramemo.gpslog.rec'), txt:$('gpsBody').textContent })")
+        check('5 記録を始めると点がたまり、記録中の帯が出る（端末にも途中を残す）', r['rec'] and r['n'] >= 5 and r['saved'] and '記録中' in r['txt'], {k:r[k] for k in ('rec','n','saved')})
+        await pg.click('[data-gps-close]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("({ open:$('dGps').open, watch:GPS_W != null, rec:!!GLOG_R })")
+        check('7 記録中は閉じても GPS を止めない', not r['open'] and r['watch'] and r['rec'], r)
+        await pg.click('#v-log [data-gps-open="log"]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-glog="stop"]'); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ list:JSON.parse(localStorage.getItem('soramemo.gpslog') || '[]').length, rec:localStorage.getItem('soramemo.gpslog.rec'), txt:$('gpsBody').textContent, map:!!document.querySelector('#gpsBody .glogmap polyline'), alt:!!document.querySelector('#gpsBody .glogalt polyline') })")
+        check('6 止めるとログに残り、詳しい画面（航跡・高さのグラフ）', r['list'] == 1 and r['rec'] is None and r['map'] and r['alt'], {k:r[k] for k in ('list','rec','map','alt')})
+        check('6 時間4分・最高 34,449 ft・最高 864 km/h', '4分' in r['txt'] and '34,449' in r['txt'] and '864' in r['txt'], r['txt'][:300])
+        await pg.click('[data-glog="logs"]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("document.querySelectorAll('#gpsBody .glogls li').length")
+        check('8 一覧に1件', r == 1, r)
+        await pg.click('[data-glog="open"]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-glog="del"]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("({ n:JSON.parse(localStorage.getItem('soramemo.gpslog') || '[]').length, txt:$('gpsBody').textContent })")
+        check('9 1回目は「もう一度押すと消します」で消さない', r['n'] == 1 and 'もう一度押すと' in r['txt'], r['n'])
+        await pg.click('[data-glog="del"]'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("JSON.parse(localStorage.getItem('soramemo.gpslog') || '[]').length")
+        check('9 2回目で消す', r == 0, r)
+        await pg.click('[data-gps-close]')
+        # 10 記録の途中でアプリが閉じた
+        await pg.evaluate("localStorage.setItem('soramemo.gpslog.rec', JSON.stringify({ id:'gx', start:Date.now() - 6e5, label:'', p:[[Date.now() - 6e5, 35.5, 139.7, 100, 50]] }))")
+        await pg.close(); pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))   # 開き直す（reload は電波なしだと止まることがある）
+        await pg.goto('file://'+os.path.join(WORK,'index_server_test.html')); await pg.wait_for_function('typeof gpsOpen === "function"'); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); gpsOpen('test')"); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ rec:!!GLOG_R, txt:$('gpsBody').textContent, watch:GPS_W != null })")
+        check('10 開き直すと、途中のログを続きから記録する', r['rec'] and '続きから' in r['txt'] and r['watch'], r['txt'][:120])
         await c.close(); await b.close()
     print('errors', errs if errs else [])
     if fails or errs: print('NG:', fails); sys.exit(1)
