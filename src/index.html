@@ -720,6 +720,8 @@ dialog.gpssheet .gpsst.warn{color:#92400E}
 .glogls button{display:block;width:100%;text-align:left;border:0;border-radius:16px;background:#F3F4F6;padding:12px 14px;min-height:44px;font-family:var(--gothic)}
 .glogls b{display:block;font-size:15px}.glogls span,.glogls small{display:block;font-size:12px;color:var(--sumi)}
 .glogmap{display:block;width:100%;height:auto;margin-top:12px;border-radius:16px;background:#F7F9F4;background-image:repeating-linear-gradient(0deg,transparent 0 31px,#dce5da 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,#dce5da 31px 32px)}
+.glogleaf{position:relative}.glogleaf.leaf{height:240px;margin-top:12px;border-radius:16px;overflow:hidden;z-index:0}
+.glogattr{margin:4px 2px 0;font-size:11px;color:var(--sumi);text-align:right}
 .glogaltw{margin-top:10px;background:#F3F4F6;border-radius:16px;padding:10px 12px}.glogaltw small{font-size:12px;font-weight:700;color:var(--sumi)}.glogalt{display:block;width:100%;height:auto}
 .nvnet .gpsgo{flex:none;min-height:44px;border:0;border-radius:14px;background:#fff;color:#92400E;font:800 13px var(--gothic);padding:0 12px;box-shadow:inset 0 0 0 1px rgba(146,64,14,.25)}
 .ridecard .gpsgo{display:block;width:100%;margin-top:10px}
@@ -14142,14 +14144,43 @@ function glogTrackSVG(r){
   return `<svg class="glogmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="飛んだ道すじ"><polyline points="${pts}" fill="none" stroke="var(--chart-route,#A3166B)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${X(0)}" cy="${Y(0)}" r="5" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="${X(e)}" cy="${Y(e)}" r="5" fill="#111"/></svg>`;
 }
-function glogAltSVG(r){
-  const P = r.p.filter(q => q[3] != null); if(P.length < 2) return "";
-  const W = 320, H = 120, t0 = P[0][0], t1 = P[P.length - 1][0], aMax = Math.max(...P.map(q => q[3]), 100);
-  const X = t => (8 + (t - t0) / Math.max(t1 - t0, 1) * (W - 16)).toFixed(1), Y = a => (H - 18 - Math.max(a, 0) / aMax * (H - 36)).toFixed(1);
-  const line = P.map(q => `${X(q[0])},${Y(q[3])}`).join(" ");
-  return `<svg class="glogalt" viewBox="0 0 ${W} ${H}" role="img" aria-label="高さの移り変わり（いちばん高いところ ${fmtKm(aMax * 3.28084)}ft）">
+// 折れ線のグラフ（横は時刻）。高さ（ft）と速さ（km/h）で使う
+function glogLineSVG(P, unit, label){
+  if(P.length < 2) return "";
+  const W = 320, H = 120, t0 = P[0][0], t1 = P[P.length - 1][0], vMax = Math.max(...P.map(q => q[1])), top = Math.max(vMax, 1);
+  const X = t => (8 + (t - t0) / Math.max(t1 - t0, 1) * (W - 16)).toFixed(1), Y = v => (H - 18 - Math.max(v, 0) / top * (H - 36)).toFixed(1);
+  const line = P.map(q => `${X(q[0])},${Y(q[1])}`).join(" ");
+  return `<svg class="glogalt" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}（いちばん大きいところ ${fmtKm(vMax)}${unit}）">
     <polygon points="${X(t0)},${H - 18} ${line} ${X(t1)},${H - 18}" fill="rgba(17,17,17,.08)"/><polyline points="${line}" fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
-    <text x="8" y="12" font-size="11" fill="#5C5C5C">${fmtKm(aMax * 3.28084)} ft</text><text x="8" y="${H - 4}" font-size="11" fill="#5C5C5C">${glogHM(t0)}</text><text x="${W - 8}" y="${H - 4}" font-size="11" fill="#5C5C5C" text-anchor="end">${glogHM(t1)}</text></svg>`;
+    <text x="8" y="12" font-size="11" fill="#5C5C5C">${fmtKm(vMax)} ${unit}</text><text x="8" y="${H - 4}" font-size="11" fill="#5C5C5C">${glogHM(t0)}</text><text x="${W - 8}" y="${H - 4}" font-size="11" fill="#5C5C5C" text-anchor="end">${glogHM(t1)}</text></svg>`;
+}
+function glogAltSVG(r){ return glogLineSVG(r.p.filter(q => q[3] != null).map(q => [q[0], q[3] * 3.28084]), "ft", "高さの移り変わり"); }
+// 速さ：iPhone の値がなければ前の点との差から（km/h）
+function glogSpdSVG(r){
+  const P = r.p, out = [];
+  for(let i = 0; i < P.length; i++){ const q = P[i]; let v = q[4];
+    if(v == null && i){ const p = P[i - 1], dt = (q[0] - p[0]) / 1000; if(dt > 0) v = km({ lat:p[1], lon:p[2] }, { lat:q[1], lon:q[2] }) * 1000 / dt; }
+    if(v != null) out.push([q[0], v * 3.6]); }
+  return glogLineSVG(out, "km/h", "速さの移り変わり");
+}
+// 道すじを地図の上に（電波があるときだけ。国土地理院の淡色地図。ないときは方眼のまま）
+let GLOG_MAP = null;
+async function glogMapInit(id){
+  if(GLOG_MAP){ try{ GLOG_MAP.remove(); }catch(e){} GLOG_MAP = null; }
+  const r = glogList().find(x => x.id === id), box = $("glogLeaf"); if(!r || !box || navigator.onLine === false) return;
+  try{ await loadLeaflet(); }catch(e){ return; }
+  if(!window.L || !document.body.contains(box) || !GPS || GPS.view !== "log:" + id) return;
+  try{
+    const pts = r.p.filter(q => Number.isFinite(q[1])).map(q => [q[1], q[2]]); if(pts.length < 2) return;
+    box.innerHTML = ""; box.classList.add("leaf");
+    GLOG_MAP = L.map(box, { zoomControl:false, attributionControl:false, zoomSnap:0.25 });
+    L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", { maxZoom:18, minZoom:2 }).addTo(GLOG_MAP);
+    L.polyline(pts, { color:"#A3166B", weight:4, opacity:.9 }).addTo(GLOG_MAP);
+    L.circleMarker(pts[0], { radius:6, color:"#111", weight:2, fillColor:"#fff", fillOpacity:1 }).addTo(GLOG_MAP);
+    L.circleMarker(pts[pts.length - 1], { radius:6, color:"#111", weight:2, fillColor:"#111", fillOpacity:1 }).addTo(GLOG_MAP);
+    GLOG_MAP.fitBounds(L.latLngBounds(pts), { padding:[18, 18], maxZoom:15 });
+    const at = $("glogAttr"); if(at) at.hidden = false;
+  }catch(e){}
 }
 function gpsLiveHTML(){
   const g = GPS || {}, c = g.cur, n = v => fmtKm(v);
@@ -14188,7 +14219,7 @@ function gpsLogHTML(id){
   const r = glogList().find(x => x.id === id); if(!r) return gpsLogsHTML();
   const s = glogStats(r), n = v => fmtKm(v);
   return `<h3 id="gpsT">${esc(r.label || "フライト")}</h3><p class="gpsst">${glogDay(r.start)} ${glogHM(r.start)}〜${glogHM(r.end || r.start)}</p>
-    ${glogTrackSVG(r)}
+    <div class="glogleaf" id="glogLeaf">${glogTrackSVG(r)}</div><p class="glogattr" id="glogAttr" hidden>地図：国土地理院</p>
     <div class="gpsgrid">
       <div><small>時間</small><b class="sm">${glogDur(s.dur)}</b></div>
       <div><small>距離（飛んだ道のり）</small><b class="sm">${n(s.d)}<i>km</i></b></div>
@@ -14196,6 +14227,7 @@ function gpsLogHTML(id){
       <div><small>最高の速さ</small><b class="sm">${s.maxV ? n(s.maxV * 3.6) : "—"}<i>km/h</i></b><span>平均 ${s.avgV ? n(s.avgV * 3.6) : "—"} km/h</span></div>
     </div>
     ${glogAltSVG(r) ? `<div class="glogaltw"><small>高さの移り変わり</small>${glogAltSVG(r)}</div>` : ""}
+    ${glogSpdSVG(r) ? `<div class="glogaltw"><small>速さの移り変わり</small>${glogSpdSVG(r)}</div>` : ""}
     <button type="button" class="btn2" data-glog="del" data-id="${esc(r.id)}">${GPS && GPS.delAsk === r.id ? "もう一度押すと、このログを消します" : "このログを消す"}</button>
     <button type="button" class="btn2" data-glog="logs">ログの一覧にもどる</button><button type="button" class="btn2" data-gps-close>閉じる</button>`;
 }
@@ -14203,7 +14235,8 @@ function gpsHTML(){
   const v = (GPS && GPS.view) || "live";
   return `<div class="sph" aria-hidden="true"><span class="grab"></span></div>` + (v === "logs" ? gpsLogsHTML() : v.startsWith("log:") ? gpsLogHTML(v.slice(4)) : gpsLiveHTML());
 }
-function gpsRender(){ const b = $("gpsBody"); if(b && $("dGps").open || b && !b.innerHTML) b.innerHTML = gpsHTML(); glogCardRender(); }
+function gpsRender(){ const b = $("gpsBody"); if(b && $("dGps").open || b && !b.innerHTML){ b.innerHTML = gpsHTML(); glogMapAfter(); } glogCardRender(); }
+function glogMapAfter(){ const v = GPS && GPS.view; if(v && v.startsWith("log:")) glogMapInit(v.slice(4)); else if(GLOG_MAP){ try{ GLOG_MAP.remove(); }catch(e){} GLOG_MAP = null; } }
 // フライトのタブの「フライトログ」の欄：電波があってもなくても、ここから記録を始められる
 function glogCardRender(){
   const el = $("glogCard"); if(!el) return;
@@ -14227,7 +14260,7 @@ document.addEventListener("click", e => {
   else if(k === "live"){ GPS.view = "live"; GPS.msg = ""; if(GPS_W == null) gpsStart(); }
   else if(k === "open"){ GPS.view = "log:" + id; }
   else if(k === "del"){ if(GPS.delAsk !== id){ GPS.delAsk = id; } else { glogSaveList(glogList().filter(x => x.id !== id)); GPS.delAsk = null; GPS.view = "logs"; } }
-  $("gpsBody").innerHTML = gpsHTML(); $("gpsBody").scrollTop = 0; glogCardRender();
+  $("gpsBody").innerHTML = gpsHTML(); $("gpsBody").scrollTop = 0; glogMapAfter(); glogCardRender();
 });
 $("dGps").addEventListener("close", () => { if(!GLOG_R) gpsStop(); });   // 記録中は閉じても GPS を止めない
 /* ---------- 電波がないときの保留（サーバー版のみ） ---------- */
