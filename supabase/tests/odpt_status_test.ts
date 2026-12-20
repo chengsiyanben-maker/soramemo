@@ -128,3 +128,24 @@ Deno.test("実際の時刻の欄にまだ来ていない時刻（JAL の見込�
   r = odptStatus([], [arr], sc, names, T("2026-11-18T10:01:00+09:00"));
   assertEquals([r.updates[0].ata, r.updates[0].eta], ["2026-11-18T01:00:00.000Z", null]);
 });
+
+Deno.test("条件付き運航（12/14）：お知らせの文から見分けてお知らせにし、文と搭乗口を便に残す", () => {
+  const { alerts, updates } = odptStatus([
+    item("JL501", "HND", "09:00", { "odpt:departureGate": "8", "odpt:flightInformationText": { ja: "新千歳空港 雪のため 羽田空港へ引き返すことがあります。" } }),
+    item("NH55", "HND", "08:00", { "odpt:flightInformationText": { ja: "飛行機の到着遅れのため 20分遅れ" }, "odpt:estimatedDepartureTime": "08:20" }),
+    item("JL503", "HND", "10:00", { "odpt:flightStatus": "odpt.FlightStatus:Cancelled", "odpt:flightInformationText": { ja: "雪のため条件付きで運航いたします。" } }),
+  ], [], S, names, T("2026-10-15T07:00:00+09:00"));
+  assertEquals(alerts.map((a) => [a.schedule_id, a.kind]), [[1, "conditional"], [2, "delay_dep"], [4, "cancel"]]);
+  assertEquals(alerts[0].message, "JL501（羽田→新千歳）は、雪のため、条件付き運航です。羽田へ引き返すことがあります（航空会社の運航情報。新千歳空港 雪のため 羽田空港へ引き返すことがあります。）");
+  const u1 = updates.find((u) => u.id === 1)!, u2 = updates.find((u) => u.id === 2)!;
+  assertEquals([u1.dep_gate, u1.dep_note, u2.dep_note], ["8", "新千歳空港 雪のため 羽田空港へ引き返すことがあります。", "飛行機の到着遅れのため 20分遅れ"]);
+});
+
+Deno.test("条件付き運航の言い回し：引き返す・ほかの空港へ・条件付きだけ・関係のない文", async () => {
+  const { condOf } = await import("../functions/_shared/flight_why.ts");
+  assertEquals(condOf("新千歳空港 雪のため 引き返すことがあります"), { why: "雪", kind: "return" });
+  assertEquals(condOf("強風のため、他の空港へ着陸する可能性があります。"), { why: "強風", kind: "divert" });
+  assertEquals(condOf("天候調査のため、条件付きで運航いたします。"), { why: "天候", kind: "cond" });
+  assertEquals(condOf("飛行機の到着遅れのため 20分遅れ"), null);
+  assertEquals(condOf(null), null);
+});

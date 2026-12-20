@@ -2172,6 +2172,8 @@ dialog.mypage .mp-back{white-space:nowrap;min-height:44px}
 #v-ops .bdtt .s-x .sch,#v-ops .bdtt .s-x .c-dst b,#v-ops .bdtt .s-x .c-no b,#v-ops .bdtt .s-x .c-g .num,#v-ops .bdtt .s-x .c-eq{color:var(--dim)}
 #v-ops .bdtt .s-gone,#v-ops .bdtt .s-gone .c-eq,#v-ops .bdtt .s-gone .c-st{color:var(--dim)}
 #v-ops .bdtt .s-est .c-st{color:var(--lab);font-weight:700}
+#v-ops .bdtt .tt .c-nt{grid-column:1/-1;white-space:normal;display:flex;flex-wrap:wrap;gap:2px 10px;padding:3px 0 0 2px;font-size:12.5px;font-weight:700;line-height:1.45;color:#E6ECF3}
+#v-ops .bdtt .tt .c-nt b,#v-ops .bdtt .tt .c-nt .hot{color:var(--yl);font-weight:800}
 #v-ops .bdtt .s-est .c-st [data-k=st]{border-bottom:1.5px dotted var(--lab)}
 #v-ops .bdtt .nowl{position:relative;display:flex;justify-content:flex-end;align-items:center;height:28px;margin:4px 6px}
 #v-ops .bdtt .nowl span{position:relative;z-index:1;padding-left:8px;font-size:12px;font-weight:700;color:var(--yl)}
@@ -16170,7 +16172,7 @@ const opsOn = () => $("v-ops").classList.contains("on");
    サーバーの flight-watch が、予定の便（ダイヤ）と今飛んでいる機体を照らし合わせて見つけたもの。直近12時間ぶん。
    ダイヤが入っていないあいだは何も出ない。お知らせは推定で、航空会社の発表ではない */
 const FW = new Map();   // IATA → お知らせの配列
-const FW_KIND = { cancel:"欠航", delay_dep:"出発の遅れ", no_takeoff:"離陸を確認できず", delay_arr:"到着の遅れ", divert:"ダイバートの可能性", return:"引き返し", divert_landed:"ダイバート", emergency:"緊急のコード" };
+const FW_KIND = { conditional:"条件付き運航", cancel:"欠航", delay_dep:"出発の遅れ", no_takeoff:"離陸を確認できず", delay_arr:"到着の遅れ", divert:"ダイバートの可能性", return:"引き返し", divert_landed:"ダイバート", emergency:"緊急のコード" };
 const FW_AT = new Map();   // IATA → 読んだ時刻（見方を変えたときは、少し前の結果を使う）
 // 運用の遅れ・欠航のお知らせは、ログインしている人だけに出す（ログインしていない人・デモでは読まない。空港のページは今のまま）
 const fwOn = () => SERVER && !!user && !demo;
@@ -16229,7 +16231,7 @@ function fwParse(a){
 //   同じ便：便名（NH011 と NH11 は同じ）・出発・到着が同じ（運航日をサーバーが返すときはそれも）。サーバーが定刻（std）を返すときは、出発・到着・定刻が同じものを同じ便とみなす（共同運航も1枚）。
 //   定刻を返さない今は、文の「定刻 10:00 → 出発」の出発の定刻が同じで出発・到着も同じものを、共同運航として1枚にする
 //   1枚の便名は、航空会社の運航情報が出ている便 → JAL・ANA の便名 → はじめの便。出発の遅れ・到着の遅れは、それぞれいちばん新しいものだけ使う
-const FW_RANK = { cancel:0, divert_landed:1, divert:2, return:3, emergency:3.5, no_takeoff:4, delay_dep:5, delay_arr:6 };   // 緊急のコード（12/10）はダイバート・引き返しの次
+const FW_RANK = { cancel:0, divert_landed:1, divert:2, return:3, emergency:3.5, conditional:3.7, no_takeoff:4, delay_dep:5, delay_arr:6 };   // 緊急のコード（12/10）はダイバート・引き返しの次
 const fwNo = f => String(f || "").toUpperCase().replace(/^([A-Z0-9]{2})0+(\d)/, "$1$2");
 function fwMerge(list){
   const t = a => Date.parse(a.at) || 0, groups = [], byKey = new Map();
@@ -16261,7 +16263,7 @@ const fwNote = a => { const m = /航空会社の運航情報。(.+)）$/.exec(St
 function fwCard(G){
   const a = G.main, k = a.kind, bad = k === "cancel" || k === "divert" || k === "divert_landed" || k === "return" || k === "emergency", delay = k === "delay_dep" || k === "delay_arr";
   const pd = G.dep && fwParse(G.dep), pa = G.arr && fwParse(G.arr), p = fwParse(a), mins = pd && pd.mins != null ? pd.mins : pa && pa.mins != null ? pa.mins : p.mins;
-  const badge = k === "cancel" ? "欠航" : k === "divert" ? "ダイバート？" : k === "divert_landed" ? "ダイバート" : k === "return" ? "引き返し" : k === "emergency" ? "緊急" : k === "no_takeoff" ? "離陸を確認できず" : mins != null ? `+${mins}分` : (FW_KIND[k] || "お知らせ");
+  const badge = k === "conditional" ? "条件付き" : k === "cancel" ? "欠航" : k === "divert" ? "ダイバート？" : k === "divert_landed" ? "ダイバート" : k === "return" ? "引き返し" : k === "emergency" ? "緊急" : k === "no_takeoff" ? "離陸を確認できず" : mins != null ? `+${mins}分` : (FW_KIND[k] || "お知らせ");
   const official = [a, G.dep, G.arr].some(x => x && fwParse(x).official);
   const al = (ALBY[String(G.flight || "").slice(0, 2)] || {}).group || "OTHER";
   const ap = c => c ? `<span class="fwap"><b>${esc(c)}</b><small>${esc(placeShort(c))}</small></span>` : "";
@@ -16278,7 +16280,7 @@ function fwCard(G){
 // 計器のタイル：この12時間の遅れ・欠航のお知らせの数（押すと下のお知らせへ）
 function delayTileHTML(list){
   if(!list) return `<small>遅れ・欠航</small><b>…</b><span>読み込み中</span>`;
-  list = fwMerge(list); const c = list.filter(G => G.main.kind === "cancel").length, d = list.length - c;
+  list = fwMerge(list); const c = list.filter(G => G.main.kind === "cancel").length, d = list.filter(G => G.main.kind !== "cancel" && G.main.kind !== "conditional").length;   // 条件付き運航だけの便は遅れに数えない
   return `<small>遅れ・欠航（12時間）</small><b class="${list.length ? "warn" : ""}">${list.length ? `${d}<small>件</small>${c ? ` <i>欠航${c}</i>` : ""}` : "なし"}</b>${list.length ? `<a href="#opsAlerts" class="tl">お知らせを見る</a>` : `<span>いまはお知らせなし</span>`}`;
 }
 function fwHTML(list, iata, withPush){
@@ -17495,7 +17497,17 @@ function ttRow(f, now, dir){
   const chg = cancel ? "" : st === "gone" && (!dep || Math.abs(late) >= 5) ? jstHM(new Date(t).toISOString()) : Math.abs(late) >= 5 ? jstHM(new Date(t).toISOString()) : "";
   const no = String(f.flight || "").match(/^([A-Z0-9]{2})\s*(\d.*)$/i);
   return { f, sched, st, label, chg, chgLate:late > 0 && st !== "gone", al:no ? no[1].toUpperCase() : "", num:no ? no[2] : String(f.flight || ""),
-    gate:f.gate || (dep ? f.dep_gate : f.arr_gate) || "", via:f.via ? placeAny(f.via) : "", key:`${BOARD_AP}|${dep ? "d" : "a"}|${f.flight}|${f.sched}` };
+    gate:f.gate || (dep ? f.dep_gate : f.arr_gate) || "", via:f.via ? placeAny(f.via) : "", key:`${BOARD_AP}|${dep ? "d" : "a"}|${f.flight}|${f.sched}`,
+    ...ttNote(f, dep, st) };
+}
+// 案内板の2行目（12/14 空港の出発案内板のように）：搭乗口の変更と、航空会社のお知らせの文（理由・条件付き運航など。サーバーの airport_board の note・gate_prev）。
+// 出発・到着済みの便は出さない。条件付き運航（FLWHY の maybe）と搭乗口の変更は目立つ色にする
+function ttNote(f, dep, st){
+  if(st === "gone") return { gateChg:"", note:"", noteHot:false };
+  const gate = String(f.gate || f.dep_gate || ""), prev = String(f.gate_prev || "");
+  const gateChg = dep && gate && prev && prev !== gate ? `搭乗口は${gate}${/^\d+$/.test(gate) ? "番" : ""}に変更` : "";
+  const note = String(f.note || "").trim(), w = note ? FLWHY.of(note, st === "x" ? "cancel" : "") : null;
+  return { gateChg, note, noteHot:!!(w && w.maybe) };
 }
 // JAL・ANA 以外の会社の便（推定・12/19 本人「他の航空会社も見れるように」）：時刻はいつもの時刻（前の8週に機体の位置で見えた離陸・着陸の時刻の真ん中の値）。
 //   状況は、今日の実績（機体の位置から）があれば 出発済み・到着済み（その時刻）、ダイバート・引き返し。なければ「推定」。欠航・出発前の遅れは分からない
@@ -17579,7 +17591,7 @@ function boardTT(d, now, dir){
     const f = r.f, place = esc(placeAny(f.other) || f.other || "");
     // 12/20 本人「一便一列に」：経由・国際線の小さな2行目はやめ、読み上げと長押しの説明（title）に入れる。経由の便は行き先の横に小さく「経由」
     const sub = [r.via ? `${r.via}経由` : "", f.intl ? "国際線" : "", r.usual ? "いつもの時刻（推定）" : ""].filter(Boolean).join("・");
-    const aria = `${r.usual ? "いつもの時刻 " : ""}${Number.isFinite(r.sched) ? jstHM(f.sched) : ""} ${f.flight || ""} ${placeAny(f.other) || (r.usual && f.intl ? "海外の空港" : "")}${dep ? "行き" : "から"} ${r.label}${r.chg ? `（${r.st === "gone" ? (dep ? "出発" : "到着") : "変更"} ${r.chg}）` : ""}${r.gate ? ` ゲート${r.gate}` : ""}${sub ? `（${sub}）` : ""}${f.aircraft ? ` 機材${f.aircraft}` : ""}`;
+    const aria = `${r.usual ? "いつもの時刻 " : ""}${Number.isFinite(r.sched) ? jstHM(f.sched) : ""} ${f.flight || ""} ${placeAny(f.other) || (r.usual && f.intl ? "海外の空港" : "")}${dep ? "行き" : "から"} ${r.label}${r.chg ? `（${r.st === "gone" ? (dep ? "出発" : "到着") : "変更"} ${r.chg}）` : ""}${r.gate ? ` ゲート${r.gate}` : ""}${sub ? `（${sub}）` : ""}${f.aircraft ? ` 機材${f.aircraft}` : ""}${r.gateChg ? `。${r.gateChg}` : ""}${r.note ? `。${r.note}` : ""}`;
     out += `<li class="tt s-${r.st}${r.usual ? " u" : ""}${(goSt || goT) ? " flash" : ""}" data-tt="${esc(f.flight || "")}" aria-label="${esc(aria)}">
       <span class="c-t"><span class="sch num">${Number.isFinite(r.sched) ? jstHM(f.sched) : "—"}</span></span>
       <span class="c-c">${r.usual && !r.chg ? `<small class="ugo">ごろ</small>` : ""}<span class="chg num${r.chgLate ? "" : " ok2"}" data-k="t2">${ttFlap(r.chg, goT)}</span></span>
@@ -17587,7 +17599,8 @@ function boardTT(d, now, dir){
       <span class="c-dst"${sub ? ` title="${esc(sub)}"` : ""}><b${place.length >= 6 ? ` class="xl"` : place.length >= 5 ? ` class="lg"` : ""}>${place || (r.usual && f.intl ? "海外" : "")}</b>${r.via ? `<small class="via">経由</small>` : ""}${r.usual ? "" : woRowTag(f, now)}</span>
       <span class="c-eq" title="${esc(f.aircraft || "")}">${ttEq(f.aircraft)}</span>
       <span class="c-g">${r.gate ? `<span class="num">${esc(r.gate)}</span>` : `<span class="na">—</span>`}</span>
-      <span class="c-st${r.label.length >= 5 ? " lg" : ""}"><span data-k="st">${ttFlap(r.label, goSt)}</span></span></li>`;
+      <span class="c-st${r.label.length >= 5 ? " lg" : ""}"><span data-k="st">${ttFlap(r.label, goSt)}</span></span>${r.gateChg || r.note ? `
+      <span class="c-nt" aria-hidden="true">${r.gateChg ? `<b>${esc(r.gateChg)}</b>` : ""}${r.note ? `<span${r.noteHot ? ` class="hot"` : ""}>${esc(r.note)}</span>` : ""}</span>` : ""}</li>`;
   });
   if(rows.length && !nowDone) out += `<li class="nowl" aria-hidden="true"><span>いま <b class="num">${nowHM}</b></span></li>`;
   const cap = [nArr != null ? `今日 ${dep ? "出発" : "到着"} <span class="num">${nArr}</span>便` : "", Array.isArray(d.bad) ? `今日の欠航 <span class="num">${nCan}</span>便` : ""].filter(Boolean).join("・");

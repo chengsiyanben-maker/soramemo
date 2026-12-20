@@ -5,15 +5,23 @@ import { localTime, tzOf } from "./odpt_schedule.ts";
 // を作る。機体の位置からの推定（flight_watch.ts）と違い、航空会社が出している情報なので「推定」ではない。取得とは分けて、テストしやすくしている。
 // 便は、予定の便の、同じ便名（先頭の0は無視）・同じ出発空港・同じ定刻の便に結ぶ（日付は予定の便から決まる）。結べない便は使わない。
 import { flightNo, gateOf, infoText } from "./airport_now.ts";
+import { condMessage, condOf } from "./flight_why.ts";
 
 export type StatusSched = { id: number; flight: string; dep: string; arr: string; std: number; sta?: number };   // ミリ秒（UTC）
-export type StatusAlert = { schedule_id: number; kind: "cancel" | "delay_dep" | "delay_arr" | "divert" | "return"; flight: string; dep: string; arr: string; iata: string[]; message: string; late?: number };
+export type StatusAlert = { schedule_id: number; kind: "cancel" | "delay_dep" | "delay_arr" | "divert" | "return" | "conditional"; flight: string; dep: string; arr: string; iata: string[]; message: string; late?: number };
 // 遅れのお知らせを出す境目（分）。「この便に乗る」の人へは15分から（空港ごとの通知は60分から。分けるのは alert_merge.ts）
 export const STATUS_DELAY_MIN = 15;
 export type StatusUpdate = {
   id: number;
   dep_status?: string | null; etd?: string | null; atd?: string | null; dep_gate?: string | null;
   arr_status?: string | null; eta?: string | null; ata?: string | null; arr_gate?: string | null;
+  dep_note?: string | null; arr_note?: string | null;   // 航空会社のお知らせの文（60文字まで。案内板に出す。12/14）
+};
+// お知らせの文を切らずに（条件付き運航の見分けに使う。infoText は60文字で切る）
+const fullText = (v: unknown): string => {
+  if (typeof v === "string") return v;
+  if (v && typeof v === "object") { const o = v as Record<string, unknown>; return String(o.ja ?? o["ja-JP"] ?? o.en ?? Object.values(o)[0] ?? ""); }
+  return "";
 };
 
 const MIN = 60_000;
@@ -71,10 +79,13 @@ export function odptStatus(depItems: any[], arrItems: any[], scheds: StatusSched
     note = infoText(it["odpt:flightInformationText"], it["odpt:flightInformationSummary"]);
     const status = st(it["odpt:flightStatus"]), tzD = tzOf(s.dep);
     const [actual, est] = splitActual(s.std, hhmm(it["odpt:actualDepartureTime"]), hhmm(it["odpt:estimatedDepartureTime"]), tzD, now);
-    upd(s, { dep_status: status, atd: iso(s.std, actual, tzD), etd: iso(s.std, est, tzD), dep_gate: gateOf(it["odpt:departureGate"]) });
+    upd(s, { dep_status: status, atd: iso(s.std, actual, tzD), etd: iso(s.std, est, tzD), dep_gate: gateOf(it["odpt:departureGate"]), dep_note: note });
     const sl = (status ?? "").toLowerCase();
     if (/cancel/.test(sl)) { add(s, "cancel", `${route(s)}は、欠航です（航空会社の運航情報）`); continue; }
     if (/return/.test(sl)) add(s, "return", `${route(s)}は、${names(s.dep)}へ引き返しました（航空会社の運航情報）`);
+    // 条件付き運航（「雪のため引き返すことがあります」など。まだ引き返していない・ダイバートしていない便だけ）
+    const cond = /return|divert/.test(sl) ? null : condOf(fullText(it["odpt:flightInformationText"]) || fullText(it["odpt:flightInformationSummary"]));
+    if (cond) add(s, "conditional", condMessage(route(s), cond, names(s.dep)));
     const t = actual ?? est;
     if (!t) continue;
     const late = Math.round((atNear(s.std, t, tzD) - atNear(s.std, std, tzD)) / MIN);   // 運航情報の定刻から
@@ -90,9 +101,13 @@ export function odptStatus(depItems: any[], arrItems: any[], scheds: StatusSched
     note = infoText(it["odpt:flightInformationText"], it["odpt:flightInformationSummary"]);
     const status = st(it["odpt:flightStatus"]), tzA = tzOf(s.arr);
     const [actual, est] = splitActual(s.sta, hhmm(it["odpt:actualArrivalTime"]), hhmm(it["odpt:estimatedArrivalTime"]), tzA, now);
-    upd(s, { arr_status: status, ata: iso(s.sta, actual, tzA), eta: iso(s.sta, est, tzA), arr_gate: gateOf(it["odpt:arrivalGate"]) });
+    upd(s, { arr_status: status, ata: iso(s.sta, actual, tzA), eta: iso(s.sta, est, tzA), arr_gate: gateOf(it["odpt:arrivalGate"]), arr_note: note });
     const sl = (status ?? "").toLowerCase();
     if (/cancel/.test(sl)) { add(s, "cancel", `${route(s)}は、欠航です（航空会社の運航情報）`); continue; }
+    // 条件付き運航：出発の情報で見つからなかった便だけ（同じ便の文は出発・到着でほぼ同じ）
+    const cond = /return|divert|arrived|landed/.test(sl) || alerts.has(`${s.id}|conditional`) ? null
+      : condOf(fullText(it["odpt:flightInformationText"]) || fullText(it["odpt:flightInformationSummary"]));
+    if (cond) add(s, "conditional", condMessage(route(s), cond, names(s.dep)));
     if (/divert/.test(sl)) add(s, "divert", `${route(s)}は、${names(s.arr)}以外の空港へ向かいました（ダイバート・航空会社の運航情報）`, [s.arr, s.dep]);
     if (/return/.test(sl)) add(s, "return", `${route(s)}は、${names(s.dep)}へ引き返しました（航空会社の運航情報）`);
     const t = actual ?? est;
