@@ -1,7 +1,7 @@
 import os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
 # 案内板の「これから出る便」も時刻表に（12/3 本人 OK・#277 出発も案A・design/board-timetable a1-dep）
-#   列（定刻／変更・便名・行き先（経由）・機材・ゲート・状況）、状況（定刻・遅れ・搭乗中・出発済み・欠航・推定）、「いま」の線、
+#   列（定刻・変更・便名・行き先（経由）・機材・ゲート・状況）、状況（定刻・遅れ・搭乗中・出発済み・欠航・推定）、「いま」の線、
 #   出発済みの変更の時刻は5分以上ちがうときだけ、頭の数（今日 出発・欠航）、状況が変わったときだけパタパタ、動きを減らす設定では動かさない。
 #   写真は 390・375×667（昼・案内板の色・夜の画面）を docs/pm/shots-dep-timetable へ（SORAMEMO_SHOTS=1 のとき）
 import asyncio, json
@@ -35,7 +35,7 @@ def board(kind):
 res = []
 def check(name, ok, extra=''):
     res.append((name, bool(ok))); print(('OK  ' if ok else 'NG  ') + name + (f'  {extra}' if extra and not ok else ''))
-ROWS = "[...document.querySelectorAll('#opsBoard .bdtt .tt')].map(li => ({ f: li.dataset.tt, cls: li.className, st: li.querySelector('[data-k=st]').textContent, chg: li.querySelector('.chg').textContent, chgY: !li.querySelector('.chg').classList.contains('ok2'), t: li.innerText, aria: li.getAttribute('aria-label'), go: li.querySelectorAll('.fch.go').length }))"
+ROWS = "[...document.querySelectorAll('#opsBoard .bdtt .tt')].map(li => ({ f: li.dataset.tt, cls: li.className, st: li.querySelector('[data-k=st]').textContent, chg: li.querySelector('.chg').textContent, chgY: !li.querySelector('.chg').classList.contains('ok2'), t: li.innerText, ttl: (li.querySelector('.c-dst') || {}).title || '', lab: li.getAttribute('aria-label') || '', aria: li.getAttribute('aria-label'), go: li.querySelectorAll('.fch.go').length }))"
 async def setup(p, w, h, reduce=False, hub=False, palette=None, night=False):
     b = await p.chromium.launch(); c = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='Asia/Tokyo', reduced_motion='reduce' if reduce else 'no-preference', device_scale_factor=2 if os.environ.get('SORAMEMO_SHOTS') == '1' else 1)
     init = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.tpTaught','1'); localStorage.setItem('soramemo.zk.notice','1'); localStorage.setItem('soramemo.board.dir','dep');"
@@ -65,7 +65,7 @@ async def main():
         await open_dep(pg)
         rows = await pg.evaluate(ROWS); by = {r['f']: r for r in rows}
         head = await pg.evaluate("[...document.querySelectorAll('#opsBoard .bdtt .cols span')].map(s => s.innerText.replace(/\\n/g, ''))")
-        check('1 列は 定刻変更・便名・行き先・機材・ゲート・状況', head == ['定刻変更', '便名', '行き先', '機材', 'ゲート', '状況'], head)
+        check('1 列は 定刻・変更・便名・行き先・機材・搭乗口・状況（12/20 一便一列）', head == ['定刻', '変更', '便名', '行き先', '機材', '搭乗口', '状況'], head)
         check('2 定刻の順（欠航の NH469 は bad から足す・幅の外と到着の欠航は出さない・到着の便は混ぜない）',
               [r['f'] for r in rows] == ['JL313', 'NH247', 'JL519', 'BC513', 'JL461', 'NH65', 'NH469', 'NH1793', 'NH106', 'HD23'], [r['f'] for r in rows])
         check('3 出発済み（定刻と2分ちがいは変更の時刻を出さない・薄い字）', by['JL313']['st'] == '出発済み' and 's-gone' in by['JL313']['cls'] and by['JL313']['chg'] == '', by['JL313'])
@@ -75,7 +75,7 @@ async def main():
         check('7 搭乗中（サーバーが boarding を返したときだけ）', by['JL461']['st'] == '搭乗中' and 's-board' in by['JL461']['cls'], by['JL461'])
         check('8 定刻（変更の時刻なし・ゲート 62）', by['NH65']['st'] == '定刻' and by['NH65']['chg'] == '' and '62' in by['NH65']['t'], by['NH65'])
         check('9 欠航の札（ゲートは —）', by['NH469']['st'] == '欠航' and 's-x' in by['NH469']['cls'] and '—' in by['NH469']['t'], by['NH469'])
-        check('10 経由（那覇経由）・国際線の札', '那覇経由' in by['NH1793']['t'] and 'ロサンゼルス' in by['NH106']['t'] and '国際線' in by['NH106']['t'], (by['NH1793']['t'], by['NH106']['t']))
+        check('10 経由は行き先の横に「経由」・くわしく（那覇経由・国際線）は title と読み上げ（12/20 一便一列）', '経由' in by['NH1793']['t'] and '那覇経由' in by['NH1793']['ttl'] and '那覇経由' in by['NH1793']['lab'] and 'ロサンゼルス' in by['NH106']['t'] and '国際線' in by['NH106']['ttl'] and '国際線' in by['NH106']['lab'], (by['NH1793'], by['NH106']))
         check('11 読み上げは「○○行き」', '福岡行き' in (by['JL313']['aria'] or '') and '出発済み' in by['JL313']['aria'], by['JL313']['aria'])
         order = await pg.evaluate("[...document.querySelectorAll('#opsBoard .bdtt .ttl > li')].map(li => li.classList.contains('nowl') ? 'NOW' : li.classList.contains('hrl') ? 'H' : li.dataset.tt)")
         o2 = [x for x in order if x != 'H']

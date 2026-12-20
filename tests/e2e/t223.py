@@ -1,7 +1,7 @@
 import os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
-# 紺の時刻表の機材の列で、長い機材名（「781/32G」など）が切れない（12/5 デザイン担当の指摘・390／440 幅）
-#   「/」のあとで折り返して2行までに収まる・列からはみ出さない・短い機材名（A359）は1行のまま・行の高さは54px 前後のまま
+# 紺の時刻表の機材の列（12/5 デザイン担当の指摘・390／440 幅。12/20 本人「一便一列に」で1行に変更）
+#   機材が複数（「781/32G」など）のときは、はじめの1つと「+」を1行で。全部は title と読み上げに。どの行も1行（高さ44px 前後）・ほかの列もはみ出さない
 #   写真は 390・440 の出発と到着を docs/pm/shots-store-ready へ（SORAMEMO_SHOTS=1 のとき）
 import asyncio, json
 from datetime import datetime, timedelta, timezone
@@ -35,8 +35,8 @@ res = []
 def check(name, ok, extra=''):
     res.append((name, bool(ok))); print(('OK  ' if ok else 'NG  ') + name + (f'  {extra}' if extra and not ok else ''))
 EQ = """[...document.querySelectorAll('#opsBoard .bdtt .tt')].map(li => { const e = li.querySelector('.c-eq'), r = e.getBoundingClientRect(), lh = parseFloat(getComputedStyle(e).lineHeight) || 14.4;
-  const parts = [...e.querySelectorAll('.eqp')].map(x => { const q = x.getBoundingClientRect(); return { l: q.left, r: q.right }; });
-  return { f: li.dataset.tt, text: e.textContent, lines: Math.round(e.scrollHeight / lh), over: e.scrollWidth - e.clientWidth, inside: parts.every(q => q.l >= r.left - 0.5 && q.r <= r.right + 0.5), h: li.getBoundingClientRect().height }; })"""
+  return { f: li.dataset.tt, text: e.textContent, title: e.title, aria: li.getAttribute('aria-label'), lines: Math.round(e.scrollHeight / lh), over: e.scrollWidth - e.clientWidth,
+    others: [...li.children].filter(c => c !== e && !c.classList.contains('c-dst') && c.scrollWidth - c.clientWidth > 1).map(c => c.className).join(','), h: li.getBoundingClientRect().height }; })"""
 async def setup(p, w, h, reduce=False, hub=False, palette=None, night=False):
     b = await p.chromium.launch(); c = await b.new_context(viewport={'width': w, 'height': h}, timezone_id='Asia/Tokyo', reduced_motion='reduce' if reduce else 'no-preference', device_scale_factor=2 if os.environ.get('SORAMEMO_SHOTS') == '1' else 1)
     init = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.tpTaught','1'); localStorage.setItem('soramemo.zk.notice','1'); localStorage.setItem('soramemo.board.dir','dep');"
@@ -66,18 +66,18 @@ async def main():
             b, pg, errs = await setup(p, w, 900)
             await open_dep(pg)
             rows = {r['f']: r for r in await pg.evaluate(EQ)}
-            n = rows.get('NH247', {}); check(f'{w} 出発：781/32G は全部の字が出る', n.get('text') == '781/32G', str(n))
-            check(f'{w} 出発：781/32G は列からはみ出さない（2行まで）', n.get('over', 9) <= 0 and n.get('inside') and 1 <= n.get('lines', 9) <= 2, str(n))
-            m = rows.get('NH65', {}); check(f'{w} 出発：788/789/78G も列の中（3行まで）', m.get('over', 9) <= 0 and m.get('inside') and m.get('lines', 9) <= 3, str(m))
-            k = rows.get('HD23', {}); check(f'{w} 出発：B787-10 も列の中', k.get('over', 9) <= 0 and k.get('inside') and k.get('text') == 'B787-10', str(k))
-            a = rows.get('JL313', {}); check(f'{w} 出発：A359 は1行のまま', a.get('lines') == 1 and a.get('text') == 'A359', str(a))
-            check(f'{w} 出発：長い機材名の行の高さは54px 前後のまま', n.get('h', 99) <= 60, str(n))
+            n = rows.get('NH247', {}); check(f'{w} 出発：781/32G は「781+」の1行・全部は title と読み上げ', n.get('text') == '781+' and n.get('lines') == 1 and n.get('title') == '781/32G' and '機材781/32G' in (n.get('aria') or ''), str(n))
+            m = rows.get('NH65', {}); check(f'{w} 出発：788/789/78G も「788+」の1行', m.get('text') == '788+' and m.get('lines') == 1 and m.get('over', 9) <= 0, str(m))
+            k = rows.get('HD23', {}); check(f'{w} 出発：B787-10 は1行（入らない分は…・title に全部）', k.get('lines') == 1 and k.get('title') == 'B787-10', str(k))
+            a = rows.get('JL313', {}); check(f'{w} 出発：A359 は1行のまま', a.get('lines') == 1 and a.get('text') == 'A359' and a.get('over', 9) <= 0, str(a))
+            check(f'{w} 出発：どの行も1行（高さ48px 以下）', all(r['h'] <= 48 for r in rows.values()), str([(r['f'], r['h']) for r in rows.values() if r['h'] > 48]))
+            check(f'{w} 出発：時刻・変更・便名・搭乗口・状況の列からはみ出さない', not [r for r in rows.values() if r['others']], str([(r['f'], r['others']) for r in rows.values() if r['others']]))
             if os.environ.get('SORAMEMO_SHOTS') == '1':
                 await pg.locator('#opsBoard .bdtt').scroll_into_view_if_needed(); await pg.wait_for_timeout(200)
                 await pg.locator('#opsBoard .bdtt').screenshot(path=os.path.join(SHOTS, f'eq-dep-{w}.png'))
             await pg.click('#opsBoard [data-board-dir="arr"]'); await pg.wait_for_timeout(400)
             rows = {r['f']: r for r in await pg.evaluate(EQ)}
-            j = rows.get('JL120', {}); check(f'{w} 到着：781/32G は列の中', j.get('text') == '781/32G' and j.get('over', 9) <= 0 and j.get('inside'), str(j))
+            j = rows.get('JL120', {}); check(f'{w} 到着：781/32G は「781+」の1行', j.get('text') == '781+' and j.get('over', 9) <= 0 and j.get('lines') == 1, str(j))
             check(f'{w} 到着：A359 は1行のまま', rows.get('NH21', {}).get('lines') == 1, str(rows.get('NH21')))
             if os.environ.get('SORAMEMO_SHOTS') == '1':
                 await pg.locator('#opsBoard .bdtt').screenshot(path=os.path.join(SHOTS, f'eq-arr-{w}.png'))
