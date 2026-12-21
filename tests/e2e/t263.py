@@ -6,6 +6,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.joi
 #   3 ▶ で最後まで進み、止まる
 #   4 「画像にして共有」で 1080×1350 の画像の共有画面が出て、入るもの・入れないものを書く
 #   5 一覧にもどると再生は止まる
+#   6 12/21 本人「飛行機の形にして、追尾する形にできない？」：印は飛行機の形で進む向きに回り、「追いかける」で図が飛行機に寄る。押すと全体にもどる
 from playwright.async_api import async_playwright
 fails = []
 def check(name, ok, detail=''):
@@ -59,9 +60,20 @@ async def main():
         await pg.evaluate("const e = document.querySelector('#glogRng'); e.value = 60; e.dispatchEvent(new Event('input', { bubbles:true }))"); await pg.wait_for_timeout(100)
         r = await pg.evaluate("""(() => { const s = document.querySelector('#glogCurS'), nw = document.querySelector('#glogNow').innerText.replace(/ +/g, ' ');
           const ls = [...document.querySelectorAll('#gpsBody .glogcur')].map(l => +l.getAttribute('x1'));
-          return { nw, shown:s && s.style.display !== 'none' && (s.getAttribute('cx') !== null || !!(GLOG_MAP && GLOG_MAP._soraCur)), ls }; })()""")
+          return { nw, shown:s && s.style.display !== 'none' && (s.getAttribute('transform') !== null || !!(GLOG_MAP && GLOG_MAP._soraCur)), ls }; })()""")
         check('2 スライダーで時刻・高さ・速さと印・縦線が動く', '22:35' in r['nw'] and '39,370 ft' in r['nw'] and '720 km/h' in r['nw'] and 'Wi' in r['nw'] and r['shown'] and all(150 < x < 170 for x in r['ls']), r)
+        r = await pg.evaluate("""(() => { const g = document.querySelector('#glogCurS'), sv = document.querySelector('#glogSvg');
+          return { tf:g.getAttribute('transform'), path:!!g.querySelector('path'), vb:sv.getAttribute('viewBox'), fol:document.querySelector('#glogFolB').getAttribute('aria-pressed') }; })()""")
+        import re as _re
+        rot = _re.search(r'rotate\((-?\d+)\)', r['tf'] or '')
+        vb = [float(x) for x in r['vb'].split()]
+        check('6 飛行機の形で南南西を向き、追いかける（図が寄る）', r['path'] and rot and 190 <= int(rot.group(1)) <= 215 and r['fol'] == 'true' and vb[2] < 120 and vb[0] > 0, r)
         await pg.screenshot(path=os.path.join(WORK, 't263-screen.png'), full_page=False)
+        await pg.click('#glogFolB'); await pg.wait_for_timeout(100)
+        r = await pg.evaluate("({ vb:document.querySelector('#glogSvg').getAttribute('viewBox'), fol:document.querySelector('#glogFolB').getAttribute('aria-pressed'), t:document.querySelector('#glogFolB').textContent })")
+        check('6 押すと全体にもどる', r['vb'] == '0 0 320 200' and r['fol'] == 'false' and r['t'] == '全体', r)
+        await pg.screenshot(path=os.path.join(WORK, 't263-screen-all.png'), full_page=False)
+        await pg.click('#glogFolB'); await pg.wait_for_timeout(100)
         await pg.click('#glogPlayB'); await pg.wait_for_timeout(200)
         r1 = await pg.evaluate("!!(GLOG_PLAY && GLOG_PLAY.timer)")
         await pg.wait_for_timeout(5000)
