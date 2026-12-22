@@ -108,6 +108,8 @@ if(window.SORAMEMO_CONFIG && window.SORAMEMO_CONFIG.supabaseUrl){ const l = docu
 .swatch[aria-pressed="true"] i{box-shadow:0 0 0 2.5px var(--ink)}
 *,*::before,*::after{box-sizing:inherit}
 html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+/* iPhone の時計・電池の下に、送った中身がもぐって重ならないようにする（12/22）。ホームは地図が上まで広がるので付けない */
+:root:not([data-view="home"]) body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--sky);z-index:29;pointer-events:none}
 body{margin:0;min-height:100%;background:var(--sky);color:var(--ink);font-family:var(--gothic);font-size:15px;line-height:1.7;-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
 /* 見た目の基準表（12/3 本人 OK・design/tokens #268）。
    字の大きさは7段（34・26・22・17・15・13・12。12 は単位など。40 以上の大きな数字と地図・3D・図の中の字はそのまま）・角丸は 小箱12／カード22／シート28／ピル999・
@@ -2783,6 +2785,11 @@ ul.fc{margin:4px 0;padding-left:1.2em;line-height:1.9}
 .opslayers .chip svg{width:24px;height:12px;flex:none;background:#fff;border-radius:3px;padding:2px 1px;box-sizing:border-box}
 .opsstat{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:13px;margin:8px 0 4px;color:var(--ink)}
 .opsstat:empty{display:none}
+.fr24{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.fr24 a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;box-sizing:border-box;background:var(--op-card,#fff);color:var(--op-ink,var(--ink));font-size:13px;font-weight:700;box-shadow:0 4px 12px -6px rgba(15,23,42,.35)}
+a.fr24a{gap:6px;text-decoration:none}
+a.fr24a svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fr24 small{flex-basis:100%;font-size:12px;color:var(--sumi)}
 .opsstat i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-left:4px}
 .opsstat i:first-child{margin-left:0}
 .opsstat span{margin-left:auto;font-size:13px;color:var(--sumi)}
@@ -3628,7 +3635,7 @@ nav.tabs{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
 #v-log .fbyr{position:relative;background:var(--fb-card);border-radius:22px;box-shadow:var(--fb-shadow);padding:10px 14px;margin:0 0 16px;color:var(--fb-ink)}
 /* 日誌で年のカードが上へ出ていったら、年の字と ‹ › だけの細い帯を上に止める（月の見出しを隠さない・11/11 review-app-1 の2）。
    帯は高さ0の入れ物に載せるので、出ても消えても下の便の位置は動かない */
-#v-log .fbmini{position:sticky;top:0;z-index:3;height:0;overflow:visible}
+#v-log .fbmini{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;height:0;overflow:visible}
 #v-log .fbmini[hidden]{display:block;visibility:hidden}
 #v-log .fbyr-mini{position:absolute;left:0;right:0;top:0;margin:0;padding:2px 8px;border-radius:999px}
 #v-log .fbyr-mini .yrsw button{height:40px}
@@ -5287,6 +5294,7 @@ div.rwdh{cursor:default}
     <div class="opslayers opssiddir" id="opsSidDir" role="group" aria-label="出発経路の行き先の方向" hidden data-ov="runway"></div>
     <div class="opsmap" id="opsMap" role="region" aria-label="羽田空港の滑走路と、進入・出発・到着の経路、今飛んでいる機体の地図" data-ov="runway"></div>
     <p class="opsstat" id="trafficNote" data-ov="runway"></p>
+    <div class="fr24" id="opsFr24" data-ov="runway"></div>   <!-- 12/22：Flightradar24 で開くリンク（fr24Draw） -->
   </div>
   <div class="lo" data-lo="opsb:special">
     <div class="fwbox" id="opsSpecial" hidden data-ov="photo"></div>
@@ -5878,8 +5886,13 @@ function postRpc(fn, body){
     headers:{ "Content-Type":"application/json", apikey:SORAMEMO_CONFIG.supabaseAnonKey, Authorization:"Bearer " + SORAMEMO_CONFIG.supabaseAnonKey },
     body:JSON.stringify(body) }).catch(() => {});
 }
-function track(e, p){ if(!canSend()) return; EVQ.push({e, p: p == null ? null : String(p).slice(0, 60)}); if(EVQ.length >= 40) flushEvents(); }
-function flushEvents(){ if(!EVQ.length || !canSend()) return; postRpc("log_events", {p_session:SESSION, p_platform:PLATFORM, p_version:APP_VERSION, p_events:EVQ.splice(0, 50)}); }
+// 決まり：p に位置・便名・入力した文など、利用者の中身を入れない（画面や機能の名前だけ。プライバシーポリシー「使われ方とエラー」）
+function track(e, p){ if(!canSend()) return; EVQ.push({e, p: p == null ? null : String(p).slice(0, 60)});
+  if(EVQ.length > 300) EVQ.splice(0, EVQ.length - 300);   // 電波がない間は新しい300件だけをメモリに持つ（端末には保存しない）
+  if(EVQ.length >= 40) flushEvents(); }
+// 開いた画面：下のタブ（tab_名前）・図鑑とフライトの中の面・窓（dialog の id の頭の d を外した小文字）。名前だけで、開いた空港や便は入れない
+function trackScreen(name){ track("screen", name); }
+function flushEvents(){ if(!EVQ.length || !canSend() || navigator.onLine === false) return; postRpc("log_events", {p_session:SESSION, p_platform:PLATFORM, p_version:APP_VERSION, p_events:EVQ.splice(0, 50)}); }
 function reportClientError(kind, msg, detail){ fbNoteErr(kind); if(!canSend() || ERRN >= 10) return; ERRN++;
   postRpc("log_error", {p_session:SESSION, p_platform:PLATFORM, p_version:APP_VERSION, p_kind:kind, p_message:String(msg || "").slice(0, 300), p_detail:detail || null}); }
 setInterval(flushEvents, 20000);
@@ -9599,7 +9612,7 @@ function setBookSeg(s){
 }
 document.documentElement.dataset.bookseg = "main";
 document.addEventListener("click", e => { const b = e.target.closest("[data-zkseg]"); if(!b) return;
-  setBookSeg(b.dataset.zkseg); DIRTY.book = true; renderVisible(); window.scrollTo(0, 0);
+  setBookSeg(b.dataset.zkseg); trackScreen("book_" + BOOK_SEG); DIRTY.book = true; renderVisible(); window.scrollTo(0, 0);
   const h = document.querySelector(`#${BOOK_SEGS[BOOK_SEG]} h2`); if(h && b.dataset.zkseg !== "main"){ h.tabIndex = -1; h.focus({ preventScroll:true }); } });
 function renderVisible(){
   if(currentView() === "sg"){ if(DIRTY.sg){ DIRTY.sg = false; renderShugyo(); } return; }
@@ -9735,7 +9748,7 @@ function zkJump(rg, smooth = true){
 }
 // はじめての人の「いちばん近い」：その地方の扉が上に止まる所まで飛び、その空港の枠を2秒ほど光らせる
 document.addEventListener("click", e => { const b = e.target.closest("[data-zk-near]"); if(!b) return; const a = BY[+b.dataset.zkNear]; if(!a) return;
-  track("zk_near", a.iata); zkJump(regionOf(a)); const t = document.querySelector(`#zkBody .zk-rg [data-zka="${a.id}"]`);
+  track("zk_near"); zkJump(regionOf(a)); const t = document.querySelector(`#zkBody .zk-rg [data-zka="${a.id}"]`);
   if(t){ t.classList.add("glow"); setTimeout(() => t.classList.remove("glow"), 2200); } });
 document.addEventListener("click", e => { if(e.target.closest("[data-zk-up]")) window.scrollTo({ top:0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-zkj]"); if(!b) return; track("zk_jump", b.dataset.zkj); zkJump(b.dataset.zkj); });
@@ -10231,7 +10244,7 @@ function setLogSeg(s){
   LOG_SEG = s === "book" ? "book" : "list";
   $("lsList").hidden = LOG_SEG !== "list"; $("lsBook").hidden = LOG_SEG !== "book";
 }
-$("flAdd").onclick = () => { setLogSeg("book"); window.scrollTo(0, 0); const ap = fsugAirport();
+$("flAdd").onclick = () => { setLogSeg("book"); trackScreen("log_book"); window.scrollTo(0, 0); const ap = fsugAirport();
   if(ap){ fsugRenderBook(ap); return; }   // 今日の便の候補があれば、それを上に（手で入れる欄はその下）
   $("fsugBook").hidden = true; const m = $("mFrom"); if(m){ m.scrollIntoView({ block:"center" }); m.focus({ preventScroll:true }); } };
 $("fbBack").onclick = () => { setLogSeg("list"); window.scrollTo(0, 0); };
@@ -10246,11 +10259,35 @@ const fbDepAt = f => f.actSrc ? f.actDep : f.dep;
 const fbMin = f => Math.max(0, Math.round(((f.actSrc ? f.actArr : f.arr) - (f.actSrc ? f.actDep : f.dep)) / 6e4));
 const FB_SRC_TXT = { odpt:"航空会社の運航情報から", adsb:"機体の位置から（推定）", timetable:"時刻表の定刻から（推定）" };
 // 日誌の行：チェックインでできた便・車などの移動・記録帳の便（新しい順）。記録帳の便は路線の数には入れない（前からの決まり）
+/* 同じ便のまとめ（12/22 本人「だぶってる」）：手で足した便と、チェックインでできたフライトが同じ便なら1便にする。
+   記録は消さず書き換えず、出すときと数えるときだけまとめる。便名・運賃・座席・金額は、フライトに入っていないものを手で足したほうから補う。
+   同じ便＝同じ日（日本時間・チェックインか実際の出発）・同じ区間で、便名が同じ。どちらかに便名がないときは、航空会社が食い違わなければ同じとみなし、フライト1つにつき1件だけまとめる。
+   便名が違えば別の便（同じ日に同じ区間を2回乗ったとき）。車などの移動とはまとめない */
+const recNo = no => String(no || "").toUpperCase().replace(/\s/g, "").replace(/^([A-Z0-9]{2})0+(\d)/, "$1$2");
+// a・b：{ from, to, days, airline, no }。2＝便名まで同じ・1＝同じとみなす・0＝別の便
+function recSame(a, b){
+  if(a.from !== b.from || a.to !== b.to || !a.days.some(d => b.days.includes(d))) return 0;
+  const x = recNo(a.no), y = recNo(b.no); if(x && y) return x === y ? 2 : 0;
+  return a.airline && b.airline && a.airline !== b.airline ? 0 : 1;
+}
+const recOfF = f => ({ from:f.from, to:f.to, airline:f.airline, no:f.no, days:[f.dep, f.actSrc ? f.actDep : null].filter(t => t != null && isFinite(t)).map(t => new Date(t + 9 * 36e5).toISOString().slice(0, 10)) });
+const recOfM = m => ({ from:m.from, to:m.to, airline:m.airline, no:m.no, days:[m.d] });
+// flights：手で足したほうで補ったフライト（man に、まとめた記録）。manual：まとめなかった手入力の便。dup：まとめた手入力の便
+function recMerged(){
+  const by = new Map(), got = new Map(), dup = new Set();
+  if(S.manual.length) for(const f of S.flights){ if(isCar(f)) continue; const k = f.from + "|" + f.to; if(!by.has(k)) by.set(k, []); by.get(k).push([f, recOfF(f)]); }
+  for(const want of [2, 1]) for(const m of S.manual){ if(dup.has(m)) continue; const r = recOfM(m);
+    const hit = (by.get(m.from + "|" + m.to) || []).find(([f, o]) => recSame(o, r) === want && (want === 2 || !got.has(f))); if(!hit) continue;
+    dup.add(m); got.set(hit[0], [...(got.get(hit[0]) || []), m]); }
+  const fill = (f, ms, k) => f[k] != null && f[k] !== "" ? f[k] : (ms.find(m => m[k] != null && m[k] !== "") || {})[k] ?? null;
+  return { dup, manual:S.manual.filter(m => !dup.has(m)),
+    flights:S.flights.map(f => { const ms = got.get(f); return ms ? { ...f, airline:fill(f, ms, "airline"), no:fill(f, ms, "no"), fare:fill(f, ms, "fare"), seat:fill(f, ms, "seat"), price:fill(f, ms, "price"), man:ms } : f; }) };
+}
 function fbEntries(){
-  const out = [];
-  for(const f of S.flights){ if(!(inFocus(f) || !f.airline) || !BY[f.from] || !BY[f.to]) continue; const car = isCar(f);
+  const out = [], R = recMerged();
+  for(const f of R.flights){ if(!(inFocus(f) || !f.airline) || !BY[f.from] || !BY[f.to]) continue; const car = isCar(f);
     out.push({ kind:car ? "car" : "fly", f, key:fid(f), t:f.dep, from:f.from, to:f.to, km:f.km, airline:car ? null : f.airline, min:fbMin(f), src:car ? null : f.actSrc || "" }); }
-  S.manual.forEach((m, i) => { if(!BY[m.from] || !BY[m.to]) return; if(FOCUS !== "ALL" && !(m.airline && (ALBY[m.airline] || {}).group === FOCUS)) return;
+  S.manual.forEach((m, i) => { if(R.dup.has(m) || !BY[m.from] || !BY[m.to]) return; if(FOCUS !== "ALL" && !(m.airline && (ALBY[m.airline] || {}).group === FOCUS)) return;
     out.push({ kind:"book", m, key:"m" + i, t:Date.parse(m.d + "T12:00:00+09:00"), from:m.from, to:m.to, km:km(BY[m.from], BY[m.to]), airline:m.airline && ALBY[m.airline] ? m.airline : null, min:null }); });
   return out.sort((a, b) => b.t - a.t);
 }
@@ -10413,8 +10450,9 @@ function renderLog(){
   $("flights").style.paddingBottom = "";
   const mlAll = [...S.manual].sort((x,y)=>y.d.localeCompare(x.d)), ml = mlAll.slice(0, ML_SHOW);
   const mkm = mlAll.reduce((s,m)=>s+km(BY[m.from],BY[m.to]),0);
+  const mdup = recMerged().dup;
   $("manualList").innerHTML = ml.length ? `<h3>手で記録したフライト　${mlAll.length}件 ${fmtKm(mkm)}km</h3>` + ml.map(m => passHTML({ from:m.from, to:m.to, airline:m.airline && ALBY[m.airline] ? m.airline : null, km:km(BY[m.from],BY[m.to]),
-        badges:`<span class="badge">手入力</span>${m.airline && ALBY[m.airline] ? `<span class="alb">${ALBY[m.airline].short}</span>` : ""}${m.no ? `<span class="badge">${esc(lgNo(m))}</span>` : ""}`, stub:stubDate(m.d.replaceAll("-","/")) })).join("") + (mlAll.length > ml.length ? `<button class="btn2" id="mlMore" style="width:100%;margin-top:10px">もっと見る（残り${mlAll.length - ml.length}件）</button>` : "") : "";
+        badges:`<span class="badge">手入力</span>${m.airline && ALBY[m.airline] ? `<span class="alb">${ALBY[m.airline].short}</span>` : ""}${m.no ? `<span class="badge">${esc(lgNo(m))}</span>` : ""}${mdup.has(m) ? `<span class="badge">日誌ではチェックインの便と1便に</span>` : ""}`, stub:stubDate(m.d.replaceAll("-","/")) })).join("") + (mlAll.length > ml.length ? `<button class="btn2" id="mlMore" style="width:100%;margin-top:10px">もっと見る（残り${mlAll.length - ml.length}件）</button>` : "") : "";
   renderIntl();
 }
 // 日誌を下へ送ると、上の年が今見ている年に変わる（年の帯を過ぎたら）
@@ -10425,9 +10463,10 @@ addEventListener("scroll", () => { if(FB_SCROLL || currentView() !== "log" || VI
     for(const h of document.querySelectorAll("#flights .fbband")){ if(h.getBoundingClientRect().top <= lim) y = +h.dataset.fbyear; else break; }
     if(y !== FB_Y){ FB_Y = y; YEAR = y; yr.innerHTML = fbYrHTML(fbYears(FB_ES), true); fbMiniSync(true); } }); }, { passive:true });
 // 細い帯を出すか：日誌で、年のカードの年の字が上へ隠れたら出す（便・km・空の上は送る前のカードにだけ）
+const safeTop = () => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;   // 時計・電池の帯の高さ
 function fbMiniSync(redraw){
   const m = $("fbMini"), yr = $("fbYr"); if(!m || !yr) return;
-  const on = currentView() === "log" && VIEW.log === "diary" && LOG_SEG === "list" && yr.getBoundingClientRect().top + 52 < 0;
+  const on = currentView() === "log" && VIEW.log === "diary" && LOG_SEG === "list" && yr.getBoundingClientRect().top + 52 < safeTop();
   if(redraw || !$("fbMiniBar").innerHTML || $("fbMiniBar").dataset.y !== String(FB_Y)){ $("fbMiniBar").innerHTML = fbYrHTML(fbYears(FB_ES), false); $("fbMiniBar").dataset.y = FB_Y; }
   if(m.hidden === on) m.hidden = !on;
 }
@@ -10441,7 +10480,7 @@ function fbGoYear(y){
   const top = fbYOf(FB_ES[0] || { t:Date.now() }) === FB_Y;
   const el = top ? null : $("fbY-" + FB_Y), yr = $("fbYr");
   if(!el){ window.scrollTo(0, 0); return; }
-  const off = el.getBoundingClientRect().top + scrollY - ($("fbMiniBar").offsetHeight || 44) - 8;   // 年の帯を上の細い帯のすぐ下に   // 年の帯を上のカードのすぐ下に
+  const off = el.getBoundingClientRect().top + scrollY - ($("fbMiniBar").offsetHeight || 44) - 8 - safeTop();   // 年の帯を上の細い帯のすぐ下に   // 年の帯を上のカードのすぐ下に
   const room = document.documentElement.scrollHeight - innerHeight; if(off > room) $("flights").style.paddingBottom = Math.ceil(off - room) + "px";   // いちばん古い年でも頭まで送れるように、下に余白を足す（描き直すと消える）
   window.scrollTo(0, Math.max(0, off)); FB_Y = +y; yr.innerHTML = fbYrHTML(fbYears(FB_ES), true); fbMiniSync(true);
 }
@@ -10478,7 +10517,7 @@ function fbOpenView(key){
       ${e.kind !== "book" ? `<button type="button" class="fbicon" id="fvEdit" data-fvedit="${e.key}" aria-label="便を記録・直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>` : ""}</div>
     <div class="fbcard fvhead"><p class="when">${esc(head)}</p>
       <div class="codes"><div><b>${esc(code(a))}</b><span>${esc(godShort(a))}</span></div><i aria-hidden="true">→</i><div class="r"><b>${esc(code(b))}</b><span>${esc(godShort(b))}</span></div></div>
-      ${e.kind === "fly" ? `<div class="times"><span><small>出発</small><b>${hmOf(fbDepAt(f))}</b></span><span><small>到着</small><b>${hmOf(f.actSrc ? f.actArr : f.arr)}</b></span></div>${f.actSrc ? `<p class="fvsrc">チェックイン ${hmOf(f.dep)}〜${hmOf(f.arr)}</p>` : ""}` : e.kind === "car" ? `<p class="fbcarline"><span class="fbcar">車など</span>空港のあいだを車などで移動しました</p>` : ""}</div>
+      ${e.kind === "fly" ? `<div class="times"><span><small>出発</small><b>${hmOf(fbDepAt(f))}</b></span><span><small>到着</small><b>${hmOf(f.actSrc ? f.actArr : f.arr)}</b></span></div>${f.actSrc ? `<p class="fvsrc">チェックイン ${hmOf(f.dep)}〜${hmOf(f.arr)}</p>` : ""}${f.man ? `<p class="fvsrc">手で足した同じ便の記録と、1便にまとめています</p>` : ""}` : e.kind === "car" ? `<p class="fbcarline"><span class="fbcar">車など</span>空港のあいだを車などで移動しました</p>` : ""}</div>
     <div class="fbtiles">${tiles}</div>
     ${fbMiniMap(e)}
     <h3 class="fbh">この区間の${e.kind === "car" ? "移動" : "便"}<small>${esc(godShort(a))} ⇄ ${esc(godShort(b))}</small><em>${sameRt.length}回</em></h3>
@@ -10629,19 +10668,19 @@ function fillSelects(){
   $("mAirline").onchange = syncMFare; $("mDate").onchange = syncMFare;
   $("mDate").max = new Date().toISOString().slice(0,10);
 }
-let editing = null;
+let editing = null, editFare = null;
 // 金額の入力（円）。空・おかしな値は null
 const priceOf = v => { const n = Math.round(Number(v)); return v !== "" && v != null && n >= 0 && n <= 10_000_000 ? n : null; };
 function openFlight(id){
   const f = S.flights.find(x => fid(x) === id); if(!f) return;
-  editing = f;
+  editing = f; const g = recMerged().flights.find(x => fid(x) === id) || f; editFare = g.fare || null;   // 同じ便の手入力があれば、その便名・運賃・座席・金額を入れておく
   $("fRoute").textContent = `${BY[f.from].name} → ${BY[f.to].name}`;
   $("fWhen").textContent = `${fmtDT(f.dep)} 出発　${fmtDT(f.arr)} 到着　${fmtKm(f.km)}km`
     + (SERVER && !demo ? (f.status === "verified" ? "　運航確認済み" : f.status === "no_data" ? "　運航データなし" : "　翌日以降に実際の運航記録と照らし合わせます") : "");
-  $("fAirline").value = f.airline || "";
-  $("fNo").value = f.no ? (f.airline === "OT" ? f.no : f.no.slice(2)) : "";
-  $("fMsg").textContent = ""; syncPrefix(); syncFare(); $("fPrice").value = f.price || "";
-  $("fSeat").textContent = f.seat ? `座席 ${f.seat}` : "";
+  $("fAirline").value = g.airline || "";
+  $("fNo").value = g.no ? (g.airline === "OT" ? g.no : g.no.slice(2)) : "";
+  $("fMsg").textContent = ""; syncPrefix(); syncFare(); $("fPrice").value = g.price || "";
+  $("fSeat").textContent = g.seat ? `座席 ${g.seat}` : "";
   $("fCar").checked = isCar(f);
   if($("dStamp").open) $("dStamp").close();
   $("dFlight").showModal();
@@ -10685,7 +10724,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-cand
   const no = b.dataset.cand, m = /^([A-Z0-9]{2})(\d{1,4}[A-Z]?)$/.exec(no); if(!m) return;
   if(ALBY[m[1]] && /^\d+$/.test(m[2])){ $("fAirline").value = m[1]; $("fNo").value = m[2]; } else { $("fAirline").value = "OT"; $("fNo").value = no; }
   syncPrefix(); syncFare();
-  document.querySelectorAll("[data-cand]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); track("fcand_pick", no); });
+  document.querySelectorAll("[data-cand]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); track("fcand_pick"); });
 /* ---------- 乗る便の候補から1回で記録（11/25 23時05分・本人が貼った案の7番） ----------
    ・いまいる空港（今日チェックインした空港・なければ判定範囲の中の空港）の今日の運航情報（airport-now・ODPT）から、これから出る便といま着いた便を並べる
    ・押すと確認の1枚（便名・区間・時刻・機材）→「記録する」の1回で記録
@@ -10913,7 +10952,7 @@ document.addEventListener("click", e => {
 });
 function syncPrefix(){ const v = $("fAirline").value; $("fPrefix").textContent = v && v !== "OT" ? v : "";
   $("fNo").placeholder = v === "OT" ? "例：ABC123" : "例：501"; $("fNo").inputMode = v === "OT" ? "text" : "numeric"; }
-function syncFare(){ const opts = editing ? fareSeatSync($("fAirline").value, editing.dep, editing.fare, "fFare") : "";
+function syncFare(){ const opts = editing ? fareSeatSync($("fAirline").value, editing.dep, editing.fare || editFare, "fFare") : "";
   $("fFareBox").hidden = !opts; }
 $("fAirline").onchange = () => { syncPrefix(); syncFare(); };
 $("fCancel").onclick = () => $("dFlight").close();
@@ -10948,6 +10987,9 @@ $("mAdd").onclick = async () => {
   const f=+$("mFrom").value, t=+$("mTo").value, d=$("mDate").value, m=$("mMsg");
   if(!f || !t || !d){ m.textContent="出発空港、到着空港、搭乗日をすべて選んでください。"; m.className="msg err"; return; }
   if(f===t){ m.textContent="出発と到着に同じ空港は選べません。"; m.className="msg err"; return; }
+  const nw = { from:f, to:t, days:[d], airline:$("mAirline").value || null, no:mNoValue() };
+  if(S.flights.some(x => !isCar(x) && recSame(recOfF(x), nw)) || S.manual.some(x => recSame(recOfM(x), nw) === 2)){   // 手入力どうしは便名まで同じときだけ（便名なしの2回目は、同じ日の往復などの別の記録）
+    m.textContent = "この便は、もう日誌にあります。同じ日にこの区間をもう1回乗ったときは、両方の便に便名を入れると別の便として足せます。"; m.className = "msg err"; return; }
   const done = () => { m.textContent=`${BY[f].name} → ${BY[t].name} を日誌に追加しました。`; m.className="msg"; };
   if(SERVER && !demo){
     if(!user){ m.textContent="ログインしてください。"; m.className="msg err"; return; }
@@ -11048,6 +11090,7 @@ function goTab(v, seg){
   document.querySelectorAll("nav.tabs button").forEach(x => x.removeAttribute("aria-current"));
   b.setAttribute("aria-current","page"); LAST_TAB[MODE] = v;
   const wasOps = $("v-ops").classList.contains("on");
+  if(currentView() !== v) trackScreen("tab_" + v);
   if(v === "sg"){ if(!SG_FORCE && currentView() === "sg") SG_PAGE = "main"; SG_FORCE = false; DIRTY.sg = true; }
   if(v === "log" && currentView() !== "log" && typeof setLogSeg === "function") setLogSeg("list");   // ほかのタブから来たら日誌などの一覧（記録帳の入力は閉じる）
   document.querySelectorAll("section.view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
@@ -12408,7 +12451,7 @@ window.addEventListener("popstate", () => {
 { const sm = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.showModal = function(){
     const was = this.open; sm.apply(this, arguments);
-    if(!was && this.open){ if(!this.cxOn){ this.cxOn = true; this.addEventListener("close", () => { if(!this.open) cxPop(this); }); } cxPush(this); }
+    if(!was && this.open){ if(/^d[A-Z]/.test(this.id)) trackScreen(this.id.slice(1).toLowerCase()); if(!this.cxOn){ this.cxOn = true; this.addEventListener("close", () => { if(!this.open) cxPop(this); }); } cxPush(this); }
   }; }
 // 3D：× のほかに、左の端（24px）から右へ引いても閉じる（指に付いて動き、3割か速くはらったら閉じる）。端から始めた指は 3D を回さない
 { let st = null;
@@ -14746,7 +14789,7 @@ const jstDay = t => new Date(t + 9 * 3600_000).toISOString().slice(0, 10);
 const factKey = f => f.no && BY[f.from] && BY[f.from].iata !== "—" ? `${f.no.toUpperCase()}|${jstDay(f.dep)}|${BY[f.from].iata}` : null;
 async function loadFacts(){
   if(!SERVER || demo) return;
-  const items = [...new Set(S.flights.map(factKey).filter(Boolean))].slice(-300).map(k => { const [f, d, a] = k.split("|"); return { f, d, a }; });
+  const items = [...new Set(recMerged().flights.map(factKey).filter(Boolean))].slice(-300).map(k => { const [f, d, a] = k.split("|"); return { f, d, a }; });
   const key = JSON.stringify(items); if(!items.length || key === FACTS_KEY) return; FACTS_KEY = key;
   try{ const r = await fetch(SORAMEMO_CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/flight_facts", { method:"POST",
       headers:{ "Content-Type":"application/json", apikey:SORAMEMO_CONFIG.supabaseAnonKey, Authorization:"Bearer " + SORAMEMO_CONFIG.supabaseAnonKey }, body:JSON.stringify({ p:items }) });
@@ -14761,9 +14804,9 @@ const typeName = t => TYPE_NAME[t] || t;
 //   車などの移動（11/11 の決定）と記録帳の便は入れず、数だけ別に返す（画面では「別に数えています」の1行）
 function passStats(y){
   const inY = t => y === "all" || new Date(t).getFullYear() === y;
-  const inYf = S.flights.filter(f => inY(f.dep)), cars = inYf.filter(isCar);
+  const R = recMerged(), inYf = R.flights.filter(f => inY(f.dep)), cars = inYf.filter(isCar);
   const fl = flyOnly(inYf).map(f => ({ from:f.from, to:f.to, km:f.km, airline:f.airline, min:fbMin(f), est:f.actSrc !== "odpt" }));
-  const mn = S.manual.filter(m => inY(m.d.replaceAll("-", "/")));
+  const mn = R.manual.filter(m => inY(m.d.replaceAll("-", "/")));
   const all = fl, tot = all.reduce((x, f) => x + f.km, 0), mins = all.reduce((x, f) => x + f.min, 0), est = all.some(f => f.est);
   const aps = new Set(), als = new Map(), rts = new Map();
   for(const f of all){ aps.add(f.from); aps.add(f.to); if(f.airline && ALBY[f.airline]) als.set(f.airline, (als.get(f.airline) || 0) + 1);
@@ -14785,7 +14828,7 @@ const LIVERY_AIR = /*@LIVERY_AIR@*/{};
 const LIVERY_TERM = /*@LIVERY_TERM@*/{};   // 運航の期間 { 登録記号: [始まる日, 終わる日] }（分かっているものだけ。組み立てのときに liveries.ts から入れる）
 function fleetStats(){
   const regs = new Map(), types = new Map();
-  for(const f of S.flights){ const x = FACTS.get(factKey(f)); if(!x || !x.reg) continue;
+  for(const f of recMerged().flights){ const x = FACTS.get(factKey(f)); if(!x || !x.reg) continue;
     const r = regs.get(x.reg) || { reg:x.reg, type:x.type || x.aircraft || "", n:0, last:0, first:Infinity };
     r.n++; r.last = Math.max(r.last, f.dep); r.first = Math.min(r.first, f.dep); if(!r.type && (x.type || x.aircraft)) r.type = x.type || x.aircraft; regs.set(x.reg, r); }
   for(const r of regs.values()) if(r.type) types.set(r.type, (types.get(r.type) || 0) + 1);
@@ -14947,11 +14990,11 @@ function exportData(kind){
   const ap = id => ({id, iata:BY[id] ? BY[id].iata : "", name:BY[id] ? BY[id].name : ""});
   const more = x => ({fare:x.fare || null, fare_name:fareName(x.fare) || null, seat:x.seat || null, price:x.price ?? null});
   let blob, name;
-  if(kind === "json"){
+  if(kind === "json"){ const { dup } = recMerged();
     const out = { app:"soramemo", exported_at:d.toISOString(),
       checkins:S.checkins.map(c => ({at:new Date(c.t).toISOString(), airport:ap(c.a), terminal:c.term || null, accuracy_m:c.acc})),
       flights:S.flights.map(f => ({dep:new Date(f.dep).toISOString(), arr:new Date(f.arr).toISOString(), from:ap(f.from), to:ap(f.to), km:Math.round(f.km), airline:f.airline || null, flight_no:f.no || null, ...more(f)})),
-      manual:S.manual.map(m => ({date:m.d, from:ap(m.from), to:ap(m.to), airline:m.airline || null, flight_no:m.no || null, ...more(m)})),
+      manual:S.manual.map(m => ({date:m.d, from:ap(m.from), to:ap(m.to), airline:m.airline || null, flight_no:m.no || null, ...(dup.has(m) ? {same_as_checkin:true} : {}), ...more(m)})),   // 全部の記録をそのまま残し、チェックインの便と同じものには印を付ける
       international:(S.intl || []).map(g => ({date:g.d, from:g.dep, to:g.arr, flight_no:g.no || null, seat:g.seat || null, km:g.km || null, dep:g.depAt ? new Date(g.depAt).toISOString() : null, arr:g.arrAt ? new Date(g.arrAt).toISOString() : null})) };
     blob = new Blob([JSON.stringify(out, null, 1)], {type:"application/json"}); name = `soramemo-${stamp}.json`;
   } else {
@@ -14959,9 +15002,10 @@ function exportData(kind){
     const code = id => BY[id] && BY[id].iata !== "—" ? BY[id].iata : (BY[id] ? godShort(BY[id]) : "");
     const ymd = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`; };
     const cols = x => [fareName(x.fare), x.seat || "", x.price ?? ""];
+    const R = recMerged();   // 1行＝1便。同じ便の手入力はフライトの行にまとめる
     const rows = [["日付","出発","到着","航空会社","便名","距離km","種類","運賃","座席","払った金額"],
-      ...S.flights.map(f => [ymd(f.dep), code(f.from), code(f.to), f.airline || "", f.no || "", Math.round(f.km), "チェックイン", ...cols(f)]),
-      ...S.manual.map(m => [m.d, code(m.from), code(m.to), m.airline || "", m.no || "", Math.round(km(BY[m.from], BY[m.to])), "記録帳", ...cols(m)]),
+      ...R.flights.map(f => [ymd(f.dep), code(f.from), code(f.to), f.airline || "", f.no || "", Math.round(f.km), "チェックイン", ...cols(f)]),
+      ...R.manual.map(m => [m.d, code(m.from), code(m.to), m.airline || "", m.no || "", Math.round(km(BY[m.from], BY[m.to])), "記録帳", ...cols(m)]),
       ...(S.intl || []).map(g => [g.d, g.dep, g.arr, g.no ? g.no.slice(0, 2) : "", g.no || "", Math.round(g.km || 0), "国際線", "", g.seat || "", ""])];
     blob = new Blob(["\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n")], {type:"text/csv"}); name = `soramemo-flights-${stamp}.csv`;
   }
@@ -15069,10 +15113,10 @@ function fareOf(rec, t){ const tb = fareTable(rec.airline, t); if(!tb) return nu
   const chosen = want ? FARES[tb].find(r => r[0] === want) : null, row = chosen || FARES[tb].find(r => r[0] === FARE_DEFAULT[tb]);
   return { table:tb, id:row[0], label:row[1], rate:row[2], bonus:row[3], assumed:!chosen }; }
 function statusRows(){
-  const rows = [];
-  for(const f of S.flights){ if(isCar(f)) continue;   // 車などの移動は便ではないので、成績の目安にも修行にも数えない（11/11）
+  const rows = [], R = recMerged();   // 手で足した同じ便は1便に（ポイントを二重に数えない）
+  for(const f of R.flights){ if(isCar(f)) continue;   // 車などの移動は便ではないので、成績の目安にも修行にも数えない（11/11）
     rows.push({t:f.dep, from:f.from, to:f.to, km:f.km, airline:f.airline, fare:f.fare, price:f.price || null, ref:f, kind:"flight"}); }
-  for(const m of S.manual){ const t = Date.parse(m.d + "T12:00:00+09:00"); rows.push({t, from:m.from, to:m.to, km:km(BY[m.from], BY[m.to]), airline:m.airline, fare:m.fare, price:m.price || null, ref:m, kind:"manual"}); }
+  for(const m of R.manual){ const t = Date.parse(m.d + "T12:00:00+09:00"); rows.push({t, from:m.from, to:m.to, km:km(BY[m.from], BY[m.to]), airline:m.airline, fare:m.fare, price:m.price || null, ref:m, kind:"manual"}); }
   return rows;
 }
 function statusSummary(year){
@@ -15845,7 +15889,7 @@ function renderOps(){
   $("opsLegend").textContent = !def.detail && def.app ? `${def.name}は、滑走路の位置（AIP JAPAN 2026年10月1日版の AD 2.12）と、風・実際の機体から「どちら向きに使っているか」を出しています。太い点線は、その向きで使う ILS の進入経路、白い点はその上のフィックスです。細かい点線は、その進入につながる標準到着経路（RNAV STAR）で、入口のフィックスの名前を付けています。経路は、AIP JAPAN（2026年10月1日版）の進入・到着チャートの座標をもとに そらメモ が作ったもので、国が作ったものではなく、最新でない場合があります。実際は管制の指示で途中を短くすることが多く、線はおおよそです。${def.sid ? `青の点線は、標準出発経路（RNAV SID。行き先の方向ごと）です。${def.rwy.length > 1 ? `${def.name}は、どちらの滑走路から離陸するかを管制がその都度決めるため、両方の滑走路からの経路を出しています（主な方向のものだけ）。` : ""}` : "出発経路はまだ入れていません（滑走路の向きに短い線だけ）。"}${def.noObs ? "伊丹の14運用は、32Lの進入で近づいて空港の西側を回り14Rに降りる「周回進入」で、回る部分の線は そらメモ が滑走路の位置から作ったおおよその線です。14運用でも着陸機は32Lの進入の線を通るため、伊丹は、着陸機の線では向きを見分けられないため、離陸した機体を最初に見た位置が空港のどちら側か（8km以内・まだ低い機体）で判定し、そろわないときは風から推定しています。" : ""}航空機の運航には使えません。` : !def.detail ? `${def.name}は、滑走路の位置（AIP JAPAN 2026年10月1日版の AD 2.12）と、風・実際の機体から「どちら向きに使っているか」を出しています。太い点線は、今の向きの最終進入（滑走路の延長線、約10海里）で、実際の経路ではありません。平行な滑走路は、どちらも着陸・離陸に使う前提の表示です。進入・出発・到着の経路は、空港ごとに AIP から足していきます。航空機の運航には使えません。` : "太い点線は、いまの運用と天気で使うと推定した進入の経路、白い点はその上のフィックスです。経路は、AIP JAPAN（2026年10月1日版）の進入チャートの座標をもとに そらメモ が作ったもので、国が作ったものではなく、最新でない場合があります。実際は管制の指示で途中を短くすることが多く、LDA の最後の曲がる部分は目で見て飛ぶため、線はおおよそです。航空機の運航には使えません。青の点線は、その運用で使う主な標準出発経路（RNAV SID。AIP の同じ版から作成）で、行き先の方向ごとに分かれます。時間帯によって経路が変わるもの（ROVER・BEKLA）は、いまの時刻のものを出しています。細かい点線は、その進入につながる標準到着経路（RNAV STAR）で、入口の名前を付けています（深夜早朝の経路は出していません）。";
   // prov：気象通報も実際の機体もなく、決め打ちの向きを出しているとき（一覧のカードは「—」にする。11/24 見直し B の5）
   OPS_CUR = { def, op, rw, prov: OPS_MODE === "auto" && !obs && !OPS_WX }; if(OPS_WX) ohLastSave(); if(OH_LIST()) opsHubRender();
-  opsScopeChips(); drawOpsMap(rw, op, plus, mode, est.good); opsLegendKey(); renderSpots(def, op, rw); if(LOC_LAST && OPS_MAP) opsLocDraw(); applyOpsView(); if(VIEW.ops === "runway" && LOC_WATCH == null) opsLocStart();
+  opsScopeChips(); drawOpsMap(rw, op, plus, mode, est.good); fr24Draw(); opsLegendKey(); renderSpots(def, op, rw); if(LOC_LAST && OPS_MAP) opsLocDraw(); applyOpsView(); if(VIEW.ops === "runway" && LOC_WATCH == null) opsLocStart();
 }
 // 見方の帯：はじめは左端（案内板）から。選んでいる見方が画面の外のときだけ、見えるところまで送る（11/13 の見回り：開くと滑走路まで送られていた）
 function opsViewsReveal(x = 0){
@@ -16452,6 +16496,7 @@ async function loadTraffic(){
     if(Array.isArray(p.trail) && p.trail.length > 1 && p.phase !== "other")
       L.polyline([...p.trail, [p.lat, p.lon]], { color:c, weight:p.phase === "arr" ? 3 : 2.5, opacity:.85 }).addTo(TRAFFIC_LAYER);
     const mk = L.marker([p.lat, p.lon], { icon:planeIcon(p), zIndexOffset:p.phase === "arr" ? 1000 : 0 }); TRAFFIC_MK.push({ mk, p });
+    mk.on("click", () => { FR24_SEL = { ap:OPS_AP, reg:p.reg, cs:p.callsign }; fr24Draw(); });
     mk
       .bindTooltip(`${esc(p.callsign || "（便名不明）")}${p.type ? "（" + esc(p.type) + "）" : ""}<br>${p.alt_ft != null ? p.alt_ft.toLocaleString("ja-JP") + "ft・" : ""}${p.kt != null ? p.kt + "ノット" : ""}${p.fpm != null && Math.abs(p.fpm) >= 300 ? `・${p.fpm > 0 ? "上昇" : "降下"}中` : ""}`).addTo(TRAFFIC_LAYER);
     { const el = mk.getElement(); if(el) el.setAttribute("aria-label", `${p.callsign || "便名不明"}（${p.phase === "arr" ? "到着" : "出発"}${p.alt_ft != null ? "・" + p.alt_ft.toLocaleString("ja-JP") + "フィート" : ""}）`); }
@@ -16475,6 +16520,23 @@ function trafficInView(){
   const bd = OPS_MAP.getBounds();
   return { all:ps.length, inside:ps.filter(p => Number.isFinite(+p.lat) && Number.isFinite(+p.lon) && bd.contains([+p.lat, +p.lon])).length };
 }
+/* Flightradar24 で開く（12/22 本人「フライトレーダー24とかにアクセスできるように」）：外へのリンクだけ。
+     地図やデータの埋め込み・取り込みはしない（Flightradar24 の利用規約 2.1・2.3・5.3。2026/6/23 版）。ロゴも使わない（10.3）
+     空港は /airport/hnd、機体は /data/aircraft/ja801a（12/22 に実際に開いて確かめた形）。便名だけの URL は開けるか確かめられなかったので使わない
+     iPhone に Flightradar24 のアプリがあれば、リンクを iOS がアプリで開く（同社の apple-app-site-association に /airport/ がある） */
+const FR24_I = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
+const fr24A = (path, text, k) => `<a class="fr24a${k === "day" ? " rbtn line" : ""}" data-fr24="${k}" href="https://www.flightradar24.com/${path}" target="_blank" rel="noopener noreferrer">${esc(text)}${FR24_I}</a>`;
+const fr24Reg = reg => /^[A-Z0-9][A-Z0-9-]{2,9}$/.test(reg || "") ? "data/aircraft/" + reg.toLowerCase() : null;
+let FR24_SEL = null;   // 地図で押した機体 { ap, reg, cs }。30秒ごとの読み直しで印が作り直されても残す
+function fr24Draw(){
+  const el = $("opsFr24"); if(!el) return;
+  if(FR24_SEL && FR24_SEL.ap !== OPS_AP) FR24_SEL = null;
+  const s = FR24_SEL, p = s && fr24Reg(s.reg);
+  el.innerHTML = fr24A("airport/" + OPS_AP.toLowerCase(), `${opsDef().name}を Flightradar24 で見る`, "ap")
+    + (p ? fr24A(p, `${s.cs ? csFlight(s.cs) + "・" : ""}${s.reg} を見る`, "plane") : "")
+    + `<small role="status">${p ? "" : s ? "この機体は登録記号が分からないため、機体のページは開けません。" : "地図の機体を押すと、その機体のページも開けます。"}</small>`;
+}
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-fr24]"); if(a) track("ops_fr24", a.dataset.fr24); });
 function trafficNoteDraw(){
   const d = TRAFFIC_LAST, el = $("trafficNote"); if(!d || !el || !Array.isArray(d.planes)) return;
   const arr = d.planes.filter(p => p.phase === "arr").length, dep = d.planes.filter(p => p.phase === "dep").length, v = trafficInView();
@@ -17032,7 +17094,7 @@ function planeHTML(reg, hist, pred){
       <div class="rsec"><b>今日</b><span>${predDay(Date.now())}</span></div>
       ${tl || `<p class="hint">今日この機体が飛んだ記録は、まだありません（日本の上空を飛んだ航空会社の便だけ記録しています）。</p>`}
       ${m.none ? "" : predBasis(m)}${m.none && tl ? predWarn({ steps:[] }) : predWarn(m)}
-      <div class="rbtns"><button type="button" class="rbtn" data-rot-conf>確からしさとは</button>${/^JA[0-9A-Z]{3,5}$/.test(reg) && SERVER ? `<button class="rbtn line" data-plpush="${esc(reg)}" type="button">近づいたら知らせる</button>` : ""}</div>
+      <div class="rbtns"><button type="button" class="rbtn" data-rot-conf>確からしさとは</button>${/^JA[0-9A-Z]{3,5}$/.test(reg) && SERVER ? `<button class="rbtn line" data-plpush="${esc(reg)}" type="button">近づいたら知らせる</button>` : ""}${fr24Reg(reg) ? fr24A(fr24Reg(reg), "Flightradar24 で見る", "day") : ""}</div>
       ${hasMap ? `<div class="rmap"><b>今日の地図</b><div class="plmap" id="plMap" role="img" aria-label="今日飛んだ道すじと予想の地図"></div><div class="rlegend"><span><i></i>飛んだ</span><span><i class="p"></i>予想</span></div></div>` : ""}
       <p class="rnote">飛んだ便は機体の位置の記録（adsb.lol）から。出発・到着の空港は毎晩の航跡から入るので、今日の便は空いていることがあります。${PRED_NOTE}${pred && pred.method ? "特別塗装機は、航空会社の運航情報にある予定の便も使っています。" : ""}<b>予想です。保証しません。</b></p>${predOdpt(m)}</div></div>`}`;
 }
@@ -19945,7 +20007,9 @@ function sgYear(y = sgNowY()){
 //   修行の計算に入る記録した便ごとに、運賃の種類・搭乗ボーナス・確定のポイントを上書きできる。修行の保存（shugyo_prefs の data.fix）に入れ、便の記録は書き換えない
 //   形：fix[キー] = { fare?:"JAL:Y_FLEX", bonus?:400, pts?:1840, at:"YYYY-MM-DD" }。キーは便の記録なら f＋番号、手で足した便なら m＋番号（なければ日付と区間）
 const sgFixKey = r => r.kind === "flight" ? "f" + fid(r.ref) : "m" + (r.ref && r.ref.id != null ? r.ref.id : `${r.ref ? r.ref.d : ""}|${r.from}|${r.to}`);
-const sgFixOf = (r, g = sgGet()) => { const x = g.fix && g.fix[sgFixKey(r)]; return x && (x.fare || x.bonus != null || x.pts != null) ? x : null; };
+const sgFixOf = (r, g = sgGet()) => { const fx = g.fix; let x = fx && fx[sgFixKey(r)];
+  if(fx && !x && r.kind === "flight" && r.ref && r.ref.man) for(const m of r.ref.man) x = x || fx[sgFixKey({ kind:"manual", ref:m, from:m.from, to:m.to })];   // まとめた手入力の便で直した数も使う
+  return x && (x.fare || x.bonus != null || x.pts != null) ? x : null; };
 // 数える運賃：直した運賃（その便の表の運賃のときだけ）→ 記録した運賃 → よく使われる運賃
 const sgFixFare = (r, fr, fx) => fx && fx.fare && fx.fare.startsWith(fr.table + ":") && FARES[fr.table].some(x => x[0] === fx.fare.slice(fr.table.length + 1)) ? fx.fare : r.fare || sgCode(fr.table === "JAL" ? "JAL" : "ANA", fr.id, r.t);
 // 搭乗ボーナスを選び直した数（auto）と、確定の数を上書きした数（pts）。auto は「自動で数えた数」として残す
@@ -21657,7 +21721,7 @@ fillSelects(); showVlog();
 if(SERVER){ S = blank(); render(); updateAuthUI(); initServer(); } else { load(); render(); updateAuthUI(); }
 applyLayout(); renderPersonaSettings(); LAST_TAB.rally = loTabs()[0];   // 構成：タブの並びと、はじめに開くタブ
 setGameOn(GAME_ON); setAnalytics(ANALYTICS_ON); $("anaRow").hidden = !SERVER; renderInstall();
-track("open", MODE);
+track("open", MODE); trackScreen("tab_" + currentView());
 /* ログインの回数制限（この端末の中）。連打やコードの総当たりを減らす。サーバー側の上限は Supabase の Auth 設定で別に決める */
 const LOGIN_GUARD = {
   get(k){ try{ return JSON.parse(localStorage.getItem("soramemo." + k) || "null"); }catch(e){ return null; } },
@@ -21669,7 +21733,7 @@ $("logout").onclick = async () => { srvCacheDrop(user && user.id); if(sb) await 
    ・プロフィールは user_profiles（表示名・使い方の答え）。同意は agree_terms(規約の版, プライバシーポリシーの版) で記録する
    ・今いる利用者は同意が空なので、次に開いたときに一度だけ同意の画面を出す（版が変わったときも出す）
    ・表が読めないとき（まだ移行していないサーバー）は、これまでどおり使えるようにする（画面で止めない） */
-const TERMS_VER = "2026-10-15", PRIVACY_VER = "2026-12-15";   // 利用規約・プライバシーポリシーの改定日（terms.html・privacy.html の改定日と同じにする）
+const TERMS_VER = "2026-10-15", PRIVACY_VER = "2026-12-22";   // 利用規約・プライバシーポリシーの改定日（terms.html・privacy.html の改定日と同じにする）
 // コードのけた数：config.js の otpLength（Supabase の Email OTP Length と同じ値）。書いていなければ、今のログインと同じく6〜10けたを受け付ける
 const OTP_LEN = (() => { const n = +((typeof SORAMEMO_CONFIG !== "undefined" && SORAMEMO_CONFIG.otpLength) || 0); return n >= 6 && n <= 10 ? n : 0; })();
 const AU_STEPS = ["email", "code", "name", "survey", "terms", "location"];
