@@ -88,7 +88,11 @@ async def page(b, port, w=390, h=844, failglb=False):
 async def nowide(pg):
     return await pg.evaluate("(() => { const W = innerWidth; const d = document.querySelector('#dP3[open]'); if(!d) return 'closed'; const bad = [...d.querySelectorAll('.dlg *')].filter(e => { if(e.closest('.p3stage')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > W + 1); }).map(e => e.className || e.tagName); return d.scrollWidth <= W + 1 && !bad.length ? true : bad.slice(0, 5); })()")
 async def accHex(pg):
-    return await pg.evaluate("P3V && P3V.model ? [...new Set(P3V.model.userData.acc.map(m => '#' + m.color.getHexString()))] : null")
+    # 塗装の絵を当てているとき（P3_LOGO など）は、絵の尾翼の所の色を読む。当てていないときは材質の色
+    return await pg.evaluate("""(() => { if(!P3V || !P3V.model) return null; const U = P3V.model.userData, lv = P3V.air && U.lv && U.lv.lvT.value;
+      if(!lv) return [...new Set(U.acc.map(m => '#' + m.color.getHexString()))];
+      const c = lv.image, B = U.lv.lvB.value, x = Math.round((U.fin.mx - B.x) / (B.y - B.x) * c.width), y = Math.round((1 - (U.fin.y0 + U.fin.h * .9 - B.z) / B.w) * c.height / 2);
+      const p = c.getContext('2d').getImageData(x, y, 1, 1).data; return ['#' + [p[0], p[1], p[2]].map(v => v.toString(16).padStart(2, '0')).join('')]; })()""")
 async def shot(pg, name):
     os.makedirs(SHOTS, exist_ok=True); await pg.wait_for_timeout(250); await pg.screenshot(path=os.path.join(SHOTS, name + '.png'))
 async def main():
