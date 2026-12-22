@@ -65,6 +65,7 @@ async def main():
         r = await add('521'); check('3 同じ便は足さない', 'もう日誌にあります' in r[0] and r[1] == 0, r)
         r = await add(''); check('3 便名なしも足さない', 'もう日誌にあります' in r[0] and r[1] == 0, r)
         r = await add('505'); check('3 便名が違えば足せる', '追加しました' in r[0] and r[1] == 1, r)
+        r = await add('0505'); check('3 手で足した便と便名まで同じなら足さない', 'もう日誌にあります' in r[0] and r[1] == 1, r)
         # ---- 4 iPhone の上の余白
         cdp = await c.new_cdp_session(pg); await cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets':{'top':62,'bottom':34}})
         await pg.evaluate(SETUP, True); await pg.evaluate("setLogSeg('list'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('flights').style.minHeight = '3000px'")

@@ -10977,7 +10977,7 @@ $("mAdd").onclick = async () => {
   if(!f || !t || !d){ m.textContent="出発空港、到着空港、搭乗日をすべて選んでください。"; m.className="msg err"; return; }
   if(f===t){ m.textContent="出発と到着に同じ空港は選べません。"; m.className="msg err"; return; }
   const nw = { from:f, to:t, days:[d], airline:$("mAirline").value || null, no:mNoValue() };
-  if(S.flights.some(x => !isCar(x) && recSame(recOfF(x), nw)) || S.manual.some(x => recSame(recOfM(x), nw))){
+  if(S.flights.some(x => !isCar(x) && recSame(recOfF(x), nw)) || S.manual.some(x => recSame(recOfM(x), nw) === 2)){   // 手入力どうしは便名まで同じときだけ（便名なしの2回目は、同じ日の往復などの別の記録）
     m.textContent = "この便は、もう日誌にあります。同じ日にこの区間をもう1回乗ったときは、両方の便に便名を入れると別の便として足せます。"; m.className = "msg err"; return; }
   const done = () => { m.textContent=`${BY[f].name} → ${BY[t].name} を日誌に追加しました。`; m.className="msg"; };
   if(SERVER && !demo){
