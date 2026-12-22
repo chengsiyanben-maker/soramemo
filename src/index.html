@@ -10,6 +10,7 @@
 <script>/* サーバーの部品（supabase-js）を、本体（約1MB の script）を読むのと並べて先に取り始める（11/13 速さ）。開いた直後の app_status・airport_notices・current_events が早く出る。URL は SUPABASE_JS と同じにする（t128 で確かめる） */
 if(window.SORAMEMO_CONFIG && window.SORAMEMO_CONFIG.supabaseUrl){ const l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.id = "sbPreload"; l.href = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"; document.head.appendChild(l); }</script>
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-itunes-app" content="app-id=6843208033">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="そらメモ">
@@ -5486,6 +5487,7 @@ div.rwdh{cursor:default}
   <section class="mp-sec" data-mp-sec="adv" aria-labelledby="mpAdv"><h4 id="mpAdv">詳しい設定</h4>
     <div class="set-row"><div>デモモード<small>空港を選んでチェックインを試せます。記録は本番とは別です。</small></div><button class="btn2" id="toggleDemo">開始</button></div>
     <div class="set-row"><div>判定のしくみ<small>出発と到着の空港で24時間以内にチェックインし、移動速度が時速1,000km以下ならフライトとして記録します。</small></div></div>
+    <div class="set-row" id="storeRow"><div>iPhone のアプリ<small>App Store で無料で入れられます。同じアカウントでログインすると、記録はそのまま使えます。</small></div><a class="btn2" href="https://apps.apple.com/jp/app/id6843208033" target="_blank" rel="noopener">App Store</a></div>
     <div class="set-row" id="installRow"><div>ホーム画面に追加<small>アプリのように、ホーム画面から開けるようにします。iPhone・Android・パソコンで使えます。</small></div><button class="btn2" data-install="go">追加する</button></div>
     <div class="set-row" id="anaRow"><div>使われ方とエラーを送る<small>アプリの改善のため、開いた画面や使った機能、エラーを送ります。利用者のIDや位置は含みません。</small></div><button class="btn2" id="anaToggle" aria-pressed="true">送る（オン）</button></div>
     <div class="set-row" id="dataRow"><div>データの使い方<small>統計に使うか、案内や調査に協力するかを選べます。</small></div><button class="btn2" id="openData">選ぶ</button></div>
@@ -10290,7 +10292,7 @@ function fbYearHTML(es){
   const tile = (l, v) => `<div class="fbtile"><small>${l}</small><div>${v}</div></div>`;
   return `<div class="fbtiles">${tile("便", `<b>${st.n}</b><small>便</small>`)}${tile("路線", `<b>${st.rt}</b><small>路線（往復で1つ）</small>`)}${tile("距離", `<b>${fmtKm(st.km)}</b><small>km</small>`)}${tile("空の上", fbDur(st.min) + (st.est ? `<small class="fbest">（推定を含む）</small>` : ""))}</div>
     ${st.car ? `<p class="fbnote">車など ${st.car}（${fmtKm(st.carKm)} km）は、便・距離・空の上に入れず別に数えています。</p>` : ""}
-    ${plusOn() ? `<div class="fbshr"><button class="fbpill" type="button" data-fbyshare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>この年を画像で共有</button></div>` : ""}
+    ${st.n ? `<div class="fbshr"><button class="fbpill" type="button" data-fbyshare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>この年を画像で共有</button></div>` : ""}
     <h3 class="fbh">月ごとの便の数</h3>
     <div class="fbcard fbbars"><div class="bars" role="img" aria-label="${FB_Y}年の月ごとの便の数：${months.map((x, i) => `${i + 1}月 ${x.n}便`).join("、")}">${months.map((x, i) => `<div class="bar"><em>${x.n || ""}</em><i style="height:${x.n ? Math.max(6, x.n / mx * 100) : 0}%"${x.n ? "" : ' class="z"'}></i><small>${i + 1}</small></div>`).join("")}</div>
       ${best ? `<p class="fbnote">距離がいちばん長かった月：${best}月（${fmtKm(months[best - 1].km)} km）</p>` : ""}</div>
@@ -10518,7 +10520,7 @@ document.addEventListener("click", async e => {
   const sh = t.closest("[data-fvshare]"); if(sh){ fbOpenShare(sh.dataset.fvshare); return; }
   const sw = t.closest("[data-fbsw]"); if(sw && FB_SHARE && !sw.disabled){ if(sw.dataset.fbsw === "reg") FB_SHARE.showReg = !FB_SHARE.showReg; else FB_SHARE.showSeat = !FB_SHARE.showSeat; await fbShareRender(); const n = document.querySelector(`[data-fbsw="${sw.dataset.fbsw}"]`); if(n) n.focus(); return; }
   if(t.closest("#fbShareGo") && FB_SHARE){ const s = FB_SHARE, cv = await fbPassCard(s); $("dFbShare").close(); if($("dFbView").open) $("dFbView").close(); openShare(cv, `soramemo-flight-${code(BY[s.e.f.from])}-${code(BY[s.e.f.to])}.png`); return; }
-  if(t.closest("[data-fbyshare]") && plusOn()) openShare(await yearCard(FB_Y), `soramemo-${FB_Y}.png`);
+  if(t.closest("[data-fbyshare]")) openShare(await yearCard(FB_Y), `soramemo-${FB_Y}.png`);
 });
 VIEW_RENDER.log = () => { FB_RT = null; renderLog(); window.scrollTo(0, 0); };
 // 成績：航空会社別とステータスの目安、年ごとの記録、航空会社別（成績の画面を開いたときだけ描く）
@@ -14662,13 +14664,13 @@ async function afterCheckout(){
   render(); say(PLUS ? "そらメモ＋が有効になりました。成績の画面で年間まとめが見られます。" : "反映に時間がかかっています。少したってからアプリを開き直してください。", !PLUS);
 }
 
-// 年間まとめ
+// 年間まとめ（12/22 本人「無料でいいよ」：フライト › 年のまとめ の「この年を画像で共有」はだれでも使える。くわしい内訳 #yrPlus は今までどおり）
 const SLOTS = [["朝", h => h >= 5 && h < 10], ["昼", h => h >= 10 && h < 16], ["夕方", h => h >= 16 && h < 20], ["夜", h => h >= 20 || h < 5]];
 function yearStats(y){
   const inY = t => new Date(t).getFullYear() === y;
-  const cs = S.checkins.filter(c => inY(c.t)), fs = S.flights.filter(f => inY(f.arr) && !isCar(f));   // 車などの移動は便に入れない（11/11）
+  const cs = S.checkins.filter(c => inY(c.t)), fs = fbEntries().filter(e => e.kind !== "car" && fbYOf(e) === y);   // 車などの移動は便に入れない（11/11）。便の数え方は「年のまとめ」の画面と同じ（手で足した便も入れる。12/22）
   const m = Array.from({length:12}, () => ({c:0, f:0}));
-  cs.forEach(c => m[new Date(c.t).getMonth()].c++); fs.forEach(f => m[new Date(f.arr).getMonth()].f++);
+  cs.forEach(c => m[new Date(c.t).getMonth()].c++); fs.forEach(f => m[new Date(f.t).getMonth()].f++);
   const season = [0,0,0,0]; cs.forEach(c => season[seasonOf(c.t)]++);
   const slot = SLOTS.map(([n, fn]) => [n, cs.filter(c => fn(new Date(c.t).getHours())).length]);
   const grp = Object.fromEntries(GROUPS.map(([g]) => [g, 0])); let unset = 0;
@@ -14679,7 +14681,7 @@ function yearStats(y){
   return { m, season, slot, grp, unset, ap, fresh:[...ap].filter(id => !before.has(id)), regions, longest, km:fs.reduce((x, f) => x + f.km, 0), cs, fs };
 }
 function monthBars(m){
-  const max = Math.max(1, ...m.map(x => x.c)), W = 320, H = 120, bw = W / 12;
+  const max = Math.max(1, ...m.map(x => Math.max(x.c, x.f))), W = 320, H = 120, bw = W / 12;
   return `<svg viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="月別のチェックイン数">${m.map((x, i) => {
     const h = Math.round(x.c / max * H), hf = Math.round(x.f / max * H);
     return `<rect x="${i*bw + 4}" y="${H - h}" width="${bw - 8}" height="${h}" rx="2" fill="var(--line)"/><rect x="${i*bw + 4}" y="${H - hf}" width="${bw - 8}" height="${hf}" rx="2" fill="var(--shu)"/>
@@ -14821,7 +14823,7 @@ async function yearCard(y){
   cells.forEach(([n, u], i) => { const x = 80 + (i % 2) * 460, yy = 400 + Math.floor(i / 2) * 170;
     ctx.fillStyle = PAL.ink; ctx.font = `800 84px ${GOTHIC}`; ctx.fillText(String(n), x, yy);
     ctx.fillStyle = PAL.sumi; ctx.font = `500 32px ${GOTHIC}`; ctx.fillText(u, x, yy + 48); });
-  const max = Math.max(1, ...st.m.map(x => x.c)), bx = 80, by = 1020, bw = 920 / 12, bh = 260;
+  const max = Math.max(1, ...st.m.map(x => Math.max(x.c, x.f))), bx = 80, by = 1020, bw = 920 / 12, bh = 260;
   st.m.forEach((x, i) => { const h = x.c / max * bh, hf = x.f / max * bh;
     ctx.fillStyle = PAL.line; ctx.fillRect(bx + i*bw + 10, by - h, bw - 20, h);
     ctx.fillStyle = PAL.shu; ctx.fillRect(bx + i*bw + 10, by - hf, bw - 20, hf);
@@ -15237,7 +15239,7 @@ const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), IS_ANDROID = /Andro
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL_EVT = e; renderInstall(); });
 window.addEventListener("appinstalled", () => { INSTALL_EVT = null; track("install", "done"); renderInstall(); });
 function renderInstall(){
-  if(NATIVE){ $("installRow").hidden = true; $("installBar").hidden = true; return; }   // iPhone のアプリの中では出さない（I3）
+  if(NATIVE){ $("storeRow").hidden = true; $("installRow").hidden = true; $("installBar").hidden = true; return; }   // iPhone のアプリの中では出さない（I3）
   const inst = isStandalone();
   $("installRow").hidden = inst;
   let later = false; try{ later = !!localStorage.getItem("soramemo.install.later"); }catch(e){}
@@ -21582,7 +21584,7 @@ async function openShare(cv, fname, mime = "image/png", opt = {}){
   if($("dAirport").open) $("dAirport").close();
   $("dShare").showModal();
 }
-$("shareGo").onclick = async () => { try{ await navigator.share({ files:[new File([shareBlob], $("shareGo").dataset.fname, {type:shareBlob.type || "image/png"})], text:"#そらメモ" }); }catch(e){} };
+$("shareGo").onclick = async () => { try{ await navigator.share({ files:[new File([shareBlob], $("shareGo").dataset.fname, {type:shareBlob.type || "image/png"})], text:"#そらメモ https://apps.apple.com/jp/app/id6843208033" }); }catch(e){} };
 $("shareClose").onclick = () => $("dShare").close();
 $("shareSave").onclick = () => track("share", "save");
 document.addEventListener("click", async e => { if(e.target.closest("#shareMap")) openShare(await mapCard(), "soramemo-map.png"); });   // 地図の見方のときだけある

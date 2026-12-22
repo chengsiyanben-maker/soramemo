@@ -29,6 +29,8 @@ if (!html.includes(tag)) throw new Error("config.js の読み込みが見つか�
 html = html.replace(tag, '<script src="capacitor.js"></script>' + tag);
 // ホーム画面に追加する案内（manifest）はアプリでは要らない
 html = html.replace(/<link rel="manifest"[^>]*>/, "");
+// Safari の「App Store で開く」の帯（12/22）もアプリでは要らない
+html = html.replace(/<meta name="apple-itunes-app"[^>]*>/, "");
 // 12/4 store-ready：外の CDN（cdn.jsdelivr.net）から読む部品を、アプリの中に入れる（電波がなくても開ける・審査の 2.5.2 で「あとから読み込むコード」と見られないため）
 //   中身は npm の同じ版（package.json の devDependencies。jsDelivr の /npm/ は npm のファイルをそのまま配っている）。web の方は今のまま CDN から読む
 //   マイクの文字起こし（@huggingface/transformers）は重い（モデルも別に取る）ので CDN のまま。報告 docs/pm/report-store-ready.md
