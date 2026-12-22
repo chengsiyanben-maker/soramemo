@@ -59,7 +59,7 @@ async def main():
             r = await run(OKD, **kw); check(f'2 {name}のときは頼まない', r == {'n':0, 'saved':False}, r)
         r = await run(OKD, pre='__rvNG = true'); check('3 部品がないときは頼んだことにしない', r == {'n':0, 'saved':False}, r)
         await pg.evaluate("openMyPage()"); await pg.locator('#rateP').scroll_into_view_if_needed(); await pg.wait_for_timeout(300)
-        r = await pg.evaluate("({ v:$('rateP').offsetHeight > 0, h:$('rateP').querySelector('a').href })")
+        r = await pg.evaluate("({ v:$('rateP').querySelector('a').offsetHeight >= 44, h:$('rateP').querySelector('a').href })")
         check('4 マイページに「App Store で評価する」', r['v'] and r['h'] == 'https://apps.apple.com/jp/app/id6843208033?action=write-review', r)
         await pg.screenshot(path=os.path.join(WORK, 't264-mypage.png'))
         pw = await page(LS); r = await pw.evaluate("(openMyPage(), rvArm(), { v:$('rateP').offsetHeight, T:rvArm.T })")
