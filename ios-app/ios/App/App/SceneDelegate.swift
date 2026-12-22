@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import AuthenticationServices
 import CoreLocation
+import StoreKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -30,6 +31,33 @@ class AppViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(FlightLogPlugin())
+        bridge?.registerPluginInstance(StoreReviewPlugin())
+    }
+}
+
+// 評価のお願い（12/22）。Apple の標準の窓を頼むだけ（審査 5.6.1）。頼む時機は web の側（src/index.html の rvArm）が決める。
+//   本当に出すかは iOS が決め、出たかどうかは分からない。TestFlight では出ない
+@objc(StoreReviewPlugin)
+public class StoreReviewPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "StoreReviewPlugin"
+    public let jsName = "StoreReview"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func request(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            guard let scene = self.bridge?.webView?.window?.windowScene, scene.activationState == .foregroundActive else {
+                call.reject("画面が前に出ていません", "NO_SCENE")
+                return
+            }
+            if #available(iOS 16.0, *) {
+                AppStore.requestReview(in: scene)
+            } else {
+                SKStoreReviewController.requestReview(in: scene)
+            }
+            call.resolve()
+        }
     }
 }
 

@@ -5435,6 +5435,7 @@ div.rwdh{cursor:default}
   <h4 class="mt-h" id="mpSetH">設定</h4>
   <section class="mt-sec mt-idx" aria-labelledby="mpSetH"><ul class="mt-menu" id="mpIdx"></ul></section>
   <p class="legal"><a href="terms.html" target="_blank" rel="noopener">利用規約</a>・<a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><span id="tokushohoLink">・<a href="tokushoho.html" target="_blank" rel="noopener">特定商取引法にもとづく表記</a></span></p>
+  <p class="legal" id="rateP" hidden><a href="https://apps.apple.com/jp/app/id6843208033?action=write-review">App Store で評価する</a></p>
   <p class="hint appver" id="appVer"></p>
   </div>
   <section class="mp-sec" data-mp-sec="acct" aria-labelledby="mpAcct"><h4 id="mpAcct">アカウント</h4>
@@ -9529,6 +9530,30 @@ function scQueued(){ const d = $("dStamp"); if(!SC || SC.queued || !d.open || !d
   d.addEventListener("pointercancel", () => { y0 = null; });
   d.addEventListener("close", () => { d.classList.remove("go", "still"); });
 })();
+/* 評価のお願い（12/22 本人「すべて作って」）。iPhone のアプリだけ。
+   出すのは Apple の標準の窓だけ（審査 5.6.1：自作の評価の画面は不可。前置きの質問・見返りも付けない）。出すかどうかの最後の判断は iOS がする（1年に3回まで・設定で切った人には出ない）。
+   頼むのは、印のカードを閉じて RV_WAIT の間なにも触らず、ほかの画面も開いていないとき。印が3つ以上・2日以上に分かれている人だけ。前に頼んでから120日は頼まない。
+   デモ・送信待ち・サーバーの返事待ち・取り消された印のあとは頼まない。TestFlight では iOS が窓を出さない */
+const RV_KEY = "soramemo.native.reviewAsked", RV_WAIT = 2000, RV_GAP = 120 * 864e5;
+function rvReady(now){
+  if(!NATIVE || demo || document.hidden || document.querySelector("dialog[open]")) return false;
+  if(!SC || SC.queued || S.checkins.some(c => c.pending)) return false;
+  if(!S.checkins.some(c => c.a === SC.a.id && Math.abs(c.t - SC.t) < 10 * 6e4)) return false;   // 取り消された印
+  if(S.checkins.length < 3 || new Set(S.checkins.map(c => scDay0(c.t))).size < 2) return false;
+  return now - (+nvGet(RV_KEY) || 0) >= RV_GAP;
+}
+function rvArm(){
+  if(!NATIVE) return;
+  const off = () => { clearTimeout(rvArm.T); document.removeEventListener("pointerdown", off, true); };
+  off(); if(rvArm.off) rvArm.off(); rvArm.off = off;
+  document.addEventListener("pointerdown", off, true);   // 次の操作を始めた人のじゃまをしない（次の印のときにまた見る）
+  rvArm.T = setTimeout(() => {
+    off(); const now = Date.now(), P = rvReady(now) && capPlugin("StoreReview"); if(!P) return;
+    Promise.resolve(P.request()).then(() => { nvSet(RV_KEY, String(now)); track("review_ask"); }, () => {});   // 部品の無いビルドでは何もしない
+  }, RV_WAIT);
+}
+$("dStamp").addEventListener("close", rvArm);
+if(NATIVE) $("rateP").hidden = false;   // マイページの「App Store で評価する」（自分から評価したい人用。App Store の画面が開く）
 
 /* ---------- map ---------- */
 function proj(a){ const x=(a.lon-122.5)*16.4*0.82+20, y=(46.2-a.lat)*17.6+14; return [x,y]; }
