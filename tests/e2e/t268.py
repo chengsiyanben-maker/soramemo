@@ -89,6 +89,18 @@ async def main():
             check(f'5 {w}：地図のページでは地図のすぐ下', 0 <= r['gap'] <= 24 and r['h'] >= 44, r)
             if SHOTS: await q.screenshot(path=os.path.join(SHOTS, f'mappage-{w}.png'))
             check(f'5 {w}：エラーなし', not e2, e2); await c2.close()
-        await b.close()
+        # 6. iPhone のアプリの中（偽の Capacitor）：このリンクだけはアプリの中のブラウザに渡さず、iOS に任せる（Flightradar24 のアプリが開くように）。ほかの外のリンクは今までどおり
+        c3 = await b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='Asia/Tokyo', bypass_csp=True, reduced_motion='reduce')
+        await c3.add_init_script(INIT.replace("localStorage.setItem('soramemo.ops.hub','0'); localStorage.setItem('soramemo.view.ops','runway');", '')
+            + "window.__cap = []; const P = { Browser: { open: async o => { __cap.push(o.url); } } }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: n => P[n], Plugins: P };")
+        await c3.route('https://cdn.jsdelivr.net/npm/@supabase/**', lambda r: r.fulfill(path=os.path.join(HERE, 'fake_sb.js'), content_type='application/javascript'))
+        await c3.route('https://fake.supabase.co/**', fn)
+        q = await c3.new_page(); await q.goto(f'http://127.0.0.1:{PORT}/index.html'); await q.wait_for_function('document.readyState === "complete" && typeof render === "function"'); await q.wait_for_timeout(500)
+        r = await q.evaluate("""(() => { const hit = (html) => { const d = document.createElement('div'); d.innerHTML = html; document.body.append(d); const a = d.firstElementChild; let stopped = null;
+            const f = e => { stopped = e.defaultPrevented; e.preventDefault(); }; window.addEventListener('click', f, { once:true }); a.click(); d.remove(); return { stopped, n: __cap.length }; };
+            return { nat: NATIVE, link: CAP_ON.link, ap: hit(fr24A('airport/hnd', 'x', 'hub')), pl: hit(fr24A('data/aircraft/ja801a', 'x', 'plane')), other: hit(ADSB_A) }; })()""")
+        check('6 アプリの中：空港も機体も、アプリの中のブラウザを使わず iOS に任せる', r['nat'] and r['link'] and r['ap'] == {'stopped': False, 'n': 0} and r['pl'] == {'stopped': False, 'n': 0}, r)
+        check('6 アプリの中：ほかの外のリンクは今までどおり', r['other'] == {'stopped': True, 'n': 1}, r)
+        await c3.close(); await b.close()
 asyncio.run(main()); srv.shutdown()
 print('NG:', fails) if fails else print('すべてOK'); sys.exit(1 if fails else 0)
