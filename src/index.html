@@ -2789,6 +2789,7 @@ ul.fc{margin:4px 0;padding-left:1.2em;line-height:1.9}
 .fr24 a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;box-sizing:border-box;background:var(--op-card,#fff);color:var(--op-ink,var(--ink));font-size:13px;font-weight:700;box-shadow:0 4px 12px -6px rgba(15,23,42,.35)}
 a.fr24a{gap:6px;text-decoration:none}
 a.fr24a svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ohtools .fr24{margin:0 auto 0 0}   /* 一覧の上（12/22 本人「フライトレーダーはないよ」：地図の専用ページの中だけでは見つからなかった） */
 .fr24 small{flex-basis:100%;font-size:12px;color:var(--sumi)}
 .opsstat i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-left:4px}
 .opsstat i:first-child{margin-left:0}
@@ -5293,8 +5294,8 @@ div.rwdh{cursor:default}
     </div>
     <div class="opslayers opssiddir" id="opsSidDir" role="group" aria-label="出発経路の行き先の方向" hidden data-ov="runway"></div>
     <div class="opsmap" id="opsMap" role="region" aria-label="羽田空港の滑走路と、進入・出発・到着の経路、今飛んでいる機体の地図" data-ov="runway"></div>
-    <p class="opsstat" id="trafficNote" data-ov="runway"></p>
     <div class="fr24" id="opsFr24" data-ov="runway"></div>   <!-- 12/22：Flightradar24 で開くリンク（fr24Draw） -->
+    <p class="opsstat" id="trafficNote" data-ov="runway"></p>
   </div>
   <div class="lo" data-lo="opsb:special">
     <div class="fwbox" id="opsSpecial" hidden data-ov="photo"></div>
@@ -16160,7 +16161,7 @@ function opsHubRender(){
   // 並べ替えの形：カードはそのままの見た目で、押しても開かない（ボタンでなく div にして ≡ のつまみを入れる）
   const card = c => { const h = ohCardHTML(c); if(!OH_EDIT) return h;
     return h.replace(/^<button type="button" class="([^"]*)" data-ohub="([^"]+)" aria-label="[^"]*">/, (m, cls, id) => `<div class="${cls} ro" data-ro="${id}">${roGrip(id, ohName(id))}`).replace(/<\/button>$/, "</div>"); };
-  const tools = `<div class="ohtools">${OH_EDIT ? `<span class="ohrolead">≡ を押したまま動かします</span>` : ""}<button type="button" class="ropill${OH_EDIT ? " on" : ""}" data-oh-ro><span>${OH_EDIT ? "完了" : "並べ替え"}</span></button></div>`;
+  const tools = `<div class="ohtools">${OH_EDIT ? `<span class="ohrolead">≡ を押したまま動かします</span>` : `<span class="fr24">${fr24A("airport/" + OPS_AP.toLowerCase(), "Flightradar24 で見る", "hub")}</span>`}<button type="button" class="ropill${OH_EDIT ? " on" : ""}" data-oh-ro><span>${OH_EDIT ? "完了" : "並べ替え"}</span></button></div>`;
   const foot = OH_EDIT ? `<button type="button" class="ohedit" data-oh-rodef${ohOrderSaved() ? "" : " disabled"}>はじめの並びに戻す</button>` : `<button type="button" class="ohedit" data-vs-open="ops">隠す・出す</button>`;
   el.classList.toggle("roing", OH_EDIT);
   ohStatKeep();
