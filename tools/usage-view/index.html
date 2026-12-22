@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>そらメモの使われ方</title>
+<!-- 運営者が手元で開く画面（公開しない・web/ に入れない）。秘密の値は入っていない。見られるのは ops.admins に登録し、2段階認証を通った人だけ（サーバーの is_admin が決める） -->
+<style>
+:root{--page:#f9f9f9;--s:#fff;--ink:#191919;--sub:#666;--grid:#e7e7e7;--base:#c2c2c2;--app:#257de0;--web:#f47230;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--s:#191919;--ink:#efefef;--sub:#9c9c9c;--grid:#303030;--base:#474747;--app:#338ced;--web:#e76624}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 2px}p.s{margin:0 0 12px;color:var(--sub);font-size:13px}
+.card{background:var(--s);border:1px solid var(--grid);border-radius:12px;padding:16px;margin-top:16px}
+input,select,button{font:inherit;color:inherit;background:var(--s);border:1px solid var(--base);border-radius:8px;padding:8px 12px;min-height:40px}
+button{cursor:pointer}button.p{background:var(--ink);color:var(--s);border-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#login .row{margin-top:10px}
+#msg{min-height:24px;margin-top:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}.tiles .card{margin:0}.tiles small{color:var(--sub);display:block}.tiles b{font-size:26px;line-height:1.3}
+.lg{display:flex;gap:16px;font-size:13px;color:var(--sub);margin-bottom:8px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+#chart{position:relative}#chart svg{display:block;width:100%;height:190px}#chart text{fill:var(--sub);font-size:11px}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--s);border-radius:8px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:400;font-size:12px;color:var(--sub);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+td{border-top:1px solid var(--grid);padding:7px 0 7px 12px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td:first-child,th:first-child{padding-left:0}
+td.b{width:32%;min-width:90px}td.b i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--app);min-width:2px}
+td details{white-space:normal}td summary{cursor:pointer}td li{color:var(--sub);font-size:13px}td ul{margin:4px 0;padding-left:20px}
+code{color:var(--sub);font-size:12px}
+</style></head><body><main>
+<h1>そらメモの使われ方</h1><p class="s" id="lead">運営者のメールアドレスでログインします。</p>
+<section class="card" id="login">
+  <div id="sMail"><label for="email">メールアドレス</label><div class="row"><input id="email" type="email" autocomplete="email"><button class="p" id="send">コードを送る</button></div>
+    <div class="row"><input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="メールの6けた" aria-label="メールの6けた"><button id="verify">ログイン</button></div></div>
+  <div id="sMfa" hidden><div id="qr"></div><label for="totp">認証アプリの6けた</label><div class="row"><input id="totp" inputmode="numeric" autocomplete="one-time-code"><button class="p" id="mfaGo">確かめる</button></div></div>
+</section>
+<div id="msg" role="status"></div>
+<div id="main" hidden>
+  <div class="row"><select id="days" aria-label="期間"><option value="7">7日間</option><option value="30" selected>30日間</option><option value="90">90日間</option></select>
+    <select id="who" aria-label="対象"><option value="all">アプリとブラウザ</option><option value="app">iPhone アプリだけ</option><option value="web">ブラウザだけ</option></select><button id="out">ログアウト</button></div>
+  <div class="tiles" id="tiles"></div>
+  <section class="card"><h2>日ごとの起動</h2><p class="s">アプリを開いた回数。人数ではありません。</p><div class="lg" id="lg"></div><div id="chart"></div></section>
+  <section class="card"><h2>よく開かれた画面</h2><p class="s">割合は、起動のうち、その画面を開いた起動の割合です。</p><div class="tw" id="screens"></div></section>
+  <section class="card"><h2>よく使われた機能</h2><p class="s">名前を押すと中の種類が出ます。灰色の英字は記録の名前です。</p><div class="tw" id="features"></div></section>
+  <section class="card"><h2>この期間に一度も開かれなかった画面</h2><p class="s">画面の記録を始める前の日と、古い版のアプリの分は入りません。</p><div id="none"></div></section>
+  <p class="s" style="margin-top:16px">前の日までの数です（毎晩3時47分に作ります）。利用者のID・位置・便名は集めていません。「使われ方とエラーを送る」をオフにした人とデモの分は入りません。</p>
+</div></main>
+<script src="https://soramemo.jp/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+<script>
+const SCREEN = {tab_home:"ホーム",tab_book:"図鑑",tab_log:"フライト",tab_ops:"いまの空港",tab_sg:"修行",tab_stats:"成績",
+  book_main:"図鑑：空港",book_index:"図鑑：索引",book_others:"図鑑：ほかの図鑑・実績",book_kigou:"図鑑：記号の意味",book_air:"図鑑：飛行場・滑空場",book_extra:"図鑑：番外編",book_liv:"図鑑：機体",book_ach:"図鑑：実績",log_book:"フライト：過去の便を足す",
+  ckconfirm:"チェックインの確認",stamp:"印",locwhy:"位置情報の説明",nvsheet:"通知などの説明",airport:"空港のページ",ap3d:"羽田の3D",gps:"機内の速度・高度・フライトログ",fb:"意見を送る",auth:"ログイン・はじめての案内",obreg:"印のあとの登録の案内",guide:"使い方",share:"共有画像",flight:"乗った便の入力",fsug:"乗る便の候補",fbview:"1便のくわしい所",fbshare:"便を画像で共有",fbyears:"年を選ぶ",scan:"搭乗券の読み取り",bp:"読み取った搭乗券",persona:"使い方の選択",
+  spotfl:"来る機体のくわしく",spotcond:"撮影条件と天気",spotinfo:"撮影地の情報",atc:"管制の周波数",atcfeed:"管制の交信",atctaxi:"誘導路の指示",atcjoin:"受信に協力する",spotpush:"近づいたら知らせる",spotsel:"表示する機体を選ぶ",shugyo:"修行のくわしい画面",data:"データの使い方",thatday:"あの日の空",plane:"機体の1日",p3:"機種の3D",rotconf:"機材予想の確からしさ",trend:"空港の傾向",ga:"ゴーアラウンド",opssrc:"情報の出どころ",opsap:"空港を選ぶ",pin:"空港の知らせの設定",pins:"知らせの一覧",layout:"表示を編集",tabs:"タブを選ぶ",worldap:"海外の空港",near:"近くの空港の一覧",views:"見方を編集",homeed:"ホームを編集",reset:"表示を元に戻す",special:"特別塗装機",settings:"マイページ",sgviews:"修行の見方を編集"};
+const FEATURE = {tab:"下のタブを押した",share:"共有した",board_kind:"時刻表の出発・到着を切り替えた",board_more:"時刻表の続きを見た",ops:"いまの空港の操作",ops_ap:"見る空港を選んだ",ops_hub:"いまの空港のメニュー",ops_share:"空港の画面を共有した",ops_side:"空港と機体を切り替えた",ops_spot:"撮影地を地図で見た",ops_plq:"便・機体を探した",spot:"撮影の機能",pin:"空港の知らせ",push:"通知の設定",ride:"乗る便を追った",gps:"機内の速度・フライトログ",bp:"搭乗券の読み取り",book:"図鑑の3D",special_open:"特別塗装機を開いた",special_map:"特別塗装機を地図で見た",shugyo:"修行の画面",shugyo_view:"修行の見方",shugyo_vs:"修行の表示を編集",shugyo_fix:"修行の数を直した",import:"記録を取り込んだ",export:"記録を書き出した",migrate:"ログイン前の記録を引き継いだ",layout:"表示を編集した",layout_open:"表示の編集を開いた",home_sp_tab:"ホームの特別塗装の欄",home_sp_go:"ホームから特別塗装へ",home_ed_open:"ホームの編集を開いた",tab_pick:"タブを選んだ",tab_pick_open:"タブの選択を開いた",tear:"半券を引いた（チェックイン）",checkin_fast:"チェックインの位置",checkin_queued:"電波なしで印を預かった",checkin_fail:"チェックインの失敗",geo_fail:"位置が取れなかった",ck_loccard:"位置の案内の札",fsug:"乗る便の候補が出た",fsug_go:"候補から記録した",fsug_sheet:"候補の窓が出た",fcand:"近い便の候補が出た",fcand_pick:"近い便の候補を選んだ",stats:"成績の操作",ga:"ゴーアラウンド",late_filter:"遅れの絞り込み",near_all:"近くの空港を全部見た",near_more:"近くの空港をもっと見た",zk_near:"いちばん近い空港を押した",zk_jump:"図鑑の地方へ飛んだ",world_ops:"海外の空港を見た",plane_seg:"機体の画面の切り替え",plane_week:"機体の1週間",mp:"マイページの中のページ",focus:"JAL・ANA の絞り込み",palette:"配色を変えた",persona:"使い方を選んだ",login:"ログイン",signup:"新規登録",auth_open:"ログインの窓を開いた",auth_close:"ログインの窓を閉じた",terms:"規約の同意",guide:"使い方の案内",onb:"はじめての案内",obreg:"印のあとの登録",gate:"入口",native:"アプリの権限の案内",feedback_open:"意見を開いた",feedback_sent:"意見を送った",review_ask:"評価のお願い",ap3d:"羽田の3D",install:"ホーム画面に追加",welcome:"ようこそ",data:"データの使い方の設定",analytics:"使われ方の送信を変えた",view_sheet_open:"見方の編集を開いた",stamp_vibrate:"印の振動の設定",update:"新しい版の案内"};
+const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = v => Number(v).toLocaleString("ja-JP"), pct = (a, b) => b ? (a / b * 100).toFixed(a / b < .1 ? 1 : 0) + "%" : "—";
+const say = t => { $("msg").textContent = t; };
+let sb = null, DATA = null, FACTOR = null;
+const step = s => { $("login").hidden = s === "main"; $("sMail").hidden = s !== "mail"; $("sMfa").hidden = s !== "mfa"; $("main").hidden = s !== "main"; };
+
+async function next(){
+  const { data:{ session } } = await sb.auth.getSession(); if(!session){ step("mail"); return; }
+  const reg = await sb.rpc("admin_registered");
+  if(reg.error || !reg.data){ await sb.auth.signOut(); step("mail"); say(reg.error ? "確かめられませんでした：" + reg.error.message : "このアカウントは運営者として登録されていません。"); return; }
+  const al = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(al.data && al.data.currentLevel === "aal2"){ await load(); return; }
+  const f = await sb.auth.mfa.listFactors(); if(f.error){ say(f.error.message); return; }
+  FACTOR = (f.data.totp[0] || {}).id || null; $("qr").innerHTML = "";
+  if(!FACTOR){
+    for(const x of f.data.all || []) if(x.status === "unverified") await sb.auth.mfa.unenroll({ factorId:x.id });
+    const e = await sb.auth.mfa.enroll({ factorType:"totp", friendlyName:"そらメモ運営" }); if(e.error){ say(e.error.message); return; }
+    FACTOR = e.data.id; const img = new Image(); img.src = e.data.totp.qr_code; img.alt = "認証アプリ用の QR コード"; img.width = 180; img.style.background = "#fff";
+    $("qr").append("はじめての2段階認証です。認証アプリで読み取ってください。", document.createElement("br"), img);
+  }
+  step("mfa"); say("");
+}
+async function load(){
+  say("読み込んでいます…"); const r = await sb.rpc("admin_usage_features", { p_days:+$("days").value });
+  if(r.error){ say("読めませんでした：" + r.error.message); return; }
+  DATA = r.data; step("main"); say(""); $("lead").textContent = `${DATA.from.replaceAll("-", "/")} 〜 ${DATA.to.replaceAll("-", "/")}`; draw();
+}
+function draw(){
+  const who = $("who").value, A = who !== "web", W = who !== "app";
+  const g = (x, k) => (A ? +x["app_" + k] : 0) + (W ? +x["web_" + k] : 0);
+  const by = k => DATA.items.filter(x => x.kind === k).map(x => ({ key:x.key, n:g(x, "n"), s:g(x, "s"), prev:g(x, "prev") }));
+  const tot = by("total")[0] || { n:0, s:0, prev:0 }, sc = by("screen").filter(x => x.n).sort((a, b) => b.s - a.s || b.n - a.n), ft = by("feature").filter(x => x.n).sort((a, b) => b.s - a.s || b.n - a.n), dt = by("detail").filter(x => x.n).sort((a, b) => b.n - a.n);
+  const views = sc.reduce((t, x) => t + x.n, 0);
+  $("tiles").innerHTML = [["起動", num(tot.s), tot.prev ? `前の期間は ${num(tot.prev)}` : "前の期間の記録なし"], ["開かれた画面の数", num(views), "同じ画面の開き直しも数える"], ["1起動あたりの画面", tot.s ? (views / tot.s).toFixed(1) : "—", "平均"]].map(t => `<div class="card"><small>${t[0]}</small><b>${t[1]}</b><small>${t[2]}</small></div>`).join("");
+  const table = (rows, name, detail) => rows.length ? `<table><thead><tr><th>名前</th><th></th><th>割合</th><th>前の期間</th><th>回数</th></tr></thead><tbody>${rows.map(x => {
+    const nm = name[x.key] ? esc(name[x.key]) : `<code>${esc(x.key)}</code>`, d = detail ? dt.filter(y => y.key.startsWith(x.key + ":")).slice(0, 12) : [];
+    return `<tr><td>${d.length ? `<details><summary>${nm}</summary><ul>${d.map(y => `<li>${esc(y.key.slice(x.key.length + 1))}　${num(y.n)}回</li>`).join("")}</ul></details>` : nm}</td><td class="b"><i style="width:${Math.min(100, tot.s ? x.s / tot.s * 100 : 0)}%"></i></td><td>${pct(x.s, tot.s)}</td><td>${tot.prev ? pct(x.prev, tot.prev) : "—"}</td><td>${num(x.n)}</td></tr>`; }).join("")}</tbody></table>` : `<p class="s">まだ記録がありません。</p>`;
+  $("screens").innerHTML = table(sc, SCREEN); $("features").innerHTML = table(ft, FEATURE, true);
+  const seen = new Set(sc.map(x => x.key));
+  $("none").textContent = sc.length ? Object.keys(SCREEN).filter(k => !seen.has(k)).map(k => SCREEN[k]).join("、") || "ありません。" : "画面の記録がまだありません。";
+  chart(A, W);
+}
+function chart(A, W){
+  const D = DATA.days, w = 800, h = 190, L = 36, B = 22, T = 8, bw = (w - L) / D.length, v = d => (A ? d.app : 0) + (W ? d.web : 0);
+  const max = Math.max(4, ...D.map(v)), p = 10 ** Math.floor(Math.log10(max)), top = [1, 2, 4, 5, 10].map(k => k * p).find(k => k >= max), y = n => T + (h - T - B) * (1 - n / top);
+  $("lg").innerHTML = (A && W) ? `<span><i style="background:var(--app)"></i>iPhone アプリ</span><span><i style="background:var(--web)"></i>ブラウザ</span>` : "";
+  let s = [0, top / 2, top].map(n => `<line x1="${L}" x2="${w}" y1="${y(n)}" y2="${y(n)}" stroke="var(--${n ? "grid" : "base"})"/><text x="${L - 6}" y="${y(n) + 4}" text-anchor="end">${num(n)}</text>`).join("");
+  const mw = Math.min(24, bw * .7), every = Math.ceil(D.length / 8);
+  D.forEach((d, i) => { const x = L + bw * i + (bw - mw) / 2; let at = 0;
+    for(const [on, n, c] of [[A, d.app, "app"], [W, d.web, "web"]]) if(on && n){ const y1 = y(at), y0 = y(at + n); s += `<rect x="${x}" width="${mw}" y="${y0}" height="${Math.max(1, y1 - y0 - (at ? 2 : 0))}" rx="2" fill="var(--${c})"/>`; at += n; }
+    if(i % every === 0) s += `<text x="${x + mw / 2}" y="${h - 6}" text-anchor="middle">${+d.day.slice(5, 7)}/${+d.day.slice(8)}</text>`;
+    s += `<rect data-i="${i}" x="${L + bw * i}" width="${bw}" y="0" height="${h}" fill="transparent"/>`; });
+  $("chart").innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="日ごとの起動の数">${s}</svg><div id="tip" hidden></div>`;
+  $("chart").onpointermove = e => { const i = e.target.dataset && e.target.dataset.i, t = $("tip"); if(i == null){ t.hidden = true; return; } const d = D[i];
+    t.textContent = `${+d.day.slice(5, 7)}/${+d.day.slice(8)}　` + (d.made ? [A && `アプリ ${num(d.app)}`, W && `ブラウザ ${num(d.web)}`].filter(Boolean).join("・") : "まだ集計していません"); t.hidden = false;
+    t.style.left = Math.max(0, Math.min($("chart").clientWidth - t.offsetWidth, e.clientX - $("chart").getBoundingClientRect().left - t.offsetWidth / 2)) + "px"; };
+  $("chart").onpointerleave = () => { $("tip").hidden = true; };
+}
+$("send").onclick = async () => { const r = await sb.auth.signInWithOtp({ email:$("email").value.trim(), options:{ shouldCreateUser:false } }); say(r.error ? "送れませんでした：" + r.error.message : "メールにコードを送りました。"); };
+$("verify").onclick = async () => { const r = await sb.auth.verifyOtp({ email:$("email").value.trim(), token:$("code").value.trim(), type:"email" }); if(r.error){ say("コードが違うか、期限が切れています。"); return; } say(""); await next(); };
+$("mfaGo").onclick = async () => { const r = await sb.auth.mfa.challengeAndVerify({ factorId:FACTOR, code:$("totp").value.trim() }); if(r.error){ say("認証アプリのコードが違います。"); return; } await next(); };
+$("days").onchange = load; $("who").onchange = draw; $("out").onclick = async () => { await sb.auth.signOut(); DATA = null; step("mail"); };
+if(!window.supabase || !window.SORAMEMO_CONFIG) say("必要な部品を読み込めませんでした。ネットにつながっているか確かめてください。");
+else { sb = supabase.createClient(SORAMEMO_CONFIG.supabaseUrl, SORAMEMO_CONFIG.supabaseAnonKey, { auth:{ storage:sessionStorage, storageKey:"soramemo-usage" } }); next(); }   // ログインは、このタブを閉じるまで
+</script></body></html>

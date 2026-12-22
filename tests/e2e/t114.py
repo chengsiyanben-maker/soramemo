@@ -61,7 +61,7 @@ async def main():
         check('チェックを入れるとボタンが押せる', await pg.is_enabled('#dAuth [data-au=agree]'))
         await pg.click('#dAuth [data-au=agree]'); await pg.wait_for_timeout(300)
         a = await pg.evaluate('JSON.stringify(window.__agree)')
-        check('同意を記録（いまの版）', a == '{"p_terms_version":"2026-10-15","p_privacy_version":"2026-12-15"}', a)
+        check('同意を記録（いまの版）', a == '{"p_terms_version":"2026-10-15","p_privacy_version":"2026-12-22"}', a)
         check('同意 → 位置情報の説明', await step(pg) == 'location'); await shot(pg, '07-location')
         await pg.click('#dAuth [data-au=loc-allow]'); await pg.wait_for_timeout(800)
         check('位置情報 → ホーム', await step(pg) == 'closed' and await pg.evaluate('currentView()') == 'home')
@@ -142,7 +142,7 @@ async def main():
         check('今いる利用者：エラーなし', not errs, errs); await c.close()
 
         # 6. ほかの端末：サーバーの答え（撮る）で構成を合わせる。マイページで表示名を変える
-        c, pg, errs = await page(b, "window.__profiles = [{user_id:'u1', display_name:'まえのな', persona:'spot', terms_version:'2026-10-15', privacy_version:'2026-10-21', agreed_at:'2026-10-20T00:00:00Z'}];")
+        c, pg, errs = await page(b, "window.__profiles = [{user_id:'u1', display_name:'まえのな', persona:'spot', terms_version:'2026-10-15', privacy_version:'2026-12-22', agreed_at:'2026-10-20T00:00:00Z'}];")
         await pg.evaluate('__fake.login()'); await pg.wait_for_timeout(800)
         check('サーバーの答えで構成を合わせる', await pg.evaluate('PERSONA') == 'spot' and await step(pg) == 'closed')
         await pg.click('#openSettings'); await pg.wait_for_timeout(200)
