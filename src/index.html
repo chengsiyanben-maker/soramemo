@@ -731,6 +731,10 @@ dialog.gpssheet .gpsst.warn{color:#92400E}
 .glognow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;font-size:12px;color:var(--sumi);text-align:center;font-variant-numeric:tabular-nums}
 .glognow b{display:block;font-size:17px;color:var(--ink,#111)}
 .glogcur{stroke:#A3166B;stroke-width:1.5}
+.glogplay .glogfol{width:auto;height:44px;border-radius:999px;padding:0 12px;background:#fff;color:#111;font:800 12px var(--gothic);box-shadow:inset 0 0 0 1.5px #111}
+.glogplay .glogfol[aria-pressed="true"]{background:#A3166B;color:#fff;box-shadow:none}
+.glogpl{background:none;border:0}.glogpl svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.glogmap #glogCurS{filter:drop-shadow(0 .5px 1px rgba(0,0,0,.35))}
 .glogshare{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;min-height:44px}
 .glogshare svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nvnet .gpsgo{flex:none;min-height:44px;border:0;border-radius:14px;background:#fff;color:#92400E;font:800 13px var(--gothic);padding:0 12px;box-shadow:inset 0 0 0 1px rgba(146,64,14,.25)}
@@ -14215,9 +14219,9 @@ function glogTrackSVG(r){
   const W = 320, H = 200, pad = 14, s = Math.min((W - pad * 2) / Math.max(x1 - x0, 1e-6), (H - pad * 2) / Math.max(y1 - y0, 1e-6));
   const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2, X = i => (ox + (xs[i] - x0) * s).toFixed(1), Y = i => (oy + (ys[i] - y0) * s).toFixed(1);
   const pts = P.map((q, i) => `${X(i)},${Y(i)}`).join(" "), e = P.length - 1;
-  return `<svg class="glogmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="飛んだ道すじ"><polyline points="${pts}" fill="none" stroke="var(--chart-route,#A3166B)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  return `<svg class="glogmap" id="glogSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="飛んだ道すじ"><polyline points="${pts}" fill="none" stroke="var(--chart-route,#A3166B)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
     <circle cx="${X(0)}" cy="${Y(0)}" r="5" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="${X(e)}" cy="${Y(e)}" r="5" fill="#111"/>
-    <circle id="glogCurS" r="7" fill="#A3166B" stroke="#fff" stroke-width="2.5" style="display:none" data-k="${k}" data-x0="${x0}" data-y0="${y0}" data-s="${s}" data-ox="${ox}" data-oy="${oy}"/></svg>`;
+    <g id="glogCurS" style="display:none" data-k="${k}" data-x0="${x0}" data-y0="${y0}" data-s="${s}" data-ox="${ox}" data-oy="${oy}" data-w="${W}" data-h="${H}">${GLOG_PLANE}</g></svg>`;
 }
 // 折れ線のグラフ（横は時刻）。高さ（ft）と速さ（km/h）で使う
 function glogLineSVG(P, unit, label){
@@ -14314,11 +14318,16 @@ function gpsLogHTML(id){
 /* 見直し（再生）：スライダーか ▶ で、飛行機の印が道すじをたどる。その時刻の高さ・速さ・飛んだ道のりを出し、グラフに縦の線
    ▶ は全体を約20秒で。指で動かすと止まる。記録の中身は変えない */
 let GLOG_PLAY = null;   // { id, i, timer }
+// 12/21 本人「飛行機の形にして、追尾する形にできない？」：印は飛行機の形（進む向きに回る）。「追いかける」がオンなら、地図が飛行機を真ん中に寄って追う（オフで全体）
+let GLOG_FOLLOW = true;
+const GLOG_ZOOM = 3;   // 方眼の図で追いかけるときの拡大
+const GLOG_PLANE = '<path d="M12 1.5c.9 0 1.5.8 1.5 1.8V9l8 4.8v2.3l-8-2.5v5.2l2.4 1.8v1.7L12 21.4l-3.9 1v-1.7l2.4-1.8v-5.2l-8 2.5v-2.3l8-4.8V3.3c0-1 .6-1.8 1.5-1.8z" fill="#A3166B" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>';
 const GLOG_PLAY_IC = { play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>', pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>' };
 function glogPlayHTML(r){
   const n = (r.p || []).length; if(n < 2) return "";
   return `<div class="glogplay"><button type="button" id="glogPlayB" data-glog="play" aria-label="道すじを再生">${GLOG_PLAY_IC.play}</button>
-    <input type="range" id="glogRng" min="0" max="${n - 1}" value="0" step="1" aria-label="見直す時刻"></div>
+    <input type="range" id="glogRng" min="0" max="${n - 1}" value="0" step="1" aria-label="見直す時刻">
+    <button type="button" class="glogfol" id="glogFolB" data-glog="follow" aria-pressed="${GLOG_FOLLOW}">${GLOG_FOLLOW ? "追いかける" : "全体"}</button></div>
     <div class="glognow" id="glogNow" aria-live="off"><div>時刻<b>—</b></div><div>高さ<b>—</b></div><div>速さ<b>—</b></div></div>`;
 }
 // i 番目の点の時刻・高さ（ft）・速さ（km/h）・そこまでの道のり（km）
@@ -14328,7 +14337,11 @@ function glogAt(r, i){
   let a = null; for(let j = i; j >= 0 && a == null; j--) a = P[j][3];
   let v = P[i][4];
   if(v == null){ const j = i ? i - 1 : 1, p = P[Math.min(i, j)], q = P[Math.max(i, j)], dt = (q[0] - p[0]) / 1000; if(dt > 0) v = km({ lat:p[1], lon:p[2] }, { lat:q[1], lon:q[2] }) * 1000 / dt; }
-  return { t:P[i][0], lat:P[i][1], lon:P[i][2], ft:a != null ? a * 3.28084 : null, kmh:v != null ? v * 3.6 : null, d, w:P[i][5] === "w" };
+  // 進む向き：少し前（0.3km より離れた点）から今の点へ。はじめの点では少し先へ
+  let h = null; const here = { lat:P[i][1], lon:P[i][2] };
+  for(let j = i - 1; j >= 0 && j >= i - 30 && h == null; j--){ const o = { lat:P[j][1], lon:P[j][2] }; if(km(o, here) > 0.3) h = gpsBrg(o, here); }
+  for(let j = i + 1; j < P.length && j <= i + 30 && h == null; j++){ const o = { lat:P[j][1], lon:P[j][2] }; if(km(here, o) > 0.3) h = gpsBrg(here, o); }
+  return { t:P[i][0], lat:P[i][1], lon:P[i][2], ft:a != null ? a * 3.28084 : null, kmh:v != null ? v * 3.6 : null, d, w:P[i][5] === "w", h:h == null ? 0 : h };
 }
 function glogPlaySet(i){
   const v = GPS && GPS.view, id = v && v.startsWith("log:") ? v.slice(4) : null, r = id && glogList().find(x => x.id === id); if(!r || r.p.length < 2) return;
@@ -14338,10 +14351,22 @@ function glogPlaySet(i){
   const nw = $("glogNow");
   if(nw) nw.innerHTML = `<div>時刻<b>${glogHM(a.t)}</b></div><div>高さ${a.w ? "（Wi‑Fi）" : ""}<b>${a.ft != null ? fmtKm(a.ft) + " ft" : "—"}</b></div><div>速さ<b>${a.kmh != null ? fmtKm(a.kmh) + " km/h" : "—"}</b></div>`;
   if(rng) rng.setAttribute("aria-valuetext", `${glogHM(a.t)}、${fmtKm(a.d)}キロ地点${a.ft != null ? `、高さ ${fmtKm(a.ft)}フィート` : ""}`);
-  const c = $("glogCurS");
-  if(c){ const d = c.dataset; c.setAttribute("cx", (+d.ox + (a.lon * +d.k - +d.x0) * +d.s).toFixed(1)); c.setAttribute("cy", (+d.oy + (-a.lat - +d.y0) * +d.s).toFixed(1)); c.style.display = ""; }
-  if(GLOG_MAP && window.L){ try{ if(!GLOG_MAP._soraCur || !GLOG_MAP.hasLayer(GLOG_MAP._soraCur)) GLOG_MAP._soraCur = L.circleMarker([a.lat, a.lon], { radius:8, color:"#fff", weight:3, fillColor:"#A3166B", fillOpacity:1 }).addTo(GLOG_MAP); else GLOG_MAP._soraCur.setLatLng([a.lat, a.lon]); }catch(e){} }
+  const c = $("glogCurS"), sv = $("glogSvg");
+  if(c){ const d = c.dataset, x = +d.ox + (a.lon * +d.k - +d.x0) * +d.s, y = +d.oy + (-a.lat - +d.y0) * +d.s, z = GLOG_FOLLOW ? GLOG_ZOOM : 1;
+    c.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(a.h)}) scale(${(1.3 / z).toFixed(3)}) translate(-12 -12)`); c.style.display = "";
+    if(sv){ const W = +d.w, H = +d.h; sv.setAttribute("viewBox", z > 1 ? `${(x - W / z / 2).toFixed(1)} ${(y - H / z / 2).toFixed(1)} ${(W / z).toFixed(1)} ${(H / z).toFixed(1)}` : `0 0 ${W} ${H}`); } }
+  if(GLOG_MAP && window.L){ try{
+    const ll = [a.lat, a.lon], html = `<svg viewBox="0 0 24 24" width="34" height="34" style="display:block;transform:rotate(${Math.round(a.h)}deg)">${GLOG_PLANE}</svg>`;
+    if(!GLOG_MAP._soraCur || !GLOG_MAP.hasLayer(GLOG_MAP._soraCur)) GLOG_MAP._soraCur = L.marker(ll, { icon:L.divIcon({ className:"glogpl", html, iconSize:[34, 34], iconAnchor:[17, 17] }), interactive:false, keyboard:false }).addTo(GLOG_MAP);
+    else { GLOG_MAP._soraCur.setLatLng(ll); const el = GLOG_MAP._soraCur.getElement(), g = el && el.firstChild; if(g) g.style.transform = `rotate(${Math.round(a.h)}deg)`; }
+    if(GLOG_FOLLOW){ if(!GLOG_MAP._soraFol){ GLOG_MAP._soraFol = true; GLOG_MAP.setView(ll, Math.max(GLOG_MAP.getZoom(), 8), { animate:false }); } else GLOG_MAP.panTo(ll, { animate:false }); }
+  }catch(e){} }
   document.querySelectorAll("#gpsBody .glogcur").forEach(l => { const t0 = +l.dataset.t0, t1 = +l.dataset.t1, x = a.t < t0 || a.t > t1 ? -9 : 8 + (a.t - t0) / Math.max(t1 - t0, 1) * (320 - 16); l.setAttribute("x1", x.toFixed(1)); l.setAttribute("x2", x.toFixed(1)); });
+}
+function glogFollowToggle(){
+  GLOG_FOLLOW = !GLOG_FOLLOW; const b = $("glogFolB"); if(b){ b.textContent = GLOG_FOLLOW ? "追いかける" : "全体"; b.setAttribute("aria-pressed", String(GLOG_FOLLOW)); }
+  if(!GLOG_FOLLOW && GLOG_MAP && window.L){ GLOG_MAP._soraFol = false; try{ const id = GLOG_PLAY && GLOG_PLAY.id, r = id && glogList().find(x => x.id === id); if(r) GLOG_MAP.fitBounds(L.latLngBounds(r.p.map(q => [q[1], q[2]])), { padding:[18, 18], maxZoom:15 }); }catch(e){} }
+  if(GLOG_PLAY) glogPlaySet(GLOG_PLAY.i);
 }
 function glogPlayStop(){ if(GLOG_PLAY && GLOG_PLAY.timer){ clearInterval(GLOG_PLAY.timer); GLOG_PLAY.timer = null; } const b = $("glogPlayB"); if(b){ b.innerHTML = GLOG_PLAY_IC.play; b.setAttribute("aria-label", "道すじを再生"); } }
 function glogPlayToggle(){
@@ -14516,6 +14541,7 @@ document.addEventListener("click", e => {
   if(k === "start") return glogStart();
   if(k === "stop") return glogStop();
   if(k === "play") return glogPlayToggle();
+  if(k === "follow") return glogFollowToggle();
   if(k === "share") return glogShare(id);
   if(k !== "del") GPS.delAsk = null;
   if(k === "logs"){ GPS.view = "logs"; }
