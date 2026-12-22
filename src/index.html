@@ -10,6 +10,7 @@
 <script>/* サーバーの部品（supabase-js）を、本体（約1MB の script）を読むのと並べて先に取り始める（11/13 速さ）。開いた直後の app_status・airport_notices・current_events が早く出る。URL は SUPABASE_JS と同じにする（t128 で確かめる） */
 if(window.SORAMEMO_CONFIG && window.SORAMEMO_CONFIG.supabaseUrl){ const l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.id = "sbPreload"; l.href = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"; document.head.appendChild(l); }</script>
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-itunes-app" content="app-id=6843208033">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="そらメモ">
@@ -202,7 +203,7 @@ h3{font-size:15px;color:var(--sumi);font-weight:500;margin:22px 0 10px}
 .manual .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .manual input[type=date]{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
 .manual .row>*{min-width:0}
-.manual input:not([type]){width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font:inherit;color:inherit}
+.manual input:not([type]),.manual input[type=number]{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font:inherit;color:inherit}
 .btn2{padding:12px 16px;border:1.5px solid var(--ink);background:none;border-radius:10px;font-weight:700}
 
 /* tabs */
@@ -534,7 +535,8 @@ small.lbl{display:block;font-size:12px;color:#5F6672;margin-bottom:6px}
 .plustag{display:inline-block;font-size:12px;font-weight:700;color:var(--on-gold);background:var(--gold-badge);border-radius:4px;padding:0 6px;vertical-align:2px}
 .plusbox{margin:18px 0 0;background:var(--paper);border-radius:12px;padding:12px 14px}
 .plusbox summary{cursor:pointer;font-weight:700}
-.plusbox textarea{width:100%;font:13px/1.5 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--sky);color:var(--ink);margin-top:6px}
+.plusbox textarea{width:100%;box-sizing:border-box;font:13px/1.5 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--sky);color:var(--ink);margin-top:6px}
+#impPreview .hint{margin-top:10px}
 .imp{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
 .imp td{padding:4px 6px;border-bottom:1px solid var(--line)}
 .imp .ng{color:var(--shu-text)}
@@ -1944,6 +1946,7 @@ dialog.mypage .swatch i{width:28px;height:28px;border-width:3px;border-color:var
 dialog.mypage .plus-list{font-size:13px;color:var(--mp-mute);margin:4px 0 6px;padding-left:1.2em}
 dialog.mypage .hint{font-size:12px;color:var(--mp-sub)}
 dialog.mypage .legal{text-align:center;font-size:12px;color:var(--mp-sub);margin-top:18px}
+dialog.mypage .mp-rate{text-align:center;font-size:12px;line-height:1.8;margin:0}dialog.mypage .mp-rate a{display:inline-block;padding:14px 2px;color:var(--mp-sub)}
 dialog.mypage .legal a{display:inline-block;padding:14px 2px}   /* 押せる高さ 44px（11/24 見回り sweep-all-a の9番） */
 dialog.mypage .swatch{min-width:44px;min-height:44px;justify-content:center}
 dialog.mypage .appver{text-align:center}
@@ -5204,11 +5207,11 @@ div.rwdh{cursor:default}
       <button class="btn2" id="mAdd">日誌に追加</button>
       <p class="msg" id="mMsg" role="status" aria-live="polite"></p>
     </div>
-    <details class="plusbox" id="importBox" hidden><summary>まとめて取り込む <span class="plustag">そらメモ＋</span></summary>
-      <p class="hint">1行に「日付,出発空港,到着空港,航空会社（任意）」を書いて貼り付けます。空港は「HND」でも「羽田」でも構いません。区切りはカンマかタブです。1回500件まで。</p>
-      <textarea id="impText" rows="6" placeholder="2025-08-01,HND,CTS,JAL&#10;2025/08/03,新千歳,羽田"></textarea>
+    <details class="plusbox" id="importBox"><summary>過去1年の便をまとめて取り込む</summary>
+      <p class="hint">1行に「日付,出発空港,到着空港,航空会社（任意）,便名（任意）」を書いて貼り付けます。空港は「HND」でも「羽田」でも構いません。区切りはカンマかタブです。そらメモで書き出した CSV もそのまま貼れます。1回500件まで。</p>
+      <textarea id="impText" rows="6" aria-label="取り込む便" placeholder="2026-08-01,HND,CTS,JAL,JL501&#10;2026/08/03,新千歳,羽田"></textarea>
       <div class="row2"><button class="btn2" id="impCheck">確認する</button><button class="btn1" id="impGo" disabled>取り込む</button></div>
-      <div id="impPreview"></div>
+      <div id="impPreview" role="status" aria-live="polite"></div>
     </details>
     <div id="manualList"></div>
     <h2 id="intlH">国際線を記録する</h2>
@@ -5353,7 +5356,7 @@ div.rwdh{cursor:default}
   <div class="shtop"><button class="shback" id="shareClose" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>戻る</button><h3 id="shareTitle">画像で保存・共有</h3></div>
   <div class="shpanel"><img class="share-img" id="shareImg" alt="共有用の画像"></div>
   <div class="shacts"><a class="shpill" id="shareSave" href="#" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>画像を保存</a><button class="shpill main" id="shareGo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/></svg>共有…</button></div>
-  <p class="hint" id="shareHint">画像を長押しすると保存できます。</p>
+  <p class="hint" id="shareHint" role="status" aria-live="polite">画像を長押しすると保存できます。</p>
   <div class="shinfo" id="shareInfo" hidden></div>
 </div></dialog>
 <dialog id="dFlight" aria-label="乗った便"><div class="dlg">
@@ -5435,6 +5438,7 @@ div.rwdh{cursor:default}
   <h4 class="mt-h" id="mpSetH">設定</h4>
   <section class="mt-sec mt-idx" aria-labelledby="mpSetH"><ul class="mt-menu" id="mpIdx"></ul></section>
   <p class="legal"><a href="terms.html" target="_blank" rel="noopener">利用規約</a>・<a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><span id="tokushohoLink">・<a href="tokushoho.html" target="_blank" rel="noopener">特定商取引法にもとづく表記</a></span></p>
+  <p class="mp-rate" id="rateP" hidden><a href="https://apps.apple.com/jp/app/id6843208033?action=write-review">App Store で評価する</a></p>
   <p class="hint appver" id="appVer"></p>
   </div>
   <section class="mp-sec" data-mp-sec="acct" aria-labelledby="mpAcct"><h4 id="mpAcct">アカウント</h4>
@@ -5450,7 +5454,7 @@ div.rwdh{cursor:default}
     <p class="hint">そらメモ＋でできること</p>
     <ul class="plus-list">
       <li>年間まとめ（その年の空港・路線・距離を一枚に）</li>
-      <li>過去フライトの一括取り込み</li>
+      <li>1年より前のフライトの一括取り込み</li>
       <li>ステータスの先読み（到達の予測・あと何回）</li>
       <li>羽田の運用の推定の詳しい理由（気象通報の詳しい値）</li>
     </ul>
@@ -5486,6 +5490,7 @@ div.rwdh{cursor:default}
   <section class="mp-sec" data-mp-sec="adv" aria-labelledby="mpAdv"><h4 id="mpAdv">詳しい設定</h4>
     <div class="set-row"><div>デモモード<small>空港を選んでチェックインを試せます。記録は本番とは別です。</small></div><button class="btn2" id="toggleDemo">開始</button></div>
     <div class="set-row"><div>判定のしくみ<small>出発と到着の空港で24時間以内にチェックインし、移動速度が時速1,000km以下ならフライトとして記録します。</small></div></div>
+    <div class="set-row" id="storeRow"><div>iPhone のアプリ<small>App Store で無料で入れられます。同じアカウントでログインすると、記録はそのまま使えます。</small></div><a class="btn2" href="https://apps.apple.com/jp/app/id6843208033" target="_blank" rel="noopener">App Store</a></div>
     <div class="set-row" id="installRow"><div>ホーム画面に追加<small>アプリのように、ホーム画面から開けるようにします。iPhone・Android・パソコンで使えます。</small></div><button class="btn2" data-install="go">追加する</button></div>
     <div class="set-row" id="anaRow"><div>使われ方とエラーを送る<small>アプリの改善のため、開いた画面や使った機能、エラーを送ります。利用者のIDや位置は含みません。</small></div><button class="btn2" id="anaToggle" aria-pressed="true">送る（オン）</button></div>
     <div class="set-row" id="dataRow"><div>データの使い方<small>統計に使うか、案内や調査に協力するかを選べます。</small></div><button class="btn2" id="openData">選ぶ</button></div>
@@ -5515,6 +5520,11 @@ function capPlugin(name){
   try{ if(typeof C.registerPlugin === "function") return C.registerPlugin(name); }catch(e){}
   return (C.Plugins && C.Plugins[name]) || null;
 }
+// 自前の部品 SoraDevice（ios-app の SceneDelegate.swift。12/22）：ファイルの書き出し・写真に保存・印の振動。
+//   アプリの画面（WKWebView）は <a download> と navigator.vibrate を受け取らないため
+let DEV = null;
+async function devCall(fn, arg){ DEV = DEV || { p:capPlugin("SoraDevice") }; if(!DEV.p) throw new Error("no device plugin"); return DEV.p[fn](arg || {}); }
+const blobB64 = blob => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(",")[1] || ""); f.onerror = () => rej(f.error); f.readAsDataURL(blob); });
 // 位置：@capacitor/geolocation（「使用中のみ」）。ブラウザの形（コールバック・code 1=拒否 3=時間切れ）に合わせて返す
 function capGeoErr(e){ const m = String((e && (e.message || e.code)) || ""); return { code: /denied|permission|authoriz|許可/i.test(m) ? 1 : /time ?out/i.test(m) ? 3 : 2, message: m }; }
 function capGeoPos(p){ const c = (p && p.coords) || {}; return { timestamp: (p && p.timestamp) || Date.now(), coords: { latitude: c.latitude, longitude: c.longitude, accuracy: c.accuracy, altitude: c.altitude ?? null, altitudeAccuracy: c.altitudeAccuracy ?? null, heading: c.heading ?? null, speed: c.speed ?? null } }; }
@@ -9399,13 +9409,13 @@ function bpRow(n){
 }
 addEventListener("online", () => homeState()); addEventListener("offline", () => homeState());
 // 印のときの振動（11/26 本人「消音モードじゃないなら振動」・PM の決め方）：ブラウザから消音モードは読めないので、
-//   印がサーバーで確定したときだけ短く1回（Android の Chrome など。端末の振動の設定に従う）。iPhone の Safari は仕組みがないので何もしない。
+//   印がサーバーで確定したときだけ短く1回（Android の Chrome など。端末の振動の設定に従う）。iPhone の Safari は仕組みがないので何もしない（12/22 iPhone のアプリは自前の部品 SoraDevice の tap で軽く1回）。
 //   マイページの「表示と色」の「印のときに振動」で切れる（はじめは ON・この端末だけ）。音は入れない。動きを減らす設定とは別
 const VIB_KEY = "soramemo.stamp.vibrate";
-const vibCan = () => typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+const vibCan = () => NATIVE || typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 function vibOn(){ try{ return localStorage.getItem(VIB_KEY) !== "0"; }catch(e){ return true; } }
 function vibRender(){ const row = $("vibRow"); if(!row) return; row.hidden = !vibCan(); $("vibSw").innerHTML = loSw(vibOn(), "data-vib", "印のときに振動"); }
-function stampBuzz(){ if(!vibCan() || !vibOn()) return; try{ navigator.vibrate(20); }catch(e){} }
+function stampBuzz(){ if(!vibCan() || !vibOn()) return; if(NATIVE){ devCall("tap").catch(() => {}); return; } try{ navigator.vibrate(20); }catch(e){} }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-vib]"); if(!b) return;
   const on = !vibOn(); try{ localStorage.setItem(VIB_KEY, on ? "1" : "0"); }catch(_){} vibRender(); track("stamp_vibrate", on ? "on" : "off"); });
 // 印をもらったときのカード（11/30 checkin/stamp-card-b・画面案 design/stamp-card の案B。本人の決定 11/26「B」・11/30 PM の答え）
@@ -9529,6 +9539,30 @@ function scQueued(){ const d = $("dStamp"); if(!SC || SC.queued || !d.open || !d
   d.addEventListener("pointercancel", () => { y0 = null; });
   d.addEventListener("close", () => { d.classList.remove("go", "still"); });
 })();
+/* 評価のお願い（12/22 本人「すべて作って」）。iPhone のアプリだけ。
+   出すのは Apple の標準の窓だけ（審査 5.6.1：自作の評価の画面は不可。前置きの質問・見返りも付けない）。出すかどうかの最後の判断は iOS がする（1年に3回まで・設定で切った人には出ない）。
+   頼むのは、印のカードを閉じて RV_WAIT の間なにも触らず、ほかの画面も開いていないとき。印が3つ以上・2日以上に分かれている人だけ。前に頼んでから120日は頼まない。
+   デモ・送信待ち・サーバーの返事待ち・取り消された印のあとは頼まない。TestFlight では iOS が窓を出さない */
+const RV_KEY = "soramemo.native.reviewAsked", RV_WAIT = 2000, RV_GAP = 120 * 864e5;
+function rvReady(now){
+  if(!NATIVE || demo || document.hidden || document.querySelector("dialog[open]")) return false;
+  if(!SC || SC.queued || S.checkins.some(c => c.pending)) return false;
+  if(!S.checkins.some(c => c.a === SC.a.id && Math.abs(c.t - SC.t) < 10 * 6e4)) return false;   // 取り消された印
+  if(S.checkins.length < 3 || new Set(S.checkins.map(c => scDay0(c.t))).size < 2) return false;
+  return now - (+nvGet(RV_KEY) || 0) >= RV_GAP;
+}
+function rvArm(){
+  if(!NATIVE) return;
+  const off = () => { clearTimeout(rvArm.T); document.removeEventListener("pointerdown", off, true); };
+  off(); if(rvArm.off) rvArm.off(); rvArm.off = off;
+  document.addEventListener("pointerdown", off, true);   // 次の操作を始めた人のじゃまをしない（次の印のときにまた見る）
+  rvArm.T = setTimeout(() => {
+    off(); const now = Date.now(), P = rvReady(now) && capPlugin("StoreReview"); if(!P) return;
+    Promise.resolve(P.request()).then(() => { nvSet(RV_KEY, String(now)); track("review_ask"); }, () => {});   // 部品の無いビルドでは何もしない
+  }, RV_WAIT);
+}
+$("dStamp").addEventListener("close", rvArm);
+if(NATIVE) $("rateP").hidden = false;   // マイページの「App Store で評価する」（自分から評価したい人用。App Store の画面が開く）
 
 /* ---------- map ---------- */
 function proj(a){ const x=(a.lon-122.5)*16.4*0.82+20, y=(46.2-a.lat)*17.6+14; return [x,y]; }
@@ -10290,7 +10324,7 @@ function fbYearHTML(es){
   const tile = (l, v) => `<div class="fbtile"><small>${l}</small><div>${v}</div></div>`;
   return `<div class="fbtiles">${tile("便", `<b>${st.n}</b><small>便</small>`)}${tile("路線", `<b>${st.rt}</b><small>路線（往復で1つ）</small>`)}${tile("距離", `<b>${fmtKm(st.km)}</b><small>km</small>`)}${tile("空の上", fbDur(st.min) + (st.est ? `<small class="fbest">（推定を含む）</small>` : ""))}</div>
     ${st.car ? `<p class="fbnote">車など ${st.car}（${fmtKm(st.carKm)} km）は、便・距離・空の上に入れず別に数えています。</p>` : ""}
-    ${plusOn() ? `<div class="fbshr"><button class="fbpill" type="button" data-fbyshare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>この年を画像で共有</button></div>` : ""}
+    ${st.n ? `<div class="fbshr"><button class="fbpill" type="button" data-fbyshare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>この年を画像で共有</button></div>` : ""}
     <h3 class="fbh">月ごとの便の数</h3>
     <div class="fbcard fbbars"><div class="bars" role="img" aria-label="${FB_Y}年の月ごとの便の数：${months.map((x, i) => `${i + 1}月 ${x.n}便`).join("、")}">${months.map((x, i) => `<div class="bar"><em>${x.n || ""}</em><i style="height:${x.n ? Math.max(6, x.n / mx * 100) : 0}%"${x.n ? "" : ' class="z"'}></i><small>${i + 1}</small></div>`).join("")}</div>
       ${best ? `<p class="fbnote">距離がいちばん長かった月：${best}月（${fmtKm(months[best - 1].km)} km）</p>` : ""}</div>
@@ -10518,7 +10552,7 @@ document.addEventListener("click", async e => {
   const sh = t.closest("[data-fvshare]"); if(sh){ fbOpenShare(sh.dataset.fvshare); return; }
   const sw = t.closest("[data-fbsw]"); if(sw && FB_SHARE && !sw.disabled){ if(sw.dataset.fbsw === "reg") FB_SHARE.showReg = !FB_SHARE.showReg; else FB_SHARE.showSeat = !FB_SHARE.showSeat; await fbShareRender(); const n = document.querySelector(`[data-fbsw="${sw.dataset.fbsw}"]`); if(n) n.focus(); return; }
   if(t.closest("#fbShareGo") && FB_SHARE){ const s = FB_SHARE, cv = await fbPassCard(s); $("dFbShare").close(); if($("dFbView").open) $("dFbView").close(); openShare(cv, `soramemo-flight-${code(BY[s.e.f.from])}-${code(BY[s.e.f.to])}.png`); return; }
-  if(t.closest("[data-fbyshare]") && plusOn()) openShare(await yearCard(FB_Y), `soramemo-${FB_Y}.png`);
+  if(t.closest("[data-fbyshare]")) openShare(await yearCard(FB_Y), `soramemo-${FB_Y}.png`);
 });
 VIEW_RENDER.log = () => { FB_RT = null; renderLog(); window.scrollTo(0, 0); };
 // 成績：航空会社別とステータスの目安、年ごとの記録、航空会社別（成績の画面を開いたときだけ描く）
@@ -14634,13 +14668,13 @@ async function loadPlus(){ if(!sb || !user){ PLUS = false; return; }
 function renderPlusSettings(){
   const info = $("plusInfo"), btn = $("plusBtn");
   btn.hidden = true; $("plusBtnYear").hidden = true;
-  if(demo){ info.textContent = "デモモードでは、年間まとめ・一括取り込み・ステータスの先読み・羽田の運用の詳しい理由をお試しできます。"; return; }
+  if(demo){ info.textContent = "デモモードでは、年間まとめ・1年より前の便の一括取り込み・ステータスの先読み・羽田の運用の詳しい理由をお試しできます。"; return; }
   // アプリの中では申し込みと解約の入口を出さない（決定事項【11/18】そらメモ＋はアプリの中で売らない）。加入中の人の特典はそのまま使える
   if(NATIVE && SERVER){ info.textContent = PLUS ? `加入中${PLUS_UNTIL ? `（次の更新 ${fmtD(PLUS_UNTIL)}）` : ""}。` : "アプリの中では、そらメモ＋の申し込みはできません。"; return; }
-  if(!SERVER){ info.textContent = "年間まとめ・過去フライトの一括取り込み・ステータスの先読み・羽田の運用の詳しい理由（月額500円・年額4,800円）。サーバー版でログインすると申し込めます。"; return; }
+  if(!SERVER){ info.textContent = "年間まとめ・1年より前の便の一括取り込み・ステータスの先読み・羽田の運用の詳しい理由（月額500円・年額4,800円）。サーバー版でログインすると申し込めます。"; return; }
   if(!user){ info.textContent = "ログインすると申し込めます（月額500円・年額4,800円）。"; return; }
-  if(PLUS){ info.textContent = `加入中${PLUS_UNTIL ? `（次の更新 ${fmtD(PLUS_UNTIL)}）` : ""}。年間まとめ・一括取り込み・ステータスの先読み・羽田の運用の詳しい理由が使えます。`; btn.hidden = false; btn.textContent = "管理・解約"; btn.dataset.act = "portal"; return; }
-  info.textContent = "年間まとめ、過去フライトの一括取り込み、ステータスの先読み（到達の予測・あと何回）、羽田の運用の推定の詳しい理由（気象通報の詳しい値）が使えます。月額500円、または年額4,800円（2か月分お得）。";
+  if(PLUS){ info.textContent = `加入中${PLUS_UNTIL ? `（次の更新 ${fmtD(PLUS_UNTIL)}）` : ""}。年間まとめ・1年より前の便の一括取り込み・ステータスの先読み・羽田の運用の詳しい理由が使えます。`; btn.hidden = false; btn.textContent = "管理・解約"; btn.dataset.act = "portal"; return; }
+  info.textContent = "年間まとめ、1年より前の便の一括取り込み、ステータスの先読み（到達の予測・あと何回）、羽田の運用の推定の詳しい理由（気象通報の詳しい値）が使えます。月額500円、または年額4,800円（2か月分お得）。";
   btn.hidden = false; btn.textContent = "月額500円"; btn.dataset.act = "checkout"; btn.dataset.plan = "month"; $("plusBtnYear").hidden = false;
 }
 async function plusGo(b){
@@ -14662,13 +14696,13 @@ async function afterCheckout(){
   render(); say(PLUS ? "そらメモ＋が有効になりました。成績の画面で年間まとめが見られます。" : "反映に時間がかかっています。少したってからアプリを開き直してください。", !PLUS);
 }
 
-// 年間まとめ
+// 年間まとめ（12/22 本人「無料でいいよ」：フライト › 年のまとめ の「この年を画像で共有」はだれでも使える。くわしい内訳 #yrPlus は今までどおり）
 const SLOTS = [["朝", h => h >= 5 && h < 10], ["昼", h => h >= 10 && h < 16], ["夕方", h => h >= 16 && h < 20], ["夜", h => h >= 20 || h < 5]];
 function yearStats(y){
   const inY = t => new Date(t).getFullYear() === y;
-  const cs = S.checkins.filter(c => inY(c.t)), fs = S.flights.filter(f => inY(f.arr) && !isCar(f));   // 車などの移動は便に入れない（11/11）
+  const cs = S.checkins.filter(c => inY(c.t)), fs = fbEntries().filter(e => e.kind !== "car" && fbYOf(e) === y);   // 車などの移動は便に入れない（11/11）。便の数え方は「年のまとめ」の画面と同じ（手で足した便も入れる。12/22）
   const m = Array.from({length:12}, () => ({c:0, f:0}));
-  cs.forEach(c => m[new Date(c.t).getMonth()].c++); fs.forEach(f => m[new Date(f.arr).getMonth()].f++);
+  cs.forEach(c => m[new Date(c.t).getMonth()].c++); fs.forEach(f => m[new Date(f.t).getMonth()].f++);
   const season = [0,0,0,0]; cs.forEach(c => season[seasonOf(c.t)]++);
   const slot = SLOTS.map(([n, fn]) => [n, cs.filter(c => fn(new Date(c.t).getHours())).length]);
   const grp = Object.fromEntries(GROUPS.map(([g]) => [g, 0])); let unset = 0;
@@ -14679,7 +14713,7 @@ function yearStats(y){
   return { m, season, slot, grp, unset, ap, fresh:[...ap].filter(id => !before.has(id)), regions, longest, km:fs.reduce((x, f) => x + f.km, 0), cs, fs };
 }
 function monthBars(m){
-  const max = Math.max(1, ...m.map(x => x.c)), W = 320, H = 120, bw = W / 12;
+  const max = Math.max(1, ...m.map(x => Math.max(x.c, x.f))), W = 320, H = 120, bw = W / 12;
   return `<svg viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="月別のチェックイン数">${m.map((x, i) => {
     const h = Math.round(x.c / max * H), hf = Math.round(x.f / max * H);
     return `<rect x="${i*bw + 4}" y="${H - h}" width="${bw - 8}" height="${h}" rx="2" fill="var(--line)"/><rect x="${i*bw + 4}" y="${H - hf}" width="${bw - 8}" height="${hf}" rx="2" fill="var(--shu)"/>
@@ -14821,7 +14855,7 @@ async function yearCard(y){
   cells.forEach(([n, u], i) => { const x = 80 + (i % 2) * 460, yy = 400 + Math.floor(i / 2) * 170;
     ctx.fillStyle = PAL.ink; ctx.font = `800 84px ${GOTHIC}`; ctx.fillText(String(n), x, yy);
     ctx.fillStyle = PAL.sumi; ctx.font = `500 32px ${GOTHIC}`; ctx.fillText(u, x, yy + 48); });
-  const max = Math.max(1, ...st.m.map(x => x.c)), bx = 80, by = 1020, bw = 920 / 12, bh = 260;
+  const max = Math.max(1, ...st.m.map(x => Math.max(x.c, x.f))), bx = 80, by = 1020, bw = 920 / 12, bh = 260;
   st.m.forEach((x, i) => { const h = x.c / max * bh, hf = x.f / max * bh;
     ctx.fillStyle = PAL.line; ctx.fillRect(bx + i*bw + 10, by - h, bw - 20, h);
     ctx.fillStyle = PAL.shu; ctx.fillRect(bx + i*bw + 10, by - hf, bw - 20, hf);
@@ -14835,6 +14869,7 @@ async function yearCard(y){
 
 // 一括取り込み
 let IMP = [];
+const IMP_OLD = "1年より前の便です";
 function findAirport(raw){
   const s = raw.trim(); if(!s) return null;
   const up = s.toUpperCase(); if(IATA[up]) return IATA[up];
@@ -14848,37 +14883,48 @@ function findAirline(raw){
   const x = AIRLINES.find(a => a.short.toUpperCase() === up || a.name === s || a.name.startsWith(s));
   return x ? {ok:true, id:x.id} : {ok:false};
 }
+// 12/22 本人「無料でいいよ」：過去1年（日本時間）の便はだれでも。それより前はサーバー（移行231）も断る
+const jstYmd = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10);
+const impSince = () => { if(plusOn()) return ""; const d = jstYmd(Date.now()); return `${+d.slice(0, 4) - 1}${d.slice(4)}`; };
+function impNo(raw, al){   // 便名：JL501 の形。数字だけなら航空会社の記号を付ける。形が違えば null
+  const m = /^([A-Z][A-Z0-9]|[0-9][A-Z])?0*([1-9]\d{0,3})$/.exec(String(raw || "").toUpperCase().replace(/\s/g, "")); if(!m) return null;
+  const a = m[1] || (al && al !== "OT" ? al : null); return a ? a + m[2] : null;
+}
 function parseImport(text){
-  const today = new Date().toISOString().slice(0,10);
+  const today = jstYmd(Date.now()), since = impSince();
+  // もう記録がある便（同じ日・同じ区間で、便名がどちらかにないか同じ）は二重に入れない
+  const had = [...S.flights.map(f => ({d:jstYmd(f.dep), from:f.from, to:f.to, no:f.no})), ...S.manual];
   return text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^(日付|date)/i.test(l)).slice(0, 501).map((l, i) => {
     const p = l.split(/\t|,/).map(x => x.trim()), errs = [];
     const dm = (p[0] || "").match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
     const date = dm ? `${dm[1]}-${dm[2].padStart(2,"0")}-${dm[3].padStart(2,"0")}` : null;
-    if(!date || isNaN(Date.parse(date))) errs.push("日付が読めません"); else if(date > today) errs.push("未来の日付です");
+    if(!date || isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) errs.push("日付が読めません"); else if(date > today) errs.push("未来の日付です"); else if(date < since) errs.push(IMP_OLD);
     const f = findAirport(p[1] || ""), t = findAirport(p[2] || ""), al = findAirline(p[3]);
     if(!f) errs.push("出発空港が見つかりません"); if(!t) errs.push("到着空港が見つかりません"); if(f && t && f.id === t.id) errs.push("出発と到着が同じです");
     if(!al.ok) errs.push("航空会社が分かりません");
-    return {line:i + 1, raw:l, date, from:f, to:t, airline:al.id || null, errs};
+    const no = al.ok ? impNo(p[4], al.id) : null; if(p[4] && al.ok && !no) errs.push("便名が読めません");
+    if(!errs.length && had.some(h => h.d === date && h.from === f.id && h.to === t.id && (!h.no || !no || h.no === no))) errs.push("もう記録があります");
+    return {line:i + 1, raw:l, date, from:f, to:t, airline:al.id || (no && ALBY[no.slice(0, 2)] ? no.slice(0, 2) : null), no, errs};
   });
 }
 $("impCheck").onclick = () => {
-  if(!plusOn()){ $("impPreview").innerHTML = `<p class="msg err">一括取り込みは そらメモ＋ の機能です。設定から申し込めます。</p>`; return; }
+  if(SERVER && !demo && !user){ $("impPreview").innerHTML = `<p class="msg err">ログインしてください。</p>`; return; }
   IMP = parseImport($("impText").value);
-  const ok = IMP.filter(r => !r.errs.length), over = IMP.length > 500;
+  const ok = IMP.slice(0, 500).filter(r => !r.errs.length), over = IMP.length > 500, ng = Math.min(IMP.length, 500) - ok.length, old = IMP.some(r => r.errs.includes(IMP_OLD));
   $("impPreview").innerHTML = !IMP.length ? `<p class="msg err">取り込む行がありません。</p>`
-    : `<p class="hint">${ok.length}件を取り込めます。${IMP.length - ok.length ? `${IMP.length - ok.length}件は誤りがあるため取り込みません。` : ""}${over ? "500件を超えた分は取り込みません。" : ""}</p>
-       <table class="imp">${IMP.slice(0, 500).map(r => `<tr class="${r.errs.length ? "ng" : ""}"><td>${r.line}</td><td>${r.date || "?"}</td><td>${r.from ? godShort(r.from) : "?"} → ${r.to ? godShort(r.to) : "?"}</td><td>${r.airline ? ALBY[r.airline].short : ""}</td><td>${r.errs.length ? r.errs.join("・") : "OK"}</td></tr>`).join("")}</table>`;
+    : `<p class="hint">${ok.length}件を取り込めます。${ng ? `${ng}件は取り込みません（右の列に理由）。` : ""}${old ? "1年より前の便は、上の欄から1便ずつ足せます。" : ""}${over ? "500件を超えた分は取り込みません。" : ""}</p>
+       <table class="imp">${IMP.slice(0, 500).map(r => `<tr class="${r.errs.length ? "ng" : ""}"><td>${r.line}</td><td>${r.date || "?"}</td><td>${r.from ? godShort(r.from) : "?"} → ${r.to ? godShort(r.to) : "?"}</td><td>${r.no || (r.airline ? ALBY[r.airline].short : "")}</td><td>${r.errs.length ? r.errs.join("・") : "OK"}</td></tr>`).join("")}</table>`;
   $("impGo").disabled = !ok.length;
 };
 $("impGo").onclick = async () => {
-  const ok = IMP.slice(0, 500).filter(r => !r.errs.length); if(!ok.length || !plusOn()) return;
+  const ok = IMP.slice(0, 500).filter(r => !r.errs.length); if(!ok.length) return;
   $("impGo").disabled = true;
   if(SERVER && !demo){
-    const { data, error } = await sb.rpc("import_manual_flights", { p_rows: ok.map(r => ({from:r.from.id, to:r.to.id, date:r.date, airline:r.airline})) });
-    if(error){ $("impPreview").innerHTML = `<p class="msg err">${String(error.message).includes("plus") ? "そらメモ＋の加入が確認できませんでした。" : "取り込めませんでした。内容を確かめて、もう一度試してください。"}</p>`; $("impGo").disabled = false; return; }
+    const { data, error } = await sb.rpc("import_manual_flights", { p_rows: ok.map(r => ({from:r.from.id, to:r.to.id, date:r.date, airline:r.airline, no:r.no})) });
+    if(error){ $("impPreview").innerHTML = `<p class="msg err">${String(error.message).includes("plus") ? "1年より前の便は取り込めません。もう一度「確認する」を押してください。" : "取り込めませんでした。内容を確かめて、もう一度試してください。"}</p>`; $("impGo").disabled = false; return; }
     await reload(); $("impPreview").innerHTML = `<p class="msg">${data}件を記録帳に取り込みました。</p>`;
   } else {
-    ok.forEach(r => S.manual.push({from:r.from.id, to:r.to.id, d:r.date, airline:r.airline})); save(); render();
+    ok.forEach(r => S.manual.push({from:r.from.id, to:r.to.id, d:r.date, airline:r.airline, no:r.no})); save(); render();
     $("impPreview").innerHTML = `<p class="msg">${ok.length}件を記録帳に取り込みました。</p>`;
   }
   track("import", ok.length < 10 ? "1-9" : ok.length < 100 ? "10-99" : "100+");
@@ -14887,32 +14933,43 @@ $("impGo").onclick = async () => {
 
 
 /* ---------- 記録の書き出し（無料）とアカウントの削除 ---------- */
+// 運賃の名前（「ANA:E_STD」→「エコノミー：スタンダード」）。表にない記号はそのまま
+function fareName(v){ if(!v) return ""; const [tb, id] = String(v).split(":"), x = (FARES[tb] || []).find(f => f[0] === id); return x ? x[1] : String(v); }
+// 書き出すファイルを渡す。戻り値：渡せたら true、本人が取り消したら false。アプリでは共有の画面（「"ファイル"に保存」など）を出す
+async function giveFile(blob, name){
+  if(NATIVE){ const x = await devCall("shareFile", { name, data:await blobB64(blob) }); return !!(x && x.completed); }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return true;
+}
 function exportData(kind){
   const d = new Date(), stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`;
   const ap = id => ({id, iata:BY[id] ? BY[id].iata : "", name:BY[id] ? BY[id].name : ""});
+  const more = x => ({fare:x.fare || null, fare_name:fareName(x.fare) || null, seat:x.seat || null, price:x.price ?? null});
   let blob, name;
   if(kind === "json"){
     const out = { app:"soramemo", exported_at:d.toISOString(),
       checkins:S.checkins.map(c => ({at:new Date(c.t).toISOString(), airport:ap(c.a), terminal:c.term || null, accuracy_m:c.acc})),
-      flights:S.flights.map(f => ({dep:new Date(f.dep).toISOString(), arr:new Date(f.arr).toISOString(), from:ap(f.from), to:ap(f.to), km:Math.round(f.km), airline:f.airline || null, flight_no:f.no || null})),
-      manual:S.manual.map(m => ({date:m.d, from:ap(m.from), to:ap(m.to), airline:m.airline || null})),
-      international:(S.intl || []).map(g => ({date:g.d, from:g.dep, to:g.arr, flight_no:g.no || null, km:g.km || null, dep:g.depAt ? new Date(g.depAt).toISOString() : null, arr:g.arrAt ? new Date(g.arrAt).toISOString() : null})) };
+      flights:S.flights.map(f => ({dep:new Date(f.dep).toISOString(), arr:new Date(f.arr).toISOString(), from:ap(f.from), to:ap(f.to), km:Math.round(f.km), airline:f.airline || null, flight_no:f.no || null, ...more(f)})),
+      manual:S.manual.map(m => ({date:m.d, from:ap(m.from), to:ap(m.to), airline:m.airline || null, flight_no:m.no || null, ...more(m)})),
+      international:(S.intl || []).map(g => ({date:g.d, from:g.dep, to:g.arr, flight_no:g.no || null, seat:g.seat || null, km:g.km || null, dep:g.depAt ? new Date(g.depAt).toISOString() : null, arr:g.arrAt ? new Date(g.arrAt).toISOString() : null})) };
     blob = new Blob([JSON.stringify(out, null, 1)], {type:"application/json"}); name = `soramemo-${stamp}.json`;
   } else {
     const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
     const code = id => BY[id] && BY[id].iata !== "—" ? BY[id].iata : (BY[id] ? godShort(BY[id]) : "");
     const ymd = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`; };
-    const rows = [["日付","出発","到着","航空会社","便名","距離km","種類"],
-      ...S.flights.map(f => [ymd(f.dep), code(f.from), code(f.to), f.airline || "", f.no || "", Math.round(f.km), "チェックイン"]),
-      ...S.manual.map(m => [m.d, code(m.from), code(m.to), m.airline || "", "", Math.round(km(BY[m.from], BY[m.to])), "記録帳"]),
-      ...(S.intl || []).map(g => [g.d, g.dep, g.arr, g.no ? g.no.slice(0, 2) : "", g.no || "", Math.round(g.km || 0), "国際線"])];
+    const cols = x => [fareName(x.fare), x.seat || "", x.price ?? ""];
+    const rows = [["日付","出発","到着","航空会社","便名","距離km","種類","運賃","座席","払った金額"],
+      ...S.flights.map(f => [ymd(f.dep), code(f.from), code(f.to), f.airline || "", f.no || "", Math.round(f.km), "チェックイン", ...cols(f)]),
+      ...S.manual.map(m => [m.d, code(m.from), code(m.to), m.airline || "", m.no || "", Math.round(km(BY[m.from], BY[m.to])), "記録帳", ...cols(m)]),
+      ...(S.intl || []).map(g => [g.d, g.dep, g.arr, g.no ? g.no.slice(0, 2) : "", g.no || "", Math.round(g.km || 0), "国際線", "", g.seat || "", ""])];
     blob = new Blob(["\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n")], {type:"text/csv"}); name = `soramemo-flights-${stamp}.csv`;
   }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  return name;
+  return { blob, name };
 }
-document.addEventListener("click", e => { const b = e.target.closest("[data-export]"); if(b){ track("export", b.dataset.export); const n = exportData(b.dataset.export); say(`${n} を書き出しました。`); } });
+document.addEventListener("click", e => { const b = e.target.closest("[data-export]"); if(!b) return;
+  track("export", b.dataset.export); const x = exportData(b.dataset.export);
+  giveFile(x.blob, x.name).then(ok => { if(ok) say(`${x.name} を書き出しました。`); }, () => say("書き出せませんでした。もう一度試してください。", true)); });
 $("delAcct").onclick = async () => {
   const t = prompt("アカウントとすべての記録を削除します。元に戻せません。\n削除するには「削除」と入力してください。");
   if(t === null) return;
@@ -15237,7 +15294,7 @@ const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent), IS_ANDROID = /Andro
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL_EVT = e; renderInstall(); });
 window.addEventListener("appinstalled", () => { INSTALL_EVT = null; track("install", "done"); renderInstall(); });
 function renderInstall(){
-  if(NATIVE){ $("installRow").hidden = true; $("installBar").hidden = true; return; }   // iPhone のアプリの中では出さない（I3）
+  if(NATIVE){ $("storeRow").hidden = true; $("installRow").hidden = true; $("installBar").hidden = true; return; }   // iPhone のアプリの中では出さない（I3）
   const inst = isStandalone();
   $("installRow").hidden = inst;
   let later = false; try{ later = !!localStorage.getItem("soramemo.install.later"); }catch(e){}
@@ -21582,9 +21639,13 @@ async function openShare(cv, fname, mime = "image/png", opt = {}){
   if($("dAirport").open) $("dAirport").close();
   $("dShare").showModal();
 }
-$("shareGo").onclick = async () => { try{ await navigator.share({ files:[new File([shareBlob], $("shareGo").dataset.fname, {type:shareBlob.type || "image/png"})], text:"#そらメモ" }); }catch(e){} };
+$("shareGo").onclick = async () => { try{ await navigator.share({ files:[new File([shareBlob], $("shareGo").dataset.fname, {type:shareBlob.type || "image/png"})], text:"#そらメモ https://apps.apple.com/jp/app/id6843208033" }); }catch(e){} };
 $("shareClose").onclick = () => $("dShare").close();
-$("shareSave").onclick = () => track("share", "save");
+$("shareSave").onclick = async e => {
+  track("share", "save"); if(!NATIVE) return;
+  e.preventDefault(); const h = $("shareHint"); if(!shareBlob){ h.textContent = "保存できませんでした。もう一度試してください。"; return; }
+  try{ await devCall("saveImage", { data:await blobB64(shareBlob) }); h.textContent = "写真に保存しました。"; }
+  catch(x){ h.textContent = x && x.code === "DENIED" ? "写真に保存する許可がありません。iPhone の「設定」→「そらメモ」→「写真」で許可してください。" : "保存できませんでした。もう一度試してください。"; } };
 document.addEventListener("click", async e => { if(e.target.closest("#shareMap")) openShare(await mapCard(), "soramemo-map.png"); });   // 地図の見方のときだけある
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-share-a]"); if(!b) return;
