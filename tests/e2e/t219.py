@@ -204,7 +204,7 @@ async def main():
             await pg.evaluate("document.documentElement.dataset.palette = 'board'; document.documentElement.dataset.night = 'on'")
             await pg.evaluate("p3Open('B789', { air:'JAL', from:'list' })"); await waitf(pg, "(() => { const l = document.getElementById('p3Load'); return !!l && l.hidden && !!P3V; })()", 40000)
             dot = await pg.evaluate("getComputedStyle(document.querySelector('#dP3 [data-p3air-set=\"JAL\"] i')).backgroundColor")
-            check(tag + ' 夜はピルの色の点を灰の輪に（機体は JAL の色のまま）', dot in ('rgba(0, 0, 0, 0)', 'transparent') and await accHex(pg) == ['#c8102e'], (dot, await accHex(pg)))
+            check(tag + ' 夜はピルの色の点を灰の輪に（機体は JAL の白い尾翼のまま）', dot in ('rgba(0, 0, 0, 0)', 'transparent') and await accHex(pg) == ['#ffffff'], (dot, await accHex(pg)))
             bg = await pg.evaluate("getComputedStyle(document.getElementById('dP3')).backgroundColor"); check(tag + ' 夜の地', bg == 'rgb(14, 16, 20)', bg)
             await shot(pg, 'a1-stage-n' + sfx)
             await pg.click('#dP3 [data-p3spec]'); await waitf(pg, "(() => { const l = document.getElementById('p3CmpLoad'); return !!l && l.hidden && !!P3C; })()", 40000)
