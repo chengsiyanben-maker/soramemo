@@ -14885,7 +14885,7 @@ function findAirline(raw){
 }
 // 12/22 本人「無料でいいよ」：過去1年（日本時間）の便はだれでも。それより前はサーバー（移行231）も断る
 const jstYmd = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10);
-const impSince = () => { if(SERVER && PLUS) return ""; const d = jstYmd(Date.now()); return `${+d.slice(0, 4) - 1}${d.slice(4)}`; };
+const impSince = () => { if(plusOn()) return ""; const d = jstYmd(Date.now()); return `${+d.slice(0, 4) - 1}${d.slice(4)}`; };
 function impNo(raw, al){   // 便名：JL501 の形。数字だけなら航空会社の記号を付ける。形が違えば null
   const m = /^([A-Z][A-Z0-9]|[0-9][A-Z])?0*([1-9]\d{0,3})$/.exec(String(raw || "").toUpperCase().replace(/\s/g, "")); if(!m) return null;
   const a = m[1] || (al && al !== "OT" ? al : null); return a ? a + m[2] : null;
