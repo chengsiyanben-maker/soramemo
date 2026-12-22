@@ -3,6 +3,7 @@ import Capacitor
 import AuthenticationServices
 import CoreLocation
 import StoreKit
+import Photos
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -32,6 +33,7 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(FlightLogPlugin())
         bridge?.registerPluginInstance(StoreReviewPlugin())
+        bridge?.registerPluginInstance(SoraDevicePlugin())
     }
 }
 
@@ -285,5 +287,78 @@ public class FlightLogPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
     public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let st = manager.authorizationStatus
         if running && (st == .authorizedWhenInUse || st == .authorizedAlways) { manager.startUpdatingLocation() }
+    }
+}
+
+// 端末の機能（12/22）。アプリの画面（WKWebView）は <a download> と navigator.vibrate を受け取らないので、web の側（src/index.html の devCall）から呼ぶ。
+//   shareFile({ name, data }) … 記録の書き出し。data は base64。共有の画面（「"ファイル"に保存」など）を出し、渡せたら completed:true、取り消したら false
+//   saveImage({ data })       … 画像を写真に保存（追加だけの許可）。許可がなければ code "DENIED"
+//   tap()                     … 印が確定したときの軽い振動1回（端末の触覚の設定に従う）
+@objc(SoraDevicePlugin)
+public class SoraDevicePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "SoraDevicePlugin"
+    public let jsName = "SoraDevice"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "tap", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func shareFile(_ call: CAPPluginCall) {
+        let name = ((call.getString("name") ?? "") as NSString).lastPathComponent
+        guard !name.isEmpty, name != "/", name != "..", let data = Data(base64Encoded: call.getString("data") ?? "") else {
+            call.reject("ファイルを作れませんでした", "BAD_DATA")
+            return
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            call.reject(error.localizedDescription, "WRITE_FAILED")
+            return
+        }
+        DispatchQueue.main.async {
+            guard let root = self.bridge?.viewController else {
+                call.reject("画面が前に出ていません", "NO_SCENE")
+                return
+            }
+            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            sheet.popoverPresentationController?.sourceView = root.view
+            sheet.popoverPresentationController?.sourceRect = CGRect(x: root.view.bounds.midX, y: root.view.bounds.midY, width: 0, height: 0)
+            var done = false
+            sheet.completionWithItemsHandler = { type, completed, _, error in
+                // 送り先の中で取り消すと共有の画面に戻る（type あり・completed なし）。まだ選び直せるので待つ
+                if done || (!completed && type != nil && error == nil) { return }
+                done = true
+                try? FileManager.default.removeItem(at: url)
+                if let e = error { call.reject(e.localizedDescription, "FAILED") } else { call.resolve(["completed": completed]) }
+            }
+            root.present(sheet, animated: true)
+        }
+    }
+
+    @objc func saveImage(_ call: CAPPluginCall) {
+        guard let data = Data(base64Encoded: call.getString("data") ?? ""), !data.isEmpty else {
+            call.reject("画像を読めませんでした", "BAD_DATA")
+            return
+        }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { st in
+            guard st == .authorized || st == .limited else {
+                call.reject("写真に保存する許可がありません", "DENIED")
+                return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
+            }, completionHandler: { ok, error in
+                if ok { call.resolve() } else { call.reject(error?.localizedDescription ?? "保存できませんでした", "FAILED") }
+            })
+        }
+    }
+
+    @objc func tap(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            call.resolve()
+        }
     }
 }
