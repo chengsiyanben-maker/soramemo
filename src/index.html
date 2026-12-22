@@ -1110,7 +1110,7 @@ dialog.tpsheet .dlg{display:flex;flex-direction:column;overflow:hidden;padding-b
 /* 見方だけの小さいシート（review-c5 の1）：行はタブを選ぶと同じ形で、番号・絵・≡ はなし */
 .vsrow{padding-left:16px}.vsrow.lock{min-height:62px}.vssheet .tpmore{justify-content:flex-start}
 /* マイページの「全部を見直す」の1枚：題と閉じるは上に固定（review-c5 の1） */
-#dLayout .spctop{position:sticky;top:0;z-index:3;margin:-16px -16px 12px;padding:16px 16px 8px;background:var(--s-bg)}
+#dLayout .spctop{position:sticky;top:0;z-index:3;margin:-16px -16px 12px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 8px;background:var(--s-bg)}
 .tpmore .tpallnow{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-size:13px;font-weight:700;color:#6B7280}
 :root[data-night="on"] .tpswap{background:#141B24;box-shadow:inset 0 0 0 2px rgba(220,227,234,.72)}
 /* すべての見方の設定（11/11 13時 本人「すべてよい」・画面案 design/view-settings の 2版）
@@ -4378,6 +4378,13 @@ details.pindev summary span{flex:none;color:var(--pin)}details.pindev ol{margin:
    全画面とシートの × と ‹ 戻る は、中身を送っても上に残り（ノッチを避ける）、押せる大きさは44px以上、読み込み中の幕より上に置く */
 dialog.spfull .spctop,dialog.spfull .pintop{position:sticky;top:0;z-index:6;margin-top:-16px;margin-left:-16px;margin-right:-16px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 8px;background:var(--s-bg)}
 dialog.mypage .mp-top{position:sticky;top:0;z-index:6;margin:-18px -18px 6px;padding:calc(18px + env(safe-area-inset-top,0px)) 18px 8px;background:var(--mp-bg)}
+/* 12/22 本人「もどれない」：1便のくわしい所と、修行・ゴーアラウンドの上の並びも同じ（前は時計と重なって押せなかった） */
+dialog.spfull.fbx .fvtop{position:sticky;top:0;z-index:6;margin:-16px -16px 6px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 8px;background:#EEF1F5}
+:is([data-palette="board"],[data-night="on"]) dialog.spfull.fbx .fvtop{background:#0E1014}
+dialog.sgd .sg-top,dialog.sgd .sgb-hd{position:sticky;top:0;z-index:6;margin:-14px -16px 4px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 8px;background:var(--sg-bg)}
+/* 小さい窓（まんなかに出る形）は、中身が長くても時計とホームバーにかけない */
+dialog:not([class]),dialog.ckconfirm{max-height:calc(100% - 2 * max(19px,env(safe-area-inset-top,0px) + 8px))}
+#dAirport .dlg{max-height:min(85vh,100vh - 2 * max(19px,env(safe-area-inset-top,0px) + 8px))}
 dialog.spfull .spctop .mp-back,dialog.spfull .pintop .mp-back,dialog.mypage .mp-top .mp-back{min-height:44px}
 dialog.spsheet .sph{position:sticky;top:0;z-index:6;margin:-12px -18px 0;padding:12px 18px 0;background:var(--s-card)}
 dialog.spsheet .sph .spx{top:2px;right:8px;width:44px;height:44px;border:6px solid transparent;background-clip:padding-box}
