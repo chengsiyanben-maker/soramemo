@@ -96,11 +96,11 @@ async function apply(bundleId, file) {
   for (const k of ["description", "keywords", "supportUrl", "marketingUrl", "promotionalText", "whatsNew"]) if (put(vl.attributes[k], k)) va[k] = L[k];
   if (Object.keys(va).length) { await call("PATCH", `/appStoreVersionLocalizations/${vl.id}`, { data: { type: "appStoreVersionLocalizations", id: vl.id, attributes: va } }); console.log("版の文を入れた：", Object.keys(va).join("・")); }
 
-  // アプリの文（サブタイトル・プライバシーポリシー）
+  // アプリの文（名前・サブタイトル・プライバシーポリシー）
   const il = (await call("GET", `/appInfos/${info.id}/appInfoLocalizations?limit=50`)).data.find((l) => l.attributes.locale === L.locale);
   if (il) {
     const ia = {};
-    for (const k of ["subtitle", "privacyPolicyUrl"]) if (put(il.attributes[k], k)) ia[k] = L[k];
+    for (const k of ["name", "subtitle", "privacyPolicyUrl"]) if (put(il.attributes[k], k)) ia[k] = L[k];
     if (Object.keys(ia).length) { await call("PATCH", `/appInfoLocalizations/${il.id}`, { data: { type: "appInfoLocalizations", id: il.id, attributes: ia } }); console.log("アプリの文を入れた：", Object.keys(ia).join("・")); }
   }
 
