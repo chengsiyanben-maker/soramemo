@@ -69,6 +69,26 @@ async def main():
         if SHOTS:
             await pg.evaluate("VIEW.ops = 'runway'; openPlane('JA801A')"); await pg.wait_for_timeout(1200)
             await pg.evaluate("document.querySelector('[data-fr24=\"day\"]').scrollIntoView({ block:'center' })"); await pg.wait_for_timeout(300); await pg.screenshot(path=os.path.join(SHOTS, 'plane-day.png'))
-        check('4 エラーなし', not errs, errs); await b.close()
+        check('4 エラーなし', not errs, errs)
+        # 5. 一覧（はじめての設定・iPhone と同じ）：開いてすぐの画面の上に空港のリンク。地図のカードから開いた地図のページでは、地図のすぐ下
+        for w, h in ((390, 844), (440, 956)):
+            c2 = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if SHOTS else 1, timezone_id='Asia/Tokyo', bypass_csp=True, reduced_motion='reduce')
+            await c2.add_init_script(INIT.replace("localStorage.setItem('soramemo.ops.hub','0'); localStorage.setItem('soramemo.view.ops','runway');", ''))
+            await c2.route('https://cdn.jsdelivr.net/npm/@supabase/**', lambda r: r.fulfill(path=os.path.join(HERE, 'fake_sb.js'), content_type='application/javascript'))
+            if LEAF: await c2.route('https://cdn.jsdelivr.net/npm/leaflet@**', lambda r: r.fulfill(path=os.path.join(LEAF, r.request.url.split('/dist/')[1]), headers={'Access-Control-Allow-Origin': '*'}))
+            await c2.route('https://fake.supabase.co/functions/v1/**', fn); await c2.route('https://fake.supabase.co/rest/**', fn)
+            q = await c2.new_page(); e2 = []; q.on('pageerror', lambda e: e2.append(str(e)))
+            await q.goto(f'http://127.0.0.1:{PORT}/index.html'); await q.wait_for_function('document.readyState === "complete" && typeof render === "function"'); await q.wait_for_timeout(500)
+            await q.evaluate("document.querySelector('nav [data-v=\"ops\"], button[data-v=\"ops\"]').click()"); await q.wait_for_timeout(1500)
+            TOP = "s => { const a = document.querySelector(s); if(!a) return null; const r = a.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { h:a.href, top:r.top, bottom:r.bottom, right:r.right, hit:!!t && a.contains(t) }; }"
+            r = await q.evaluate(TOP, '#opsHubList [data-fr24="hub"]')
+            check(f'5 {w}：一覧を開いてすぐの画面に見えて、押せる', r and r['h'] == 'https://www.flightradar24.com/airport/hnd' and r['hit'] and r['bottom'] < h / 2 and r['right'] <= w, r)
+            if SHOTS: await q.screenshot(path=os.path.join(SHOTS, f'hub-{w}.png'))
+            await q.click('#opsHubList [data-ohub="map"]'); await q.wait_for_timeout(1500)
+            r = await q.evaluate("(() => { const a = document.querySelector('#opsFr24 a').getBoundingClientRect(), m = document.getElementById('opsMap').getBoundingClientRect(); return { gap:a.top - m.bottom, h:a.height, top:a.top }; })()")
+            check(f'5 {w}：地図のページでは地図のすぐ下', 0 <= r['gap'] <= 24 and r['h'] >= 44, r)
+            if SHOTS: await q.screenshot(path=os.path.join(SHOTS, f'mappage-{w}.png'))
+            check(f'5 {w}：エラーなし', not e2, e2); await c2.close()
+        await b.close()
 asyncio.run(main()); srv.shutdown()
 print('NG:', fails) if fails else print('すべてOK'); sys.exit(1 if fails else 0)
