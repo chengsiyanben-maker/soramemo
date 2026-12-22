@@ -2783,6 +2783,11 @@ ul.fc{margin:4px 0;padding-left:1.2em;line-height:1.9}
 .opslayers .chip svg{width:24px;height:12px;flex:none;background:#fff;border-radius:3px;padding:2px 1px;box-sizing:border-box}
 .opsstat{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:13px;margin:8px 0 4px;color:var(--ink)}
 .opsstat:empty{display:none}
+.fr24{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.fr24 a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;box-sizing:border-box;background:var(--op-card,#fff);color:var(--op-ink,var(--ink));font-size:13px;font-weight:700;box-shadow:0 4px 12px -6px rgba(15,23,42,.35)}
+a.fr24a{gap:6px;text-decoration:none}
+a.fr24a svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fr24 small{flex-basis:100%;font-size:12px;color:var(--sumi)}
 .opsstat i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-left:4px}
 .opsstat i:first-child{margin-left:0}
 .opsstat span{margin-left:auto;font-size:13px;color:var(--sumi)}
@@ -5287,6 +5292,7 @@ div.rwdh{cursor:default}
     <div class="opslayers opssiddir" id="opsSidDir" role="group" aria-label="出発経路の行き先の方向" hidden data-ov="runway"></div>
     <div class="opsmap" id="opsMap" role="region" aria-label="羽田空港の滑走路と、進入・出発・到着の経路、今飛んでいる機体の地図" data-ov="runway"></div>
     <p class="opsstat" id="trafficNote" data-ov="runway"></p>
+    <div class="fr24" id="opsFr24" data-ov="runway"></div>   <!-- 12/22：Flightradar24 で開くリンク（fr24Draw） -->
   </div>
   <div class="lo" data-lo="opsb:special">
     <div class="fwbox" id="opsSpecial" hidden data-ov="photo"></div>
@@ -15845,7 +15851,7 @@ function renderOps(){
   $("opsLegend").textContent = !def.detail && def.app ? `${def.name}は、滑走路の位置（AIP JAPAN 2026年10月1日版の AD 2.12）と、風・実際の機体から「どちら向きに使っているか」を出しています。太い点線は、その向きで使う ILS の進入経路、白い点はその上のフィックスです。細かい点線は、その進入につながる標準到着経路（RNAV STAR）で、入口のフィックスの名前を付けています。経路は、AIP JAPAN（2026年10月1日版）の進入・到着チャートの座標をもとに そらメモ が作ったもので、国が作ったものではなく、最新でない場合があります。実際は管制の指示で途中を短くすることが多く、線はおおよそです。${def.sid ? `青の点線は、標準出発経路（RNAV SID。行き先の方向ごと）です。${def.rwy.length > 1 ? `${def.name}は、どちらの滑走路から離陸するかを管制がその都度決めるため、両方の滑走路からの経路を出しています（主な方向のものだけ）。` : ""}` : "出発経路はまだ入れていません（滑走路の向きに短い線だけ）。"}${def.noObs ? "伊丹の14運用は、32Lの進入で近づいて空港の西側を回り14Rに降りる「周回進入」で、回る部分の線は そらメモ が滑走路の位置から作ったおおよその線です。14運用でも着陸機は32Lの進入の線を通るため、伊丹は、着陸機の線では向きを見分けられないため、離陸した機体を最初に見た位置が空港のどちら側か（8km以内・まだ低い機体）で判定し、そろわないときは風から推定しています。" : ""}航空機の運航には使えません。` : !def.detail ? `${def.name}は、滑走路の位置（AIP JAPAN 2026年10月1日版の AD 2.12）と、風・実際の機体から「どちら向きに使っているか」を出しています。太い点線は、今の向きの最終進入（滑走路の延長線、約10海里）で、実際の経路ではありません。平行な滑走路は、どちらも着陸・離陸に使う前提の表示です。進入・出発・到着の経路は、空港ごとに AIP から足していきます。航空機の運航には使えません。` : "太い点線は、いまの運用と天気で使うと推定した進入の経路、白い点はその上のフィックスです。経路は、AIP JAPAN（2026年10月1日版）の進入チャートの座標をもとに そらメモ が作ったもので、国が作ったものではなく、最新でない場合があります。実際は管制の指示で途中を短くすることが多く、LDA の最後の曲がる部分は目で見て飛ぶため、線はおおよそです。航空機の運航には使えません。青の点線は、その運用で使う主な標準出発経路（RNAV SID。AIP の同じ版から作成）で、行き先の方向ごとに分かれます。時間帯によって経路が変わるもの（ROVER・BEKLA）は、いまの時刻のものを出しています。細かい点線は、その進入につながる標準到着経路（RNAV STAR）で、入口の名前を付けています（深夜早朝の経路は出していません）。";
   // prov：気象通報も実際の機体もなく、決め打ちの向きを出しているとき（一覧のカードは「—」にする。11/24 見直し B の5）
   OPS_CUR = { def, op, rw, prov: OPS_MODE === "auto" && !obs && !OPS_WX }; if(OPS_WX) ohLastSave(); if(OH_LIST()) opsHubRender();
-  opsScopeChips(); drawOpsMap(rw, op, plus, mode, est.good); opsLegendKey(); renderSpots(def, op, rw); if(LOC_LAST && OPS_MAP) opsLocDraw(); applyOpsView(); if(VIEW.ops === "runway" && LOC_WATCH == null) opsLocStart();
+  opsScopeChips(); drawOpsMap(rw, op, plus, mode, est.good); fr24Draw(); opsLegendKey(); renderSpots(def, op, rw); if(LOC_LAST && OPS_MAP) opsLocDraw(); applyOpsView(); if(VIEW.ops === "runway" && LOC_WATCH == null) opsLocStart();
 }
 // 見方の帯：はじめは左端（案内板）から。選んでいる見方が画面の外のときだけ、見えるところまで送る（11/13 の見回り：開くと滑走路まで送られていた）
 function opsViewsReveal(x = 0){
@@ -16452,6 +16458,7 @@ async function loadTraffic(){
     if(Array.isArray(p.trail) && p.trail.length > 1 && p.phase !== "other")
       L.polyline([...p.trail, [p.lat, p.lon]], { color:c, weight:p.phase === "arr" ? 3 : 2.5, opacity:.85 }).addTo(TRAFFIC_LAYER);
     const mk = L.marker([p.lat, p.lon], { icon:planeIcon(p), zIndexOffset:p.phase === "arr" ? 1000 : 0 }); TRAFFIC_MK.push({ mk, p });
+    mk.on("click", () => { FR24_SEL = { ap:OPS_AP, reg:p.reg, cs:p.callsign }; fr24Draw(); });
     mk
       .bindTooltip(`${esc(p.callsign || "（便名不明）")}${p.type ? "（" + esc(p.type) + "）" : ""}<br>${p.alt_ft != null ? p.alt_ft.toLocaleString("ja-JP") + "ft・" : ""}${p.kt != null ? p.kt + "ノット" : ""}${p.fpm != null && Math.abs(p.fpm) >= 300 ? `・${p.fpm > 0 ? "上昇" : "降下"}中` : ""}`).addTo(TRAFFIC_LAYER);
     { const el = mk.getElement(); if(el) el.setAttribute("aria-label", `${p.callsign || "便名不明"}（${p.phase === "arr" ? "到着" : "出発"}${p.alt_ft != null ? "・" + p.alt_ft.toLocaleString("ja-JP") + "フィート" : ""}）`); }
@@ -16475,6 +16482,23 @@ function trafficInView(){
   const bd = OPS_MAP.getBounds();
   return { all:ps.length, inside:ps.filter(p => Number.isFinite(+p.lat) && Number.isFinite(+p.lon) && bd.contains([+p.lat, +p.lon])).length };
 }
+/* Flightradar24 で開く（12/22 本人「フライトレーダー24とかにアクセスできるように」）：外へのリンクだけ。
+     地図やデータの埋め込み・取り込みはしない（Flightradar24 の利用規約 2.1・2.3・5.3。2026/6/23 版）。ロゴも使わない（10.3）
+     空港は /airport/hnd、機体は /data/aircraft/ja801a（12/22 に実際に開いて確かめた形）。便名だけの URL は開けるか確かめられなかったので使わない
+     iPhone に Flightradar24 のアプリがあれば、リンクを iOS がアプリで開く（同社の apple-app-site-association に /airport/ がある） */
+const FR24_I = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
+const fr24A = (path, text, k) => `<a class="fr24a${k === "day" ? " rbtn line" : ""}" data-fr24="${k}" href="https://www.flightradar24.com/${path}" target="_blank" rel="noopener noreferrer">${esc(text)}${FR24_I}</a>`;
+const fr24Reg = reg => /^[A-Z0-9][A-Z0-9-]{2,9}$/.test(reg || "") ? "data/aircraft/" + reg.toLowerCase() : null;
+let FR24_SEL = null;   // 地図で押した機体 { ap, reg, cs }。30秒ごとの読み直しで印が作り直されても残す
+function fr24Draw(){
+  const el = $("opsFr24"); if(!el) return;
+  if(FR24_SEL && FR24_SEL.ap !== OPS_AP) FR24_SEL = null;
+  const s = FR24_SEL, p = s && fr24Reg(s.reg);
+  el.innerHTML = fr24A("airport/" + OPS_AP.toLowerCase(), `${opsDef().name}を Flightradar24 で見る`, "ap")
+    + (p ? fr24A(p, `${s.cs ? csFlight(s.cs) + "・" : ""}${s.reg} を見る`, "plane") : "")
+    + `<small role="status">${p ? "" : s ? "この機体は登録記号が分からないため、機体のページは開けません。" : "地図の機体を押すと、その機体のページも開けます。"}</small>`;
+}
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-fr24]"); if(a) track("ops_fr24", a.dataset.fr24); });
 function trafficNoteDraw(){
   const d = TRAFFIC_LAST, el = $("trafficNote"); if(!d || !el || !Array.isArray(d.planes)) return;
   const arr = d.planes.filter(p => p.phase === "arr").length, dep = d.planes.filter(p => p.phase === "dep").length, v = trafficInView();
@@ -17032,7 +17056,7 @@ function planeHTML(reg, hist, pred){
       <div class="rsec"><b>今日</b><span>${predDay(Date.now())}</span></div>
       ${tl || `<p class="hint">今日この機体が飛んだ記録は、まだありません（日本の上空を飛んだ航空会社の便だけ記録しています）。</p>`}
       ${m.none ? "" : predBasis(m)}${m.none && tl ? predWarn({ steps:[] }) : predWarn(m)}
-      <div class="rbtns"><button type="button" class="rbtn" data-rot-conf>確からしさとは</button>${/^JA[0-9A-Z]{3,5}$/.test(reg) && SERVER ? `<button class="rbtn line" data-plpush="${esc(reg)}" type="button">近づいたら知らせる</button>` : ""}</div>
+      <div class="rbtns"><button type="button" class="rbtn" data-rot-conf>確からしさとは</button>${/^JA[0-9A-Z]{3,5}$/.test(reg) && SERVER ? `<button class="rbtn line" data-plpush="${esc(reg)}" type="button">近づいたら知らせる</button>` : ""}${fr24Reg(reg) ? fr24A(fr24Reg(reg), "Flightradar24 で見る", "day") : ""}</div>
       ${hasMap ? `<div class="rmap"><b>今日の地図</b><div class="plmap" id="plMap" role="img" aria-label="今日飛んだ道すじと予想の地図"></div><div class="rlegend"><span><i></i>飛んだ</span><span><i class="p"></i>予想</span></div></div>` : ""}
       <p class="rnote">飛んだ便は機体の位置の記録（adsb.lol）から。出発・到着の空港は毎晩の航跡から入るので、今日の便は空いていることがあります。${PRED_NOTE}${pred && pred.method ? "特別塗装機は、航空会社の運航情報にある予定の便も使っています。" : ""}<b>予想です。保証しません。</b></p>${predOdpt(m)}</div></div>`}`;
 }
