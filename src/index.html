@@ -108,6 +108,8 @@ if(window.SORAMEMO_CONFIG && window.SORAMEMO_CONFIG.supabaseUrl){ const l = docu
 .swatch[aria-pressed="true"] i{box-shadow:0 0 0 2.5px var(--ink)}
 *,*::before,*::after{box-sizing:inherit}
 html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+/* iPhone の時計・電池の下に、送った中身がもぐって重ならないようにする（12/22）。ホームは地図が上まで広がるので付けない */
+:root:not([data-view="home"]) body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--sky);z-index:29;pointer-events:none}
 body{margin:0;min-height:100%;background:var(--sky);color:var(--ink);font-family:var(--gothic);font-size:15px;line-height:1.7;-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
 /* 見た目の基準表（12/3 本人 OK・design/tokens #268）。
    字の大きさは7段（34・26・22・17・15・13・12。12 は単位など。40 以上の大きな数字と地図・3D・図の中の字はそのまま）・角丸は 小箱12／カード22／シート28／ピル999・
@@ -3628,7 +3630,7 @@ nav.tabs{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
 #v-log .fbyr{position:relative;background:var(--fb-card);border-radius:22px;box-shadow:var(--fb-shadow);padding:10px 14px;margin:0 0 16px;color:var(--fb-ink)}
 /* 日誌で年のカードが上へ出ていったら、年の字と ‹ › だけの細い帯を上に止める（月の見出しを隠さない・11/11 review-app-1 の2）。
    帯は高さ0の入れ物に載せるので、出ても消えても下の便の位置は動かない */
-#v-log .fbmini{position:sticky;top:0;z-index:3;height:0;overflow:visible}
+#v-log .fbmini{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;height:0;overflow:visible}
 #v-log .fbmini[hidden]{display:block;visibility:hidden}
 #v-log .fbyr-mini{position:absolute;left:0;right:0;top:0;margin:0;padding:2px 8px;border-radius:999px}
 #v-log .fbyr-mini .yrsw button{height:40px}
@@ -10246,11 +10248,35 @@ const fbDepAt = f => f.actSrc ? f.actDep : f.dep;
 const fbMin = f => Math.max(0, Math.round(((f.actSrc ? f.actArr : f.arr) - (f.actSrc ? f.actDep : f.dep)) / 6e4));
 const FB_SRC_TXT = { odpt:"航空会社の運航情報から", adsb:"機体の位置から（推定）", timetable:"時刻表の定刻から（推定）" };
 // 日誌の行：チェックインでできた便・車などの移動・記録帳の便（新しい順）。記録帳の便は路線の数には入れない（前からの決まり）
+/* 同じ便のまとめ（12/22 本人「だぶってる」）：手で足した便と、チェックインでできたフライトが同じ便なら1便にする。
+   記録は消さず書き換えず、出すときと数えるときだけまとめる。便名・運賃・座席・金額は、フライトに入っていないものを手で足したほうから補う。
+   同じ便＝同じ日（日本時間・チェックインか実際の出発）・同じ区間で、便名が同じ。どちらかに便名がないときは、航空会社が食い違わなければ同じとみなし、フライト1つにつき1件だけまとめる。
+   便名が違えば別の便（同じ日に同じ区間を2回乗ったとき）。車などの移動とはまとめない */
+const recNo = no => String(no || "").toUpperCase().replace(/\s/g, "").replace(/^([A-Z0-9]{2})0+(\d)/, "$1$2");
+// a・b：{ from, to, days, airline, no }。2＝便名まで同じ・1＝同じとみなす・0＝別の便
+function recSame(a, b){
+  if(a.from !== b.from || a.to !== b.to || !a.days.some(d => b.days.includes(d))) return 0;
+  const x = recNo(a.no), y = recNo(b.no); if(x && y) return x === y ? 2 : 0;
+  return a.airline && b.airline && a.airline !== b.airline ? 0 : 1;
+}
+const recOfF = f => ({ from:f.from, to:f.to, airline:f.airline, no:f.no, days:[f.dep, f.actSrc ? f.actDep : null].filter(t => t != null && isFinite(t)).map(t => new Date(t + 9 * 36e5).toISOString().slice(0, 10)) });
+const recOfM = m => ({ from:m.from, to:m.to, airline:m.airline, no:m.no, days:[m.d] });
+// flights：手で足したほうで補ったフライト（man に、まとめた記録）。manual：まとめなかった手入力の便。dup：まとめた手入力の便
+function recMerged(){
+  const by = new Map(), got = new Map(), dup = new Set();
+  if(S.manual.length) for(const f of S.flights){ if(isCar(f)) continue; const k = f.from + "|" + f.to; if(!by.has(k)) by.set(k, []); by.get(k).push([f, recOfF(f)]); }
+  for(const want of [2, 1]) for(const m of S.manual){ if(dup.has(m)) continue; const r = recOfM(m);
+    const hit = (by.get(m.from + "|" + m.to) || []).find(([f, o]) => recSame(o, r) === want && (want === 2 || !got.has(f))); if(!hit) continue;
+    dup.add(m); got.set(hit[0], [...(got.get(hit[0]) || []), m]); }
+  const fill = (f, ms, k) => f[k] != null && f[k] !== "" ? f[k] : (ms.find(m => m[k] != null && m[k] !== "") || {})[k] ?? null;
+  return { dup, manual:S.manual.filter(m => !dup.has(m)),
+    flights:S.flights.map(f => { const ms = got.get(f); return ms ? { ...f, airline:fill(f, ms, "airline"), no:fill(f, ms, "no"), fare:fill(f, ms, "fare"), seat:fill(f, ms, "seat"), price:fill(f, ms, "price"), man:ms } : f; }) };
+}
 function fbEntries(){
-  const out = [];
-  for(const f of S.flights){ if(!(inFocus(f) || !f.airline) || !BY[f.from] || !BY[f.to]) continue; const car = isCar(f);
+  const out = [], R = recMerged();
+  for(const f of R.flights){ if(!(inFocus(f) || !f.airline) || !BY[f.from] || !BY[f.to]) continue; const car = isCar(f);
     out.push({ kind:car ? "car" : "fly", f, key:fid(f), t:f.dep, from:f.from, to:f.to, km:f.km, airline:car ? null : f.airline, min:fbMin(f), src:car ? null : f.actSrc || "" }); }
-  S.manual.forEach((m, i) => { if(!BY[m.from] || !BY[m.to]) return; if(FOCUS !== "ALL" && !(m.airline && (ALBY[m.airline] || {}).group === FOCUS)) return;
+  S.manual.forEach((m, i) => { if(R.dup.has(m) || !BY[m.from] || !BY[m.to]) return; if(FOCUS !== "ALL" && !(m.airline && (ALBY[m.airline] || {}).group === FOCUS)) return;
     out.push({ kind:"book", m, key:"m" + i, t:Date.parse(m.d + "T12:00:00+09:00"), from:m.from, to:m.to, km:km(BY[m.from], BY[m.to]), airline:m.airline && ALBY[m.airline] ? m.airline : null, min:null }); });
   return out.sort((a, b) => b.t - a.t);
 }
@@ -10413,8 +10439,9 @@ function renderLog(){
   $("flights").style.paddingBottom = "";
   const mlAll = [...S.manual].sort((x,y)=>y.d.localeCompare(x.d)), ml = mlAll.slice(0, ML_SHOW);
   const mkm = mlAll.reduce((s,m)=>s+km(BY[m.from],BY[m.to]),0);
+  const mdup = recMerged().dup;
   $("manualList").innerHTML = ml.length ? `<h3>手で記録したフライト　${mlAll.length}件 ${fmtKm(mkm)}km</h3>` + ml.map(m => passHTML({ from:m.from, to:m.to, airline:m.airline && ALBY[m.airline] ? m.airline : null, km:km(BY[m.from],BY[m.to]),
-        badges:`<span class="badge">手入力</span>${m.airline && ALBY[m.airline] ? `<span class="alb">${ALBY[m.airline].short}</span>` : ""}${m.no ? `<span class="badge">${esc(lgNo(m))}</span>` : ""}`, stub:stubDate(m.d.replaceAll("-","/")) })).join("") + (mlAll.length > ml.length ? `<button class="btn2" id="mlMore" style="width:100%;margin-top:10px">もっと見る（残り${mlAll.length - ml.length}件）</button>` : "") : "";
+        badges:`<span class="badge">手入力</span>${m.airline && ALBY[m.airline] ? `<span class="alb">${ALBY[m.airline].short}</span>` : ""}${m.no ? `<span class="badge">${esc(lgNo(m))}</span>` : ""}${mdup.has(m) ? `<span class="badge">日誌ではチェックインの便と1便に</span>` : ""}`, stub:stubDate(m.d.replaceAll("-","/")) })).join("") + (mlAll.length > ml.length ? `<button class="btn2" id="mlMore" style="width:100%;margin-top:10px">もっと見る（残り${mlAll.length - ml.length}件）</button>` : "") : "";
   renderIntl();
 }
 // 日誌を下へ送ると、上の年が今見ている年に変わる（年の帯を過ぎたら）
@@ -10425,9 +10452,10 @@ addEventListener("scroll", () => { if(FB_SCROLL || currentView() !== "log" || VI
     for(const h of document.querySelectorAll("#flights .fbband")){ if(h.getBoundingClientRect().top <= lim) y = +h.dataset.fbyear; else break; }
     if(y !== FB_Y){ FB_Y = y; YEAR = y; yr.innerHTML = fbYrHTML(fbYears(FB_ES), true); fbMiniSync(true); } }); }, { passive:true });
 // 細い帯を出すか：日誌で、年のカードの年の字が上へ隠れたら出す（便・km・空の上は送る前のカードにだけ）
+const safeTop = () => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;   // 時計・電池の帯の高さ
 function fbMiniSync(redraw){
   const m = $("fbMini"), yr = $("fbYr"); if(!m || !yr) return;
-  const on = currentView() === "log" && VIEW.log === "diary" && LOG_SEG === "list" && yr.getBoundingClientRect().top + 52 < 0;
+  const on = currentView() === "log" && VIEW.log === "diary" && LOG_SEG === "list" && yr.getBoundingClientRect().top + 52 < safeTop();
   if(redraw || !$("fbMiniBar").innerHTML || $("fbMiniBar").dataset.y !== String(FB_Y)){ $("fbMiniBar").innerHTML = fbYrHTML(fbYears(FB_ES), false); $("fbMiniBar").dataset.y = FB_Y; }
   if(m.hidden === on) m.hidden = !on;
 }
@@ -10441,7 +10469,7 @@ function fbGoYear(y){
   const top = fbYOf(FB_ES[0] || { t:Date.now() }) === FB_Y;
   const el = top ? null : $("fbY-" + FB_Y), yr = $("fbYr");
   if(!el){ window.scrollTo(0, 0); return; }
-  const off = el.getBoundingClientRect().top + scrollY - ($("fbMiniBar").offsetHeight || 44) - 8;   // 年の帯を上の細い帯のすぐ下に   // 年の帯を上のカードのすぐ下に
+  const off = el.getBoundingClientRect().top + scrollY - ($("fbMiniBar").offsetHeight || 44) - 8 - safeTop();   // 年の帯を上の細い帯のすぐ下に   // 年の帯を上のカードのすぐ下に
   const room = document.documentElement.scrollHeight - innerHeight; if(off > room) $("flights").style.paddingBottom = Math.ceil(off - room) + "px";   // いちばん古い年でも頭まで送れるように、下に余白を足す（描き直すと消える）
   window.scrollTo(0, Math.max(0, off)); FB_Y = +y; yr.innerHTML = fbYrHTML(fbYears(FB_ES), true); fbMiniSync(true);
 }
@@ -10478,7 +10506,7 @@ function fbOpenView(key){
       ${e.kind !== "book" ? `<button type="button" class="fbicon" id="fvEdit" data-fvedit="${e.key}" aria-label="便を記録・直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>` : ""}</div>
     <div class="fbcard fvhead"><p class="when">${esc(head)}</p>
       <div class="codes"><div><b>${esc(code(a))}</b><span>${esc(godShort(a))}</span></div><i aria-hidden="true">→</i><div class="r"><b>${esc(code(b))}</b><span>${esc(godShort(b))}</span></div></div>
-      ${e.kind === "fly" ? `<div class="times"><span><small>出発</small><b>${hmOf(fbDepAt(f))}</b></span><span><small>到着</small><b>${hmOf(f.actSrc ? f.actArr : f.arr)}</b></span></div>${f.actSrc ? `<p class="fvsrc">チェックイン ${hmOf(f.dep)}〜${hmOf(f.arr)}</p>` : ""}` : e.kind === "car" ? `<p class="fbcarline"><span class="fbcar">車など</span>空港のあいだを車などで移動しました</p>` : ""}</div>
+      ${e.kind === "fly" ? `<div class="times"><span><small>出発</small><b>${hmOf(fbDepAt(f))}</b></span><span><small>到着</small><b>${hmOf(f.actSrc ? f.actArr : f.arr)}</b></span></div>${f.actSrc ? `<p class="fvsrc">チェックイン ${hmOf(f.dep)}〜${hmOf(f.arr)}</p>` : ""}${f.man ? `<p class="fvsrc">手で足した同じ便の記録と、1便にまとめています</p>` : ""}` : e.kind === "car" ? `<p class="fbcarline"><span class="fbcar">車など</span>空港のあいだを車などで移動しました</p>` : ""}</div>
     <div class="fbtiles">${tiles}</div>
     ${fbMiniMap(e)}
     <h3 class="fbh">この区間の${e.kind === "car" ? "移動" : "便"}<small>${esc(godShort(a))} ⇄ ${esc(godShort(b))}</small><em>${sameRt.length}回</em></h3>
@@ -10629,19 +10657,19 @@ function fillSelects(){
   $("mAirline").onchange = syncMFare; $("mDate").onchange = syncMFare;
   $("mDate").max = new Date().toISOString().slice(0,10);
 }
-let editing = null;
+let editing = null, editFare = null;
 // 金額の入力（円）。空・おかしな値は null
 const priceOf = v => { const n = Math.round(Number(v)); return v !== "" && v != null && n >= 0 && n <= 10_000_000 ? n : null; };
 function openFlight(id){
   const f = S.flights.find(x => fid(x) === id); if(!f) return;
-  editing = f;
+  editing = f; const g = recMerged().flights.find(x => fid(x) === id) || f; editFare = g.fare || null;   // 同じ便の手入力があれば、その便名・運賃・座席・金額を入れておく
   $("fRoute").textContent = `${BY[f.from].name} → ${BY[f.to].name}`;
   $("fWhen").textContent = `${fmtDT(f.dep)} 出発　${fmtDT(f.arr)} 到着　${fmtKm(f.km)}km`
     + (SERVER && !demo ? (f.status === "verified" ? "　運航確認済み" : f.status === "no_data" ? "　運航データなし" : "　翌日以降に実際の運航記録と照らし合わせます") : "");
-  $("fAirline").value = f.airline || "";
-  $("fNo").value = f.no ? (f.airline === "OT" ? f.no : f.no.slice(2)) : "";
-  $("fMsg").textContent = ""; syncPrefix(); syncFare(); $("fPrice").value = f.price || "";
-  $("fSeat").textContent = f.seat ? `座席 ${f.seat}` : "";
+  $("fAirline").value = g.airline || "";
+  $("fNo").value = g.no ? (g.airline === "OT" ? g.no : g.no.slice(2)) : "";
+  $("fMsg").textContent = ""; syncPrefix(); syncFare(); $("fPrice").value = g.price || "";
+  $("fSeat").textContent = g.seat ? `座席 ${g.seat}` : "";
   $("fCar").checked = isCar(f);
   if($("dStamp").open) $("dStamp").close();
   $("dFlight").showModal();
@@ -10913,7 +10941,7 @@ document.addEventListener("click", e => {
 });
 function syncPrefix(){ const v = $("fAirline").value; $("fPrefix").textContent = v && v !== "OT" ? v : "";
   $("fNo").placeholder = v === "OT" ? "例：ABC123" : "例：501"; $("fNo").inputMode = v === "OT" ? "text" : "numeric"; }
-function syncFare(){ const opts = editing ? fareSeatSync($("fAirline").value, editing.dep, editing.fare, "fFare") : "";
+function syncFare(){ const opts = editing ? fareSeatSync($("fAirline").value, editing.dep, editing.fare || editFare, "fFare") : "";
   $("fFareBox").hidden = !opts; }
 $("fAirline").onchange = () => { syncPrefix(); syncFare(); };
 $("fCancel").onclick = () => $("dFlight").close();
@@ -10948,6 +10976,9 @@ $("mAdd").onclick = async () => {
   const f=+$("mFrom").value, t=+$("mTo").value, d=$("mDate").value, m=$("mMsg");
   if(!f || !t || !d){ m.textContent="出発空港、到着空港、搭乗日をすべて選んでください。"; m.className="msg err"; return; }
   if(f===t){ m.textContent="出発と到着に同じ空港は選べません。"; m.className="msg err"; return; }
+  const nw = { from:f, to:t, days:[d], airline:$("mAirline").value || null, no:mNoValue() };
+  if(S.flights.some(x => !isCar(x) && recSame(recOfF(x), nw)) || S.manual.some(x => recSame(recOfM(x), nw) === 2)){   // 手入力どうしは便名まで同じときだけ（便名なしの2回目は、同じ日の往復などの別の記録）
+    m.textContent = "この便は、もう日誌にあります。同じ日にこの区間をもう1回乗ったときは、両方の便に便名を入れると別の便として足せます。"; m.className = "msg err"; return; }
   const done = () => { m.textContent=`${BY[f].name} → ${BY[t].name} を日誌に追加しました。`; m.className="msg"; };
   if(SERVER && !demo){
     if(!user){ m.textContent="ログインしてください。"; m.className="msg err"; return; }
@@ -14746,7 +14777,7 @@ const jstDay = t => new Date(t + 9 * 3600_000).toISOString().slice(0, 10);
 const factKey = f => f.no && BY[f.from] && BY[f.from].iata !== "—" ? `${f.no.toUpperCase()}|${jstDay(f.dep)}|${BY[f.from].iata}` : null;
 async function loadFacts(){
   if(!SERVER || demo) return;
-  const items = [...new Set(S.flights.map(factKey).filter(Boolean))].slice(-300).map(k => { const [f, d, a] = k.split("|"); return { f, d, a }; });
+  const items = [...new Set(recMerged().flights.map(factKey).filter(Boolean))].slice(-300).map(k => { const [f, d, a] = k.split("|"); return { f, d, a }; });
   const key = JSON.stringify(items); if(!items.length || key === FACTS_KEY) return; FACTS_KEY = key;
   try{ const r = await fetch(SORAMEMO_CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/flight_facts", { method:"POST",
       headers:{ "Content-Type":"application/json", apikey:SORAMEMO_CONFIG.supabaseAnonKey, Authorization:"Bearer " + SORAMEMO_CONFIG.supabaseAnonKey }, body:JSON.stringify({ p:items }) });
@@ -14761,9 +14792,9 @@ const typeName = t => TYPE_NAME[t] || t;
 //   車などの移動（11/11 の決定）と記録帳の便は入れず、数だけ別に返す（画面では「別に数えています」の1行）
 function passStats(y){
   const inY = t => y === "all" || new Date(t).getFullYear() === y;
-  const inYf = S.flights.filter(f => inY(f.dep)), cars = inYf.filter(isCar);
+  const R = recMerged(), inYf = R.flights.filter(f => inY(f.dep)), cars = inYf.filter(isCar);
   const fl = flyOnly(inYf).map(f => ({ from:f.from, to:f.to, km:f.km, airline:f.airline, min:fbMin(f), est:f.actSrc !== "odpt" }));
-  const mn = S.manual.filter(m => inY(m.d.replaceAll("-", "/")));
+  const mn = R.manual.filter(m => inY(m.d.replaceAll("-", "/")));
   const all = fl, tot = all.reduce((x, f) => x + f.km, 0), mins = all.reduce((x, f) => x + f.min, 0), est = all.some(f => f.est);
   const aps = new Set(), als = new Map(), rts = new Map();
   for(const f of all){ aps.add(f.from); aps.add(f.to); if(f.airline && ALBY[f.airline]) als.set(f.airline, (als.get(f.airline) || 0) + 1);
@@ -14785,7 +14816,7 @@ const LIVERY_AIR = /*@LIVERY_AIR@*/{};
 const LIVERY_TERM = /*@LIVERY_TERM@*/{};   // 運航の期間 { 登録記号: [始まる日, 終わる日] }（分かっているものだけ。組み立てのときに liveries.ts から入れる）
 function fleetStats(){
   const regs = new Map(), types = new Map();
-  for(const f of S.flights){ const x = FACTS.get(factKey(f)); if(!x || !x.reg) continue;
+  for(const f of recMerged().flights){ const x = FACTS.get(factKey(f)); if(!x || !x.reg) continue;
     const r = regs.get(x.reg) || { reg:x.reg, type:x.type || x.aircraft || "", n:0, last:0, first:Infinity };
     r.n++; r.last = Math.max(r.last, f.dep); r.first = Math.min(r.first, f.dep); if(!r.type && (x.type || x.aircraft)) r.type = x.type || x.aircraft; regs.set(x.reg, r); }
   for(const r of regs.values()) if(r.type) types.set(r.type, (types.get(r.type) || 0) + 1);
@@ -14947,11 +14978,11 @@ function exportData(kind){
   const ap = id => ({id, iata:BY[id] ? BY[id].iata : "", name:BY[id] ? BY[id].name : ""});
   const more = x => ({fare:x.fare || null, fare_name:fareName(x.fare) || null, seat:x.seat || null, price:x.price ?? null});
   let blob, name;
-  if(kind === "json"){
+  if(kind === "json"){ const { dup } = recMerged();
     const out = { app:"soramemo", exported_at:d.toISOString(),
       checkins:S.checkins.map(c => ({at:new Date(c.t).toISOString(), airport:ap(c.a), terminal:c.term || null, accuracy_m:c.acc})),
       flights:S.flights.map(f => ({dep:new Date(f.dep).toISOString(), arr:new Date(f.arr).toISOString(), from:ap(f.from), to:ap(f.to), km:Math.round(f.km), airline:f.airline || null, flight_no:f.no || null, ...more(f)})),
-      manual:S.manual.map(m => ({date:m.d, from:ap(m.from), to:ap(m.to), airline:m.airline || null, flight_no:m.no || null, ...more(m)})),
+      manual:S.manual.map(m => ({date:m.d, from:ap(m.from), to:ap(m.to), airline:m.airline || null, flight_no:m.no || null, ...(dup.has(m) ? {same_as_checkin:true} : {}), ...more(m)})),   // 全部の記録をそのまま残し、チェックインの便と同じものには印を付ける
       international:(S.intl || []).map(g => ({date:g.d, from:g.dep, to:g.arr, flight_no:g.no || null, seat:g.seat || null, km:g.km || null, dep:g.depAt ? new Date(g.depAt).toISOString() : null, arr:g.arrAt ? new Date(g.arrAt).toISOString() : null})) };
     blob = new Blob([JSON.stringify(out, null, 1)], {type:"application/json"}); name = `soramemo-${stamp}.json`;
   } else {
@@ -14959,9 +14990,10 @@ function exportData(kind){
     const code = id => BY[id] && BY[id].iata !== "—" ? BY[id].iata : (BY[id] ? godShort(BY[id]) : "");
     const ymd = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`; };
     const cols = x => [fareName(x.fare), x.seat || "", x.price ?? ""];
+    const R = recMerged();   // 1行＝1便。同じ便の手入力はフライトの行にまとめる
     const rows = [["日付","出発","到着","航空会社","便名","距離km","種類","運賃","座席","払った金額"],
-      ...S.flights.map(f => [ymd(f.dep), code(f.from), code(f.to), f.airline || "", f.no || "", Math.round(f.km), "チェックイン", ...cols(f)]),
-      ...S.manual.map(m => [m.d, code(m.from), code(m.to), m.airline || "", m.no || "", Math.round(km(BY[m.from], BY[m.to])), "記録帳", ...cols(m)]),
+      ...R.flights.map(f => [ymd(f.dep), code(f.from), code(f.to), f.airline || "", f.no || "", Math.round(f.km), "チェックイン", ...cols(f)]),
+      ...R.manual.map(m => [m.d, code(m.from), code(m.to), m.airline || "", m.no || "", Math.round(km(BY[m.from], BY[m.to])), "記録帳", ...cols(m)]),
       ...(S.intl || []).map(g => [g.d, g.dep, g.arr, g.no ? g.no.slice(0, 2) : "", g.no || "", Math.round(g.km || 0), "国際線", "", g.seat || "", ""])];
     blob = new Blob(["\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n")], {type:"text/csv"}); name = `soramemo-flights-${stamp}.csv`;
   }
@@ -15069,10 +15101,10 @@ function fareOf(rec, t){ const tb = fareTable(rec.airline, t); if(!tb) return nu
   const chosen = want ? FARES[tb].find(r => r[0] === want) : null, row = chosen || FARES[tb].find(r => r[0] === FARE_DEFAULT[tb]);
   return { table:tb, id:row[0], label:row[1], rate:row[2], bonus:row[3], assumed:!chosen }; }
 function statusRows(){
-  const rows = [];
-  for(const f of S.flights){ if(isCar(f)) continue;   // 車などの移動は便ではないので、成績の目安にも修行にも数えない（11/11）
+  const rows = [], R = recMerged();   // 手で足した同じ便は1便に（ポイントを二重に数えない）
+  for(const f of R.flights){ if(isCar(f)) continue;   // 車などの移動は便ではないので、成績の目安にも修行にも数えない（11/11）
     rows.push({t:f.dep, from:f.from, to:f.to, km:f.km, airline:f.airline, fare:f.fare, price:f.price || null, ref:f, kind:"flight"}); }
-  for(const m of S.manual){ const t = Date.parse(m.d + "T12:00:00+09:00"); rows.push({t, from:m.from, to:m.to, km:km(BY[m.from], BY[m.to]), airline:m.airline, fare:m.fare, price:m.price || null, ref:m, kind:"manual"}); }
+  for(const m of R.manual){ const t = Date.parse(m.d + "T12:00:00+09:00"); rows.push({t, from:m.from, to:m.to, km:km(BY[m.from], BY[m.to]), airline:m.airline, fare:m.fare, price:m.price || null, ref:m, kind:"manual"}); }
   return rows;
 }
 function statusSummary(year){
@@ -19945,7 +19977,9 @@ function sgYear(y = sgNowY()){
 //   修行の計算に入る記録した便ごとに、運賃の種類・搭乗ボーナス・確定のポイントを上書きできる。修行の保存（shugyo_prefs の data.fix）に入れ、便の記録は書き換えない
 //   形：fix[キー] = { fare?:"JAL:Y_FLEX", bonus?:400, pts?:1840, at:"YYYY-MM-DD" }。キーは便の記録なら f＋番号、手で足した便なら m＋番号（なければ日付と区間）
 const sgFixKey = r => r.kind === "flight" ? "f" + fid(r.ref) : "m" + (r.ref && r.ref.id != null ? r.ref.id : `${r.ref ? r.ref.d : ""}|${r.from}|${r.to}`);
-const sgFixOf = (r, g = sgGet()) => { const x = g.fix && g.fix[sgFixKey(r)]; return x && (x.fare || x.bonus != null || x.pts != null) ? x : null; };
+const sgFixOf = (r, g = sgGet()) => { const fx = g.fix; let x = fx && fx[sgFixKey(r)];
+  if(fx && !x && r.kind === "flight" && r.ref && r.ref.man) for(const m of r.ref.man) x = x || fx[sgFixKey({ kind:"manual", ref:m, from:m.from, to:m.to })];   // まとめた手入力の便で直した数も使う
+  return x && (x.fare || x.bonus != null || x.pts != null) ? x : null; };
 // 数える運賃：直した運賃（その便の表の運賃のときだけ）→ 記録した運賃 → よく使われる運賃
 const sgFixFare = (r, fr, fx) => fx && fx.fare && fx.fare.startsWith(fr.table + ":") && FARES[fr.table].some(x => x[0] === fx.fare.slice(fr.table.length + 1)) ? fx.fare : r.fare || sgCode(fr.table === "JAL" ? "JAL" : "ANA", fr.id, r.t);
 // 搭乗ボーナスを選び直した数（auto）と、確定の数を上書きした数（pts）。auto は「自動で数えた数」として残す
