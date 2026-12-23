@@ -26,7 +26,7 @@ async def main():
         # 1. 新しい人：ログイン・登録の1画面 → コード → 同意 → ホーム（登録かログインかを選ばせない・名前と使い方と位置は聞かない）
         c, pg, errs = await page(b, f"window.__profiles = {NEW}; window.__viewPrefs = []; window.__userCreatedAt = new Date().toISOString();", onboarded=False, shots=True)
         t = await pg.inner_text('#dAuth') if await step(pg) == 'login' else ''
-        check('はじめて開くと、登録・ログインの画面（登録しないで見る道とデモもある）', 'はじめに登録すると、記録がずっと残ります' in t and '登録しないで見る' in t and await pg.is_visible('#dAuth [data-au=demo]'), t[:80])
+        check('はじめて開くと、登録・ログインの画面（登録しないで見る道とデモもある）', 'はじめに登録すると、記録がずっと残ります' in t and '登録しないで見る' in t and (await pg.inner_text('#dAuth [data-au=demo]')).strip() == 'デモで試す' and '${' not in t, t[:80])
         await pg.click('#dAuth [data-au=close]'); await pg.wait_for_timeout(150)
         check('「登録しないで見る」でホームへ', await pg.evaluate('!$("dAuth").open && currentView() === "home"'))
         await pg.click('#openSettings'); await pg.wait_for_timeout(120)
