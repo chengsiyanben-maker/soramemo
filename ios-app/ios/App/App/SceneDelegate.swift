@@ -4,6 +4,7 @@ import AuthenticationServices
 import CoreLocation
 import StoreKit
 import Photos
+import Security
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -293,6 +294,7 @@ public class FlightLogPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
 // 端末の機能（12/22）。アプリの画面（WKWebView）は <a download> と navigator.vibrate を受け取らないので、web の側（src/index.html の devCall）から呼ぶ。
 //   shareFile({ name, data }) … 記録の書き出し。data は base64。共有の画面（「"ファイル"に保存」など）を出し、渡せたら completed:true、取り消したら false
 //   saveImage({ data })       … 画像を写真に保存（追加だけの許可）。許可がなければ code "DENIED"
+//   keepGet() / keepSet({ value }) / keepClear() … ログインの札の控え（12/23）。iOS が WKWebView の保存領域を消しても、ログインし直さずに済むように、この端末のキーチェーンに1つだけ置く
 //   tap()                     … 印が確定したときの軽い振動1回（端末の触覚の設定に従う）
 @objc(SoraDevicePlugin)
 public class SoraDevicePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -301,7 +303,10 @@ public class SoraDevicePlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "tap", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "tap", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keepGet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keepSet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keepClear", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func shareFile(_ call: CAPPluginCall) {
@@ -353,6 +358,49 @@ public class SoraDevicePlugin: CAPPlugin, CAPBridgedPlugin {
                 if ok { call.resolve() } else { call.reject(error?.localizedDescription ?? "保存できませんでした", "FAILED") }
             })
         }
+    }
+
+    private static let keepInstalled = "soramemo.keep.installed"
+    private var keepQuery: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "jp.soramemo.app.session", kSecAttrAccount as String: "auth"]
+    }
+
+    // キーチェーンはアプリを消しても残る。入れ直したときは前の札を使わず消す（消したらログアウトした、という受け取りに合わせる）
+    private func keepFreshInstall() {
+        let d = UserDefaults.standard
+        if d.bool(forKey: Self.keepInstalled) { return }
+        SecItemDelete(keepQuery as CFDictionary)
+        d.set(true, forKey: Self.keepInstalled)
+    }
+
+    @objc func keepGet(_ call: CAPPluginCall) {
+        keepFreshInstall()
+        var q = keepQuery
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        if SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data, let v = String(data: data, encoding: .utf8) {
+            call.resolve(["value": v])
+        } else {
+            call.resolve([:])
+        }
+    }
+
+    @objc func keepSet(_ call: CAPPluginCall) {
+        guard let v = call.getString("value"), !v.isEmpty else {
+            call.reject("値がありません", "BAD_DATA")
+            return
+        }
+        keepFreshInstall()
+        let attrs: [String: Any] = [kSecValueData as String: Data(v.utf8), kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        var st = SecItemUpdate(keepQuery as CFDictionary, attrs as CFDictionary)
+        if st == errSecItemNotFound { st = SecItemAdd(keepQuery.merging(attrs) { $1 } as CFDictionary, nil) }
+        if st == errSecSuccess { call.resolve() } else { call.reject("控えられませんでした", "KEYCHAIN_\(st)") }
+    }
+
+    @objc func keepClear(_ call: CAPPluginCall) {
+        SecItemDelete(keepQuery as CFDictionary)
+        call.resolve()
     }
 
     @objc func tap(_ call: CAPPluginCall) {

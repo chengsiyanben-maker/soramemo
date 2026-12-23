@@ -1819,7 +1819,7 @@ dialog.auth{--a-bg:#F4F5F7;--a-card:#FFFFFF;--a-ink:#374151;--a-strong:#1F2937;-
 dialog.auth::backdrop{background:var(--a-bg)}
 .auth .phone{max-width:420px;min-height:100%;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 24px calc(32px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
 .auth #auStep{flex:1;display:flex;flex-direction:column}
-.auth .top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.auth .top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .auth .back{width:40px;height:40px;border-radius:999px;border:0;background:var(--a-pill);color:var(--a-strong);font-size:17px;display:grid;place-items:center;cursor:pointer}
 .auth .skip{border:0;background:var(--a-pill);color:var(--a-sub);font-family:inherit;font-style:normal;font-size:13px;font-weight:700;padding:8px 16px;min-height:44px;border-radius:999px;cursor:pointer}
 .auth .hero{margin-top:48px}
@@ -8702,7 +8702,7 @@ async function applyPlan(){
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function loadServer(){
   const uid = user && user.id;
-  const all = Promise.all([
+  const all = authLive().then(ok => !ok ? [{ error:{ message:"no session" } }, {}, {}, {}, null] : Promise.all([
     fetchAll("checkins", "id,airport_id,terminal_id,created_at,accuracy_m,weather,wind_kt,ops", "created_at"),
     // 実際の出発・到着（11/20 data/flight-actual・移行187）。列がまだないサーバーでは前の列で読み直す
     fetchAll("flights", "id,from_airport,to_airport,dep_at,arr_at,distance_km,status,airline,flight_no,fare,seat,track,price,act_dep_at,act_arr_at,act_src", "arr_at")
@@ -8712,10 +8712,10 @@ async function loadServer(){
       .then(r => r.error ? fetchAll("manual_flights", "id,from_airport,to_airport,flown_on,airline,fare,seat,price", null) : r),
     fetchAll("intl_flights", "id,flown_on,dep,arr,flight_no,airline,seat,dep_at,arr_at,distance_km", null),
     sb.from("shugyo_prefs").select("data").maybeSingle().then(x => x, () => ({ data:null })),
-  ]);
+  ]));
   // 案2（12/19）：端末に残した記録があるのに読み込みが長引くとき（電波が弱い）は、先に残した記録を出す。読めたらあとで差し替える
   if(srvCacheHas(uid)){
-    const r = await Promise.race([all, new Promise(res => setTimeout(() => res(null), SRV_WAIT_MS))]);
+    const r = await Promise.race([all, new Promise(res => setTimeout(() => res(null), AUTH_LATE ? 0 : SRV_WAIT_MS))]);   // 入場券を取り直せていないときは待たずに出す
     if(!r){ srvCacheLoad();
       all.then(async x => { if(!S_CACHE_AT || !user || user.id !== uid || demo) return; await loadServerApply(x); if(!S_CACHE_AT){ render(); say(""); } }).catch(() => {});
       return; }
@@ -8724,11 +8724,12 @@ async function loadServer(){
 }
 const SRV_WAIT_MS = 6000;
 async function loadServerApply([c, f, m, g, sg]){
+  if(c.error && srvCacheLoad()) return;   // 電波がない・入場券を取り直せないときは、すぐに残した記録を出す
   await loadPlus();
   if(gameAvail()) await loadCompanyServer();   // 経営が公開前か、オフにしている人には、会社の計算を頼まない
   const err = c.error || f.error || m.error;
   if(err){ if(srvCacheLoad()) return; say("記録を読み込めませんでした。電波のよい場所で開き直してください。", true); return; }
-  S_CACHE_AT = 0;
+  S_CACHE_AT = 0; if(/読んだ記録を出しています/.test($("msg").textContent)) say("");
   S = { demoClock:null,
     checkins: c.data.map(r => ({a:r.airport_id, term:r.terminal_id, t:Date.parse(r.created_at), acc:r.accuracy_m, wx:r.weather || null, wind:r.wind_kt ?? null, ops:r.ops || null})),
     flights: f.data.map(r => ({id:r.id, from:r.from_airport, to:r.to_airport, dep:Date.parse(r.dep_at), arr:Date.parse(r.arr_at), km:r.distance_km, status:r.status, airline:r.airline, no:r.flight_no, fare:r.fare || null, seat:r.seat || null, price:r.price ?? null, track:Array.isArray(r.track) ? r.track : null, ...fbActOf(r)})),
@@ -8796,14 +8797,51 @@ function loadScript(src){
   const p = new Promise((res, rej) => { const el = document.createElement("script"); el.src = src; el.onload = res; el.onerror = e => { SCRIPT_P.delete(src); rej(e); }; document.head.appendChild(el); });
   SCRIPT_P.set(src, p); return p;
 }
+/* ログインを切らさない（12/23 本人「はじめにユーザー登録を済ませてずっとできるように」）
+   ・開き直したときに電波が弱く、入場券（1時間もの）を取り直せないだけでも、supabase-js の getSession は「ログインなし」を返す。
+     端末に札が残っていればログインしたままとみなし（AUTH_LATE）、残した記録を出す。取り直せたら読み直す
+   ・サーバーに断られた札は supabase-js が端末から消し、SIGNED_OUT を知らせる。本当のログアウトはこれだけ
+   ・ログアウトはこの端末だけ（前は全部の端末からログアウトしていた）
+   ・iPhone のアプリ：札の控えをキーチェーンに置く（部品 SoraDevice の keepSet・keepGet・keepClear）。iOS が画面の保存領域を消しても戻せる。アプリを入れ直したときは戻さない */
+let AUTH_LATE = false, AUTH_BYE = false;
+const AUTH_CUT = "ログインの期限が切れました。もう一度ログインすると、続きから使えます。記録はサーバーに残っています。";
+const AUTH_KEY = SERVER ? "sb-" + new URL(SORAMEMO_CONFIG.supabaseUrl).hostname.split(".")[0] + "-auth-token" : "";
+function authStored(){ try{ const o = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); return o && o.refresh_token && o.user && o.user.id ? o : null; }catch(e){ return null; } }
+async function authKeepRestore(){
+  if(!NATIVE || authStored()) return;
+  try{ const r = await Promise.race([devCall("keepGet"), new Promise(res => setTimeout(() => res(null), 2000))]); if(r && r.value && !authStored()) localStorage.setItem(AUTH_KEY, r.value); }catch(e){}
+}
+function authKeep(on){
+  if(NATIVE){ try{ const v = on ? localStorage.getItem(AUTH_KEY) : null; if(!on) devCall("keepClear").catch(() => {}); else if(v) devCall("keepSet", { value:v }).catch(() => {}); }catch(e){} return; }
+  // ブラウザ：容量が足りないときに消されにくくする（Firefox は確認の窓が出るので頼まない）
+  if(on && !/Firefox/i.test(navigator.userAgent)){ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){} }
+}
+// 使える入場券があるか（なければ取り直す）。ないまま読むと、サーバーは「記録なし」と答えてしまう
+async function authLive(){ try{ const { data } = await sb.auth.getSession(); return !!(data && data.session); }catch(e){ return false; } }
+async function authSignOut(){ AUTH_BYE = true; try{ await sb.auth.signOut({ scope:"local" }); }catch(e){} authKeep(false); AUTH_BYE = false; }
 async function initServer(){
   try{ await loadScript(SUPABASE_JS); if(!window.supabase || !window.supabase.createClient) throw new Error("supabase-js missing"); }catch(e){ say("サーバーにつながりませんでした。電波のよい場所で開き直してください。", true); return; }
+  await authKeepRestore();
   sb = window.supabase.createClient(SORAMEMO_CONFIG.supabaseUrl, SORAMEMO_CONFIG.supabaseAnonKey);
   loadAppStatus(); loadNotices(); loadEvents();   // 3つは待たずに並べて呼ぶ（どれもログインの確かめより先）
   loadOdptAtSoon();   // 12/4 store-ready：ODPT の出典の「○時○分時点」を、運用タブを開かなくても入れる（フライトの記録・修行・ホームのいまの空港も ODPT_CREDIT を使う。8秒あとに1回・3分に1回まで）
-  const { data } = await sb.auth.getSession(); user = data.session ? data.session.user : null;
-  sb.auth.onAuthStateChange((_ev, session) => { const u = session ? session.user : null; if((u&&u.id) !== (user&&user.id)){ user = u; CO = null; reload().then(() => flushQueue(true)); } });
-  await reload(); flushQueue(true); afterCheckout();
+  const kept = authStored();
+  const got = await Promise.race([sb.auth.getSession().catch(() => null), ...(kept ? [new Promise(res => setTimeout(() => res(null), navigator.onLine === false ? 300 : 2500))] : [])]);
+  const se = got && got.data ? got.data.session : null, still = authStored();
+  user = se ? se.user : still ? still.user : null; AUTH_LATE = !se && !!still;
+  const cut = !!kept && !user;   // 札はあったのに、サーバーに断られて消えた
+  if(se) authKeep(true); else if(cut) authKeep(false);
+  sb.auth.onAuthStateChange((ev, session) => {
+    if(!session && ev !== "SIGNED_OUT") return;   // INITIAL_SESSION の「なし」は、電波が弱くて取り直せなかっただけのことがある
+    const u = session ? session.user : null, late = AUTH_LATE && !!u;
+    if(ev !== "INITIAL_SESSION" || u) setTimeout(() => authKeep(!!u), 0);   // 端末に書き終えてから控える
+    if(u) AUTH_LATE = false;
+    if((u&&u.id) !== (user&&user.id)){
+      const lost = !!user && !u && !AUTH_BYE; user = u; CO = null; AUTH_LATE = false;
+      reload().then(() => { flushQueue(true); if(lost) say(AUTH_CUT, true); });
+    } else if(late){ PROFILE_UID = null; reload().then(() => flushQueue(true)); }
+  });
+  await reload(); if(cut) say(AUTH_CUT, true); flushQueue(true); afterCheckout(); authFirst();
 }
 
 /* ---------- geo ---------- */
@@ -14688,6 +14726,7 @@ async function flushQueue(silent){
   if(!SERVER || demo || !user || !sb || flushing) return;
   let q = qLoad(); if(!q.length) return;
   flushing = true;
+  if(!await authLive()){ flushing = false; return; }   // 入場券がないまま送ると断られ、保留した印が消えてしまう
   const now = Date.now(), expired = q.filter(x => now - x.ts > QMAX_MS);
   q = q.filter(x => now - x.ts <= QMAX_MS).sort((x, y) => x.ts - y.ts);
   if(q.some(x => !x.cid)){ q.forEach(x => { if(!x.cid) x.cid = ckCid(); }); try{ localStorage.setItem(qKey(), JSON.stringify(q)); }catch(e){} }   // 前の版で積んだ分にも ID（次の送り直しから同じ ID）
@@ -15042,7 +15081,7 @@ $("delAcct").onclick = async () => {
   if(!ok){ alert(msg); return; }
   const uid = user.id;
   try{ ["soramemo.company." + uid, "soramemo.queue." + uid, srvCacheKey(uid)].forEach(k => localStorage.removeItem(k)); }catch(e){}
-  try{ await sb.auth.signOut(); }catch(e){}
+  await authSignOut();
   try{ localStorage.removeItem("soramemo.welcome"); localStorage.removeItem("soramemo.signupPending"); }catch(e){}
   user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; $("dSettings").close(); await reload();
   say("アカウントとすべての記録を削除しました。ご利用ありがとうございました。");
@@ -21795,7 +21834,7 @@ const LOGIN_GUARD = {
   get(k){ try{ return JSON.parse(localStorage.getItem("soramemo." + k) || "null"); }catch(e){ return null; } },
   set(k, v){ try{ localStorage.setItem("soramemo." + k, JSON.stringify(v)); }catch(e){} }
 };
-$("logout").onclick = async () => { srvCacheDrop(user && user.id); if(sb) await sb.auth.signOut(); user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; $("dSettings").close(); await reload(); };
+$("logout").onclick = async () => { srvCacheDrop(user && user.id); if(sb) await authSignOut(); user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; $("dSettings").close(); await reload(); };
 /* ---------- 新規登録・ログイン・同意（全画面 dAuth）。画面案 docs/design/signup（ブランチ design/signup） ----------
    流れ（12/23 本人「新規ユーザーの入口をもっと簡略化して」）：メール（か Apple）→ コード → はじめての人だけ同意 → ホーム
    ・ログインと新規登録は同じ画面。はじめてのメールなら、コードを確かめたときに登録になる（どちらかを選ばせない）
@@ -21806,7 +21845,7 @@ $("logout").onclick = async () => { srvCacheDrop(user && user.id); if(sb) await 
 const TERMS_VER = "2026-10-15", PRIVACY_VER = "2026-12-22";   // 利用規約・プライバシーポリシーの改定日（terms.html・privacy.html の改定日と同じにする）
 // コードのけた数：config.js の otpLength（Supabase の Email OTP Length と同じ値）。書いていなければ、今のログインと同じく6〜10けたを受け付ける
 const OTP_LEN = (() => { const n = +((typeof SORAMEMO_CONFIG !== "undefined" && SORAMEMO_CONFIG.otpLength) || 0); return n >= 6 && n <= 10 ? n : 0; })();
-const AU = { flow:"login", step:"login", email:"", code:"", name:"", msg:"", err:false, busy:false, pw:"", pwNew:"", pwShow:false, pwHad:false };   // pwNew：パスワードでの新規登録で決めたもの（画面を閉じるまでの間だけ持ち、保存しない）
+const AU = { flow:"login", step:"login", email:"", code:"", name:"", msg:"", err:false, busy:false, pw:"", pwNew:"", pwShow:false, pwHad:false, first:false };   // pwNew：パスワードでの新規登録で決めたもの（画面を閉じるまでの間だけ持ち、保存しない）
 var PROFILE = null, PROFILE_UID = null;   // var：起動の途中（この下の定義より前）に updateAuthUI から読まれるため
 const PROFILE_COLS = "display_name,persona,terms_version,privacy_version,agreed_at";
 const auPending = () => { try{ return localStorage.getItem("soramemo.signupPending") || ""; }catch(e){ return ""; } };
@@ -21874,11 +21913,11 @@ function authRender(){
   if(F === "onb"){ obnRender(st, ft); $("dAuth").dataset.step = s; return; }   // はじめての流れ（案B）
   if(s === "login" || s === "pw"){   // ログインと登録は同じ画面。メールのコードかパスワードかを、上の切り替えで選ぶ（12/23 本人）
     const P = s === "pw", dis = AU.busy ? " disabled" : "";
-    top = `<div class="top" style="justify-content:flex-end"><button class="skip" type="button" data-au="close">あとで</button></div>
+    top = `<div class="top" style="justify-content:flex-end"><button class="skip" type="button" data-au="close">${AU.first ? "登録しないで見る" : "あとで"}</button></div>
       <div class="hero au-lhero" style="text-align:center">
         <div class="logo"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="var(--a-card)"/><circle cx="32" cy="32" r="20" fill="none" stroke="var(--c-apt)" stroke-width="2.5" stroke-dasharray="3 4"/><path d="M20 38 L44 24" stroke="var(--a-strong)" stroke-width="3" stroke-linecap="round"/><path d="M38 22 l7 1.5 -2.5 6.5" fill="none" stroke="var(--a-strong)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="38" r="3.5" fill="var(--a-jal)"/></svg></div>
         <h1 style="margin-top:22px;font-size:32px">そらメモ</h1>
-        <p class="lead" style="margin-top:8px">空港にチェックインして、印を集める。</p>
+        <p class="lead" style="margin-top:8px">${AU.first ? "はじめに登録すると、記録がずっと残ります。" : "空港にチェックインして、印を集める。"}</p>
       </div>
       <div class="field au-lfield">
         <p class="label" id="auWayL">ログイン・登録の方法</p>
@@ -21888,7 +21927,7 @@ function authRender(){
         <p class="note">はじめての方は、8文字以上（英字と数字を両方）で決めて「新規登録」へ。</p>` : `<p class="note">届いたコードを入れるだけ。はじめての方も同じです。</p>`}${auMsg()}
       </div><div class="spacer"></div>`;
     foot = `${P ? `<div class="au-two"><button class="cta" type="button" data-au="pw-login"${dis}>ログイン</button><button class="cta alt" type="button" data-au="pw-signup"${dis}>新規登録</button></div>`
-      : `<button class="cta" type="button" data-au="login-send"${dis}>コードを送る</button>`}${appleBtn("Appleで続ける")}${P ? '<button class="ghost" type="button" data-au="pw-forgot">パスワードを忘れたとき</button>' : '<div class="au-demo"><button type="button" data-au="demo">登録しないで<b>デモで試す</b></button></div>'}`;
+      : `<button class="cta" type="button" data-au="login-send"${dis}>コードを送る</button>`}${appleBtn("Appleで続ける")}${P ? '<button class="ghost" type="button" data-au="pw-forgot">パスワードを忘れたとき</button>' : `<div class="au-demo"><button type="button" data-au="demo">${AU.first ? "" : "登録しないで"}<b>デモで試す</b></button></div>`}`;
   } else if(s === "pwset"){
     const v = AU.pw, ok = pwOk(v);
     top = `${auTop("")}<div class="hero"><p class="eyebrow">アカウント</p><h1>パスワードを<br>${AU.pwHad ? "変える" : "設定する"}</h1>
@@ -22199,7 +22238,7 @@ document.addEventListener("click", async e => {
   if(a === "agree"){ if(AU.busy) return; const err = await auAgree(); if(err){ authRender(); auSay(err, true); } return; }
   if(a === "disagree"){
     track("terms", "disagree:" + AU.flow); auSetPending(""); srvCacheDrop(user && user.id);
-    try{ await sb.auth.signOut(); }catch(_){}
+    await authSignOut();
     user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; await reload();
     AU.flow = "login"; AU.step = "login"; authRender();
     auSay("同意いただけなかったため、ログアウトしました。同意するまでは記録をサーバーに保存できません。登録しなくてもデモで試せます。", true); return; }
@@ -22232,7 +22271,7 @@ document.addEventListener("click", e => { if(e.target.closest("#welcomeName")) a
 $("nameEdit").onclick = () => authOpen("rename", "name");
 $("pwEdit").onclick = () => authOpen("pwset");
 /* ---------- はじめて開いたとき（12/23 本人「新規ユーザーの入口をもっと簡略化して」） ----------
-   ・はじめて開いたら、そのままホーム（あいさつ・登録・質問・位置の許可の画面は出さない）。ログイン・デモ・試し方はホームにある
+   ・はじめて開いたら、登録・ログインの画面を1つだけ出す（authFirst。あいさつ・質問・位置の許可の画面は出さない）。「登録しないで見る」でホームへ
    ・前（11/26 案B）は O1 → O2 使い方 → O3 行ったことがある空港 → O4 次の予定 → O5 位置の許可 の5画面だった。O1 は Gemini との相談のあとでやめた（ホームと同じ入口が並ぶだけだったため）。O3・O4 はマイページの「詳しい設定」から開ける。O2・O5 もやめた
    ・メモ・予定は、この端末の中（soramemo.ob）。印とは別に数える（印はサーバーで確かめたものだけ）
    ・ログインしていない人が判定範囲の中で半券を切ると、b1「印を残すために、記録をバックアップします」。登録しないと印は押されない（そう書く）
@@ -22323,8 +22362,17 @@ document.addEventListener("change", e => {
   if(id === "obFrom") OBS.from = e.target.value; else if(id === "obTo") OBS.to = e.target.value; else if(id === "obDay") OBS.day = e.target.value; else OBS.myAp = e.target.value;
   const y = $("dAuth").scrollTop; authRender(); $("dAuth").scrollTop = y;
 });
-// はじめて開いたとき：画面は出さず、そのままホーム。開いた数だけ記録する（起動の記録と合わせて、はじめての人の数が分かる）
-function maybeGuide(){ try{ if(localStorage.getItem("soramemo.onboarded")) return; localStorage.setItem("soramemo.onboarded", "1"); }catch(e){ return; } track("onb", "open"); }
+// はじめて開いたとき：登録・ログインの画面を出す（12/23 本人）。登録しないで見る・デモの道は残す（審査 5.1.1(v)：アカウントのいらない機能に登録を強いない）
+//   出すのは、登録・ログイン・「登録しないで見る」・デモのどれかを選ぶまで。前から使っている人（soramemo.onboarded がある）と、ログインしている人には出さない
+const onbSeen = () => { try{ return !!localStorage.getItem("soramemo.onboarded"); }catch(e){ return true; } };
+const onbDone = () => { try{ localStorage.setItem("soramemo.onboarded", "1"); }catch(e){} };
+function authFirst(){
+  if(!SERVER || onbSeen()) return;
+  if(user){ onbDone(); return; }
+  if(demo || $("dAuth").open) return;
+  AU.first = true; authOpen("login", "login"); track("onb", "open");
+}
+$("dAuth").addEventListener("close", () => { if(AU.first && !$("dAuth").open){ AU.first = false; onbDone(); } });
 /* ---------- ホーム：ログインしていない人の「試せます」と、次のフライト（O6） ---------- */
 function obTryOn(){ try{ return localStorage.getItem(OB_TRY_KEY) !== "0"; }catch(e){ return true; } }
 function obHomeRender(){
@@ -22389,7 +22437,7 @@ function obPendRun(){
 }
 // 登録の画面を途中で閉じたとき（ログインしないまま）：印は押されていないと伝える
 $("dAuth").addEventListener("close", () => { if(OB_PEND && !user && AU.flow !== "onb"){ OB_PEND = null; say("登録を終えていないため、印は押されていません。", true); try{ ckNote(); }catch(e){} } });
-obHomeRender(); maybeGuide();   // はじめての流れは、ログインの画面の部品（AU など）ができてから開く
+obHomeRender();
 
 /* ---------- 不具合・意見を送る（11/27 本人の指示・画面案 design/gemini-1126 の F1〜F4・データ data/feedback） ----------
    ・入口：マイページの目次の「意見を送る」と、押せなかった理由の札（半券の下・ホームの文）の下の小さな「不具合を知らせる」
