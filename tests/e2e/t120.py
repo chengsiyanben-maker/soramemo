@@ -1,4 +1,4 @@
-# 図鑑の作り直し（11/9 の決定・画面案 design/zukan-book 3版）：ツメ・扉・そろえた枠・ターミナル・索引の探す欄・見方の移し替え・0の人・空港ページ・ほかの図鑑・記号の意味
+# 図鑑の作り直し（11/9 の決定・画面案 design/zukan-book 3版）：ツメ・扉・そろえた枠・ターミナル・索引の探す欄・見方の移し替え・0の人・空港ページ・いちばん下の行・記号の意味
 import os, sys, json
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
 SHOTS=os.path.abspath(os.path.join(HERE,'..','..','docs','pm','shots-zukan-book')); os.makedirs(SHOTS, exist_ok=True)
@@ -88,7 +88,7 @@ async def main():
         await pg.screenshot(path=os.path.join(SHOTS, '02d-844.png'))
         await pg.click('[data-vw="book:region"]'); await pg.wait_for_timeout(200)
         # 索引
-        await pg.click('#bookMain [data-zkseg="index"]'); await pg.wait_for_timeout(300)
+        await pg.click('#bookHead [data-zkseg="index"]'); await pg.wait_for_timeout(300)
         async def q(s):
             await pg.fill('#zkQ', s); await pg.wait_for_timeout(150)
             return await pg.evaluate("[...document.querySelectorAll('#zkIdxBody [data-zka]')].map(x => BY[+x.dataset.zka].iata)")
@@ -108,14 +108,13 @@ async def main():
         hnd = await pg.evaluate("(() => { const b = document.querySelector('#zkIdxBody [data-zka=\"' + IATA.HND.id + '\"]'); return b.closest('.zk-ilist').previousElementSibling.textContent; })()")
         check('頭の字はふだん呼ぶ名前（伊丹は「あ」行のい・羽田は「は」）:', itm == 'あ' and hnd == 'は', itm + hnd)
         await pg.screenshot(path=os.path.join(SHOTS, '05b-844.png'))
-        # ほかの図鑑・実績
-        await pg.click('#bookIndex [data-zkseg="main"]'); await pg.click('#bookMain [data-zkseg="others"]'); await pg.wait_for_timeout(300)
-        t = await pg.inner_text('#bookOthers')
-        check('ほかの図鑑・実績：4冊・もどるの空港の図鑑のカード・下の行は「ターミナル 3/14」だけ:', await pg.locator('#bookOthers .zk-book').count() == 5 and await pg.locator('#bookOthers .zk-home[data-zkseg="main"]').count() == 1 and '集めた空港」の数は変わりません' in t and 'ターミナル 3/14' in t and '入りませ' not in await pg.inner_text('#bookOthers .zk-home'))
+        # 空港の側のいちばん下：ターミナルの数・基地・もう1つの図鑑（12/24 「ほかの図鑑・実績」の一覧はやめた）
+        await pg.click('#bookIndex [data-zkseg="main"]'); await pg.wait_for_timeout(200)
+        check('いちばん下：ターミナル 3/14・基地の行・もう1つの図鑑:', 'ターミナル 3/14' in await pg.inner_text('#zkBody .zk-foot') and await pg.evaluate("[...document.querySelectorAll('#zkBody .zk-foot ~ *')].map(x => x.dataset.zkseg).join()") == 'extra,air')
         await pg.screenshot(path=os.path.join(SHOTS, '06-844.png'))
-        await pg.click('#bookOthers [data-zkseg="extra"]'); await pg.wait_for_timeout(200)
-        check('番外編から「ほかの図鑑・実績」へ戻れる:', await pg.locator('#bookExtra [data-zkseg="others"]').count() == 1)
-        await pg.click('#bookExtra [data-zkseg="others"]'); await pg.click('#bookOthers [data-zkseg="main"]'); await pg.wait_for_timeout(200)
+        await pg.click('#zkBody [data-zkseg="extra"]'); await pg.wait_for_timeout(200)
+        check('基地から図鑑へ戻れる:', await pg.locator('#bookExtra [data-zkseg="main"]').count() == 1)
+        await pg.click('#bookExtra [data-zkseg="main"]'); await pg.wait_for_timeout(200)
         # 記号の意味
         await pg.evaluate("setBookSeg('kigou'); renderVisible()"); await pg.wait_for_timeout(200)
         t = await pg.inner_text('#bookKigou')

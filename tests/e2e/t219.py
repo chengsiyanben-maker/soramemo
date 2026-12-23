@@ -107,7 +107,7 @@ async def main():
             await pg.evaluate("goTab('book')"); await pg.wait_for_timeout(400); await pg.evaluate("setBookSeg('liv'); renderVisible()"); await pg.wait_for_timeout(500)
             ent = pg.locator('#bookLiv .p3entry')
             check(tag + ' 図鑑の頭に「機種を3Dで見る」', await ent.count() == 1 and '23機種' in await ent.inner_text(), await ent.count())
-            check(tag + ' 入口は見出しのすぐ下（集めた数の上）', await pg.evaluate("(() => { const e = document.querySelector('#bookLiv .p3entry'); return e.previousElementSibling.classList.contains('book-head') && e.nextElementSibling.classList.contains('lvhero'); })()"))
+            check(tag + ' 入口は見出しのすぐ下（集めた数の上）', await pg.evaluate("(() => { const e = document.querySelector('#bookLiv .p3entry'); return e.previousElementSibling.tagName === 'H2' && e.nextElementSibling.classList.contains('flakinds'); })()"))
             check(tag + ' 図鑑を開いただけでは3D を読まない', not [r for r in pg.reqs if r.endswith('.glb')], pg.reqs)
             if W == 390: await shot(pg, 'e1-zukan' + sfx)
             await ent.click(); await waitf(pg, "!!document.querySelector('#dP3[open] .p3card[data-p3pick]')", 15000)
