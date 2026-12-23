@@ -36,14 +36,15 @@ async def main():
         await pg.evaluate('__fake.login()'); await pg.wait_for_timeout(800)
         # 特別塗装機の図鑑
         await pg.evaluate("goTab('book')"); await pg.wait_for_timeout(500)
-        await pg.evaluate("setBookSeg('liv'); renderVisible()"); await pg.wait_for_timeout(600)
-        t = await pg.inner_text('#bookLiv'); n = await pg.evaluate('Object.keys(LIVERY_NAMES).length'); print('LIV', t[:200].replace('\n', ' | '))
-        check('特別塗装機の図鑑（全機と見た1機）:', n >= 30 and f'1 / {n}' in t and await pg.locator('#bookLiv .lvcard.got').count() == 1 and '見た・' in t)
-        await pg.click('#bookLiv [data-livtab="seen"]'); await pg.wait_for_timeout(200)
+        await pg.evaluate("FLA.mode = 'special'; setBookSeg('liv'); renderVisible()"); await pg.wait_for_timeout(600)
+        t = await pg.inner_text('#bookLiv'); n = await pg.evaluate('flaBook().filter(x => x.sp).length');   # 12/23 から JAL・ANA の全機体と1冊（t272）。ここは特別塗装だけに絞って見る
+        print('LIV', t[:200].replace('\n', ' | '))
+        check('特別塗装機の図鑑（全機と見た1機）:', n >= 30 and f'1/ {n}' in t and await pg.locator('#bookLiv .lvcard.got').count() == 1 and '見た ' in t)
+        await pg.click('#bookLiv [data-fla="st:seen"]'); await pg.wait_for_timeout(200)
         check('見ただけに絞る:', await pg.locator('#bookLiv .lvcard').count() == 1)
         await pg.screenshot(path=os.path.join(WORK, 't68_liv.png'), full_page=True)
         # 機体の1日
-        await pg.locator('#bookLiv .lvcard').first.click(); await pg.wait_for_timeout(800)
+        await pg.evaluate("openPlane(document.querySelector('#bookLiv .lvcard').dataset.acopen)"); await pg.wait_for_timeout(800)   # 図鑑から押したときは機体専用の画面（t272）。ここは機体の1日を直接開く
         tp = await pg.inner_text('#dPlane'); print('PLANE', tp[:300].replace('\n', ' | '))
         check('機体の1日（飛んだ便・飛行中・予想）:', await pg.evaluate("$('dPlane').open") and 'JL501' in tp and '飛行中' in tp and 'JL320' in tp and '高い' in tp and '82%' not in tp)   # 11/15 から案A（確からしさは言葉と点、割合は出さない）
         await pg.fill('#plReg', 'ja219a'); await pg.press('#plReg', 'Enter'); await pg.wait_for_timeout(500)
