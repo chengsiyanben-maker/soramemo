@@ -36,10 +36,11 @@ async def main():
         await pg.evaluate('__fake.login()'); await pg.wait_for_timeout(800)
         # 特別塗装機の図鑑
         await pg.evaluate("goTab('book')"); await pg.wait_for_timeout(500)
-        await pg.evaluate("setBookSeg('liv'); renderVisible()"); await pg.wait_for_timeout(600)
-        t = await pg.inner_text('#bookLiv'); n = await pg.evaluate('Object.keys(LIVERY_NAMES).length'); print('LIV', t[:200].replace('\n', ' | '))
-        check('特別塗装機の図鑑（全機と見た1機）:', n >= 30 and f'1 / {n}' in t and await pg.locator('#bookLiv .lvcard.got').count() == 1 and '見た・' in t)
-        await pg.click('#bookLiv [data-livtab="seen"]'); await pg.wait_for_timeout(200)
+        await pg.evaluate("FLA.mode = 'special'; setBookSeg('liv'); renderVisible()"); await pg.wait_for_timeout(600)
+        t = await pg.inner_text('#bookLiv'); n = await pg.evaluate('flaBook().filter(x => x.sp).length');   # 12/23 から JAL・ANA の全機体と1冊（t272）。ここは特別塗装だけに絞って見る
+        print('LIV', t[:200].replace('\n', ' | '))
+        check('特別塗装機の図鑑（全機と見た1機）:', n >= 30 and f'1/ {n}' in t and await pg.locator('#bookLiv .lvcard.got').count() == 1 and '見た ' in t)
+        await pg.click('#bookLiv [data-fla="st:seen"]'); await pg.wait_for_timeout(200)
         check('見ただけに絞る:', await pg.locator('#bookLiv .lvcard').count() == 1)
         await pg.screenshot(path=os.path.join(WORK, 't68_liv.png'), full_page=True)
         # 機体の1日
