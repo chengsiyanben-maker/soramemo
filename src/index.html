@@ -8760,8 +8760,9 @@ async function applyPlan(){
   render();
 }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+var SRV_ST = "";   // サーバーの記録："load" 読んでいる途中・"err" 読めなかった・"" 読めた。0便を「まだない」と言わないため（12/24 点検）
 async function loadServer(){
-  const uid = user && user.id;
+  const uid = user && user.id; if(!srvAny()) SRV_ST = "load";
   const all = authLive().then(ok => !ok ? [{ error:{ message:"no session" } }, {}, {}, {}, null] : Promise.all([
     fetchAll("checkins", "id,airport_id,terminal_id,created_at,accuracy_m,weather,wind_kt,ops", "created_at"),
     // 実際の出発・到着（11/20 data/flight-actual・移行187）。列がまだないサーバーでは前の列で読み直す
@@ -8782,14 +8783,15 @@ async function loadServer(){
   }
   return loadServerApply(await all);
 }
+function srvAny(){ return !!(S && (S.checkins.length || S.flights.length || S.manual.length || (S.intl || []).length)); }
 const SRV_WAIT_MS = 6000;
 async function loadServerApply([c, f, m, g, sg]){
   if(c.error && srvCacheLoad()) return;   // 電波がない・入場券を取り直せないときは、すぐに残した記録を出す
   await loadPlus();
   if(gameAvail()) await loadCompanyServer();   // 経営が公開前か、オフにしている人には、会社の計算を頼まない
   const err = c.error || f.error || m.error;
-  if(err){ if(srvCacheLoad()) return; say("記録を読み込めませんでした。電波のよい場所で開き直してください。", true); return; }
-  S_CACHE_AT = 0; if(/読んだ記録を出しています/.test($("msg").textContent)) say("");
+  if(err){ if(srvCacheLoad()) return; if(!srvAny()) SRV_ST = "err"; say("記録を読み込めませんでした。電波のよい場所で開き直してください。", true); return; }
+  SRV_ST = ""; S_CACHE_AT = 0; if(/読んだ記録を出しています/.test($("msg").textContent)) say("");
   S = { demoClock:null,
     checkins: c.data.map(r => ({a:r.airport_id, term:r.terminal_id, t:Date.parse(r.created_at), acc:r.accuracy_m, wx:r.weather || null, wind:r.wind_kt ?? null, ops:r.ops || null})),
     flights: f.data.map(r => ({id:r.id, from:r.from_airport, to:r.to_airport, dep:Date.parse(r.dep_at), arr:Date.parse(r.arr_at), km:r.distance_km, status:r.status, airline:r.airline, no:r.flight_no, fare:r.fare || null, seat:r.seat || null, price:r.price ?? null, track:Array.isArray(r.track) ? r.track : null, ...fbActOf(r)})),
@@ -8815,7 +8817,7 @@ function srvCacheLoad(){
   if(!user || !user.id) return false;
   let o = null; try{ o = JSON.parse(localStorage.getItem(srvCacheKey(user.id)) || "null"); }catch(e){}
   if(!o || o.v !== 1 || !o.s || !Array.isArray(o.s.checkins)) return false;
-  S = Object.assign(blank(), o.s); S_CACHE_AT = Number(o.at) || 1;
+  S = Object.assign(blank(), o.s); S_CACHE_AT = Number(o.at) || 1; SRV_ST = "";
   qMerge(); try{ nvNetRender(); }catch(e){}
   say(`電波が届かないため、${srvCacheWhen()}に読んだ記録を出しています。つながると読み直します。`);
   return true;
@@ -8826,7 +8828,7 @@ function srvCacheWhen(){
 }
 function srvCacheDrop(uid){ if(!uid) return; try{ localStorage.removeItem(srvCacheKey(uid)); }catch(e){} }
 // つながったら、端末の記録を出していた分をサーバーから読み直す（送れていない印があれば flushQueue のほうが読み直す）
-window.addEventListener("online", () => setTimeout(() => { if(S_CACHE_AT && SERVER && user && !demo && !flushing) reload(); }, 1200));
+window.addEventListener("online", () => setTimeout(() => { if((S_CACHE_AT || SRV_ST === "err") && SERVER && user && !demo && !flushing) reload(); }, 1200));
 async function reload(){
   S_CACHE_AT = 0;
   if(SERVER && !demo){ if(user) await loadServer(); else S = blank(); } else load();
@@ -10405,6 +10407,7 @@ function fbRowHTML(e){
 }
 // 日誌：年をまたいで1本につながる。年が変わる所に年の帯（便の数・距離・押すと年のまとめ）
 function fbDiaryHTML(es){
+  if(!es.length && SERVER && user && !demo && SRV_ST) return `<div class="fbnone" role="status"><p>${SRV_ST === "err" ? "記録を読み込めませんでした。" : "記録を読み込んでいます…"}</p>${SRV_ST === "err" ? `<p class="hint">記録は消えていません。電波が戻ると、読み直します。</p>` : ""}</div>`;
   if(!es.length) return `<div class="fbnone"><p>まだフライトはありません。</p><p class="hint">出発する空港と着いた空港の両方でチェックインすると、ここに1便ずつ記録されます。乗った便は右上の ＋ からも足せます。</p></div>`;
   const shown = es.slice(0, FL_SHOW), top = fbYOf(es[0]), groups = [];
   for(const e of shown){ const y = fbYOf(e), m = new Date(e.t).getMonth(), g = groups[groups.length - 1];
@@ -12518,6 +12521,9 @@ function initSheet(sheet, view){
   addEventListener("resize", () => { if(!sheet.classList.contains("dragging")) setTop(sheetTop(view, snap)); });
   if(view === "home" && window.ResizeObserver && $("personaCard"))   // いちばん上のカードが出たり消えたりしたら、搭乗券の位置を合わせ直す
     new ResizeObserver(() => { if(!sheet.classList.contains("dragging") && snap === "half") setTop(sheetTop(view, snap)); }).observe($("personaCard"));
+  // 「電波がありません」の帯が出たり消えたりしたときも合わせ直す（12/24 点検：帯の分だけ半券が下がり、タブ帯の下にもぐっていた）
+  if(view === "home" && window.ResizeObserver && $("nvNetHome")){ let h = $("nvNetHome").offsetHeight;
+    new ResizeObserver(() => { const n = $("nvNetHome").offsetHeight; if(n === h || document.documentElement.dataset.view !== "home") return; h = n; if(!sheet.classList.contains("dragging") && snap === "half") go("half"); }).observe($("nvNetHome")); }
   sheet.sheetGo = go;
   go("half");
 }
@@ -14419,7 +14425,9 @@ function glogStart(){
 }
 function glogStop(){
   const r = GLOG_R; GLOG_R = null; try{ localStorage.removeItem(GLOG_REC); }catch(e){} gpsWake(false);
-  if(r && r.p.length >= 2){ r.end = r.p[r.p.length - 1][0]; r.stop = Date.now(); glogSaveList([r, ...glogList()]); GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
+  if(r && r.p.length >= 2){ r.end = r.p[r.p.length - 1][0]; r.stop = Date.now();
+    if(glogSaveList([r, ...glogList()])){ GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
+    else GPS.msg = "この端末の空きが足りず、ログを保存できませんでした。"; }
   else { GPS.msg = "記録した点が少ないため、ログは残しませんでした（GPS が届いているときに、しばらく記録してください）。"; }
   if((GPS_BG || GPS_FL) && GPS_W != null){ if($("dGps").open) gpsStart(); else gpsStop(); }   // 裏で読むのをやめて、元の読み方に戻す
   gpsRender();
@@ -14529,7 +14537,7 @@ function gpsLogHTML(id){
   const r = glogList().find(x => x.id === id); if(!r) return gpsLogsHTML();
   const s = glogStats(r), n = v => fmtKm(v);
   return `<h3 id="gpsT">${esc(r.label || "フライト")}</h3><p class="gpsst">${glogDay(r.start)} ${glogHM(r.start)}〜${glogHM(r.end || r.start)}${r.p.some(q => q[5] === "w") ? "（GPS が届かない間は、機内 Wi‑Fi の値で記録）" : ""}</p>
-    <div class="glogleaf" id="glogLeaf"${GLOG_3D ? " hidden" : ""}>${glogTrackSVG(r)}</div>${glog3HTML()}<p class="glogattr" id="glogAttr" hidden>地図：国土地理院</p>
+    <div class="glogleaf" id="glogLeaf"${GLOG_3D && glogPath(r) ? " hidden" : ""}>${glogTrackSVG(r)}</div>${glogPath(r) ? glog3HTML() : ""}<p class="glogattr" id="glogAttr" hidden>地図：国土地理院</p>
     ${glogPlayHTML(r)}
     <div class="gpsgrid">
       <div><small>時間</small><b class="sm">${glogDur(s.dur)}</b></div>
@@ -14558,7 +14566,7 @@ const GLOG_SPEEDS = [30, 60, 120, 240];   // 何倍の速さで流すか（1時�
 let GLOG_SPEED = 60, GLOG_3D = false;
 const GLOG_RNG = 1000;   // スライダーの目盛り（時刻の割合）
 function glogPlayHTML(r){
-  const n = (r.p || []).length; if(n < 2) return "";
+  if((r.p || []).length < 2 || !glogPath(r)) return "";
   return `<div class="glogplay"><button type="button" id="glogPlayB" data-glog="play" aria-label="道すじを再生">${GLOG_PLAY_IC.play}</button>
     <input type="range" id="glogRng" min="0" max="${GLOG_RNG}" value="0" step="1" aria-label="見直す時刻">
     <button type="button" class="glogfol" id="glogFolB" data-glog="follow" aria-pressed="${GLOG_FOLLOW}"${GLOG_3D ? " hidden" : ""}>${GLOG_FOLLOW ? "追いかける" : "全体"}</button></div>
@@ -14577,6 +14585,7 @@ function glogPath(r){
   const n = P.length, lat0 = P[0][1], lon0 = P[0][2], kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
   const T = P.map(q => q[0] / 1000), X = P.map(q => (q[2] - lon0) * kx), Y = P.map(q => (q[1] - lat0) * ky);
   // 高さ：分からない点は前後の分かる点から
+  const hasAlt = P.some(q => q[3] != null);   // 高さが1つも無いログ（機内 Wi‑Fi だけのとき など）は、0 ft と出さない
   const A = P.map(q => q[3]); { const k = A.map((a, i) => a != null ? i : -1).filter(i => i >= 0);
     if(!k.length) A.fill(0); else for(let i = 0; i < n; i++) if(A[i] == null){ let j = k.findIndex(x => x > i); if(j < 0) A[i] = A[k[k.length - 1]]; else if(j === 0) A[i] = A[k[0]]; else { const a = k[j - 1], b = k[j]; A[i] = A[a] + (A[b] - A[a]) * (T[i] - T[a]) / (T[b] - T[a]); } } }
   const gap = i => T[i + 1] - T[i] > GLOG_GAP_S;   // i → i+1 が届かなかった間
@@ -14625,7 +14634,7 @@ function glogPath(r){
     else cur.push([P[i + 1][1], P[i + 1][2]]);
   }
   runs.push({ est:false, ll:cur });
-  const o = { t0:T[0], t1:T[n - 1], at, raw, gaps, runs:runs.filter(x => x.ll.length > 1), lat0, lon0, kx, ky, n };
+  const o = { t0:T[0], t1:T[n - 1], at, raw, gaps, runs:runs.filter(x => x.ll.length > 1), lat0, lon0, kx, ky, n, hasAlt };
   GLOG_PATHS.set(key, o); return o;
 }
 // いま見ているログ
@@ -14641,8 +14650,8 @@ function glogPlaySet(t, fromTick){
   // 字と2Dの地図は 1秒に10回まで（3D のときは地図は動かさない）
   const now = performance.now(); if(fromTick === true && now - GLOG_NOW_T < 100) return; GLOG_NOW_T = now;
   const ft = a.alt * 3.28084, kmh = a.v * 3.6, nw = $("glogNow"), ms = t * 1000;
-  if(nw) nw.innerHTML = `<div>時刻<b>${glogHM(ms)}</b></div><div>高さ${a.est ? "（推定）" : ""}<b>${fmtKm(ft)} ft</b></div><div>速さ${a.est ? "（推定）" : ""}<b>${fmtKm(kmh)} km/h</b></div>`;
-  if(rng) rng.setAttribute("aria-valuetext", `${glogHM(ms)}、${fmtKm(a.d / 1000)}キロ地点、高さ ${fmtKm(ft)}フィート${a.est ? "（位置が届かなかった間の推定）" : ""}`);
+  if(nw) nw.innerHTML = `<div>時刻<b>${glogHM(ms)}</b></div><div>高さ${a.est && pa.hasAlt ? "（推定）" : ""}<b>${pa.hasAlt ? fmtKm(ft) + " ft" : "—"}</b></div><div>速さ${a.est ? "（推定）" : ""}<b>${fmtKm(kmh)} km/h</b></div>`;
+  if(rng) rng.setAttribute("aria-valuetext", `${glogHM(ms)}、${fmtKm(a.d / 1000)}キロ地点${pa.hasAlt ? `、高さ ${fmtKm(ft)}フィート` : ""}${a.est ? "（位置が届かなかった間の推定）" : ""}`);
   const es = $("glog3Est"); if(es) es.hidden = !a.est;
   if(!GLOG_3D){
     const c = $("glogCurS"), sv = $("glogSvg");
@@ -14712,7 +14721,7 @@ async function glog3Pick(r){
   try{
     const fs = (typeof recMerged === "function" ? recMerged().flights : (S && S.flights)) || [], ms = v => typeof v === "number" ? v : Date.parse(v);
     const f = fs.filter(f => f && Math.abs(ms(f.dep) - r.start) < 4 * 36e5).sort((a, b) => Math.abs(ms(a.dep) - r.start) - Math.abs(ms(b.dep) - r.start))[0];
-    if(f){ if(!no) no = f.no || "";
+    if(f){ if(!glog3Air(no)) no = f.no || no;
       const k = typeof factKey === "function" ? factKey(f) : null;
       if(k && !FACTS.has(k) && typeof loadFacts === "function") await Promise.race([loadFacts().catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
       const x = k && FACTS.get(k); if(x){ type = x.type || x.aircraft || null; reg = x.reg || x.registration || null; cs = String(x.callsign || ""); } }
@@ -14800,7 +14809,7 @@ async function glog3Mount(r){
     cv.addEventListener("wheel", e => { e.preventDefault(); G.zoom = Math.max(.4, Math.min(3, G.zoom * (e.deltaY < 0 ? 1.1 : .9))); if(G.a) glog3Pose(G.a, false); }, { passive:false });
     if(typeof ResizeObserver === "function"){ G.ro = new ResizeObserver(() => G.go()); G.ro.observe(cv); }
     p3Env(V);
-    const inf = $("glog3Inf"); if(inf) inf.textContent = `${typeName(pick.code)}${pick.known ? (pick.reg ? `・${pick.reg}` : "") : "（機種が分からないので、この形で表示）"}・地面：日本の輪郭`;
+    const inf = $("glog3Inf"); if(inf) inf.textContent = `${typeName(pick.code)}${pick.known ? (pick.reg ? `・${pick.reg}` : "") : "（機種が分からないので、この形で表示）"}${pa.hasAlt ? "" : "・高さの記録がないので、地面の近くに表示"}・地面：日本の輪郭`;
     gd.photo().then(ok => { if(!ok || G.dead) return; tex.needsUpdate = true; G.go(); if(inf) inf.textContent = inf.textContent.replace("地面：日本の輪郭", "地面の写真：国土地理院"); }).catch(() => {});
     if(load) load.hidden = true;
     const P = GLOG_PLAY && GLOG_PLAY.id === r.id ? GLOG_PLAY.t : pa.t0; glog3Pose(pa.at(P), false);
