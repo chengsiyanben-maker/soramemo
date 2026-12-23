@@ -3268,6 +3268,9 @@ dialog.psheet .btn1,dialog.psheet .btn2{display:block;width:100%;margin-top:10px
 #v-book .zk-back-h{margin:22px 2px 0;font:700 13px var(--gothic);color:var(--bk-sub)}
 #v-book .zk-book.zk-home{padding-left:30px}#v-book .zk-home .gt{font-size:22px;color:var(--bk-sub);margin-left:4px}
 #v-book .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px))}
+/* 沖縄の下には「記号の意味」と「もう1つの図鑑」のカードが続く（12/23）。その高さの分だけ、沖縄の扉を上まで送るための余白を減らす */
+#v-book #zkBody .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px) - 300px)}
+@media (max-height:700px){#v-book #zkBody .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px) - 130px)}}
 #v-book .zk-door .bar{flex:1;margin-left:8px;height:5px;border-radius:3px;background:var(--bk-track);overflow:hidden}
 #v-book .zk-door .bar i{display:block;height:100%;background:var(--c);border-radius:3px}
 /* そろえた枠（高さ104・3つ並び） */
@@ -9696,7 +9699,7 @@ function zkRegionHTML(v, vc, shown, fa, ua){
     <div class="zk-grid">${r.list.map(a => { const on = v.has(a.id), dim = on && FOCUS !== "ALL" && !fa.has(a.id) && !ua.has(a.id), pend = on && FOCUS !== "ALL" && !fa.has(a.id) && ua.has(a.id);
       return zkTile(a, { on, n:vc.get(a.id) || 0, dim, pend }); }).join("")}</div>${zkTermBlock(r.prefs)}</section>`).join("");
   const tsume = `<nav class="zk-tsume" id="zkTsume" aria-label="地方へ飛ぶ">${REGION.map(([rg]) => `<button type="button" data-zkj="${rg}" style="--c:${zkCol(rg)}" aria-label="${rg}へ"><span>${rg}</span></button>`).join("")}</nav>`;
-  return `<div class="zk-main">${hero}${zkAirEntryHTML()}${note}${body}<p class="zk-foot"><button class="zk-link" type="button" data-zkseg="kigou">記号の意味</button></p></div>${tsume}`;
+  return `<div class="zk-main">${hero}${note}${body}<p class="zk-foot"><button class="zk-link" type="button" data-zkseg="kigou">記号の意味</button></p>${zkAirEntryHTML()}</div>${tsume}`;
 }
 // ツメ：押すとその地方の扉が上に止まる所まで飛ぶ
 function zkJump(rg, smooth = true){
@@ -9888,7 +9891,7 @@ function zkxMapSVG(xv){
       : zkxDot(c.x, c.y, 4.5, "mv", k, `fill:${ZKX_COL[k]}`); }).join("");
   return `<svg class="zxmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="飛行場・滑空場・ヘリポートの地図。色の丸が行った所（重なる所は数の入った丸）">${g}</svg>`;
 }
-// 図鑑の最初の画面の入口（黒いカードのすぐ下）。高さ700未満は1行の形（地図と内訳は CSS で外す）
+// 図鑑の最初の画面の入口。いちばん下に置く（12/23 本人「もう一つの図鑑は1番下にして、初めのユーザーはあまり見えない位置に」。前は黒いカードのすぐ下）。高さ700未満は1行の形（地図と内訳は CSS で外す）
 function zkAirEntryHTML(){
   const c = zkxCounts();
   return `<button class="zx-entry" type="button" data-zkseg="air" aria-label="${ZKX_TITLE}を開く。${c.got.length}/${c.list.length}。集めた空港とは別に数えます">
