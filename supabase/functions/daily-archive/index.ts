@@ -4,6 +4,7 @@
 // 何度呼んでも同じ結果になる（上書き）。同じ日を30分以内に作り直すことはしない（呼び出しの悪用で重くならないように）。
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { buildHistory, encodePolyline, jstYesterday, normFlight, type SchedRow, thin, userTrack, userTrackFromPolyline } from "../_shared/archive.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -70,6 +71,7 @@ async function archiveDay(day: string) {
 }
 
 Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   try {
     const u = new URL(req.url), days = Math.min(13, Math.max(2, Number(u.searchParams.get("days")) || 2));
     const y = jstYesterday(), out = [];

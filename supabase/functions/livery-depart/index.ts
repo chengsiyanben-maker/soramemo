@@ -13,6 +13,7 @@ import { tidyPush } from "../_shared/push_text.ts";
 import { adsbLolLookupHeaders, backoffUntil, lookupTake } from "../_shared/adsblol.ts";
 import { DAILY_CAP, decide, departKey, departMessage, type Liv, OFFSETS_MIN, originOf, pickFound, planWatch, watchPrefixes } from "../_shared/livery_depart.ts";
 import { OPS_AIRPORTS } from "../_shared/ops_core.js";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
@@ -71,7 +72,8 @@ async function send(livery: Liv, row: { callsign: string; dest: string; usual_ar
   return sent;
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   const out = { planned: 0, asked: 0, notified: 0, sent: 0, errors: 0 };
   try { out.planned = await plan(); } catch (e) { console.error("livery-depart plan", e); out.errors++; }
   const { data: due, error } = await admin.rpc("livery_depart_due", { p_limit: 10, p_cap: DAILY_CAP });
