@@ -1068,7 +1068,7 @@ nav.tabs button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:
 .tpmini b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:700;color:#4B5563}
 .tpmini b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tpmini b.gone{color:#6B7280;text-decoration:line-through;text-decoration-thickness:1.5px}.tpmini b.gone svg{opacity:.45}
-.rssheet h3{margin:6px 0 0;font-size:22px;font-weight:800;color:#1F2937;line-height:1.35}.rslead{margin:8px 0 0;font-size:15px;line-height:1.65;color:#374151}
+.wbk{word-break:keep-all}.rssheet h3{margin:6px 0 0;font-size:22px;font-weight:800;color:#1F2937;line-height:1.35}.rslead{margin:8px 0 0;font-size:15px;line-height:1.65;color:#374151}
 .rsrows{margin-top:12px;padding:4px 16px;border-radius:22px;background:#EEF1F5}.rsrow{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}.rsrow b{flex:0 0 auto;min-width:5.5em;white-space:nowrap;color:#1F2937}.rsrow span{flex:1;min-width:0;color:#4B5563;font-size:13px;text-align:right}
 .lobtn.rsyes{margin-top:18px;border:0;background:#1F2937;color:#fff;min-height:52px;font-size:15px}.lotext.rsno{display:block;margin:6px auto 0;color:#4B5563;font-size:15px}
 .hsl{margin:14px 0 0;font-size:13px;font-weight:800;color:#4B5563}
@@ -5484,6 +5484,10 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
 <dialog id="dViews" class="psheet tpsheet vssheet" aria-labelledby="vsTitle"><div class="dlg" id="dViewsBody"></div></dialog>
 <dialog id="dHomeEd" class="spfull heed" aria-labelledby="heTitle"><div class="dlg" id="dHomeEdBody"></div></dialog>
 <dialog id="dReset" class="psheet rssheet" aria-labelledby="rsTitle"><div class="dlg" id="dResetBody"></div></dialog>
+<dialog id="dOutAll" class="psheet rssheet" aria-labelledby="oaTitle"><div class="dlg"><div class="sph"><span class="grab" aria-hidden="true"></span></div><h3 id="oaTitle" class="wbk">すべての端末から<wbr>ログアウトしますか？</h3>
+  <p class="rslead">いまログインしているすべての端末とブラウザで、もう一度ログインが必要になります。この端末もログアウトします。ほかの端末は、切れるまで1時間ほどかかることがあります。</p>
+  <p class="rslead">記録はサーバーに残り、消えません。</p><p class="tpmsg" id="oaMsg" role="alert"></p>
+  <button class="lobtn rsyes" type="button" id="oaYes">すべてログアウト</button><button class="lotext rsno" type="button" data-close>やめる</button></div></dialog>   <!-- すべての端末からログアウト（12/24 点検の直し） -->
 <dialog id="dSpecial" class="spfull" aria-label="特別塗装機"><div class="dlg" id="dSpecialBody"></div></dialog>
 <dialog id="dSettings" class="mypage"><div class="dlg">
   <div class="mp-top"><button class="mp-back" id="mpBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span id="mpBackT">ホーム</span></button><h3 id="mpTitle">マイページ</h3><span class="mp-sp" aria-hidden="true"></span></div>
@@ -5508,6 +5512,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="set-row" id="nameRow" hidden><div>表示名<small id="nameNow"></small></div><button class="btn2" id="nameEdit">変える</button></div>
     <div class="set-row" id="acctRow" hidden><div>ログイン中<small id="acctEmail"></small></div><button class="btn2" id="logout">ログアウト</button></div>
     <div class="set-row" id="pwRow" hidden><div>パスワード<small id="pwNow"></small></div><button class="btn2" id="pwEdit">設定する</button></div>
+    <div class="set-row" id="outAllRow" hidden><div><span class="wbk">すべての端末から<wbr>ログアウト</span><small>端末をなくしたときや、ほかの人に使われていないか心配なときに。</small></div><button class="btn2" id="outAll" aria-haspopup="dialog">すべてログアウト</button></div>
     <div class="set-row" id="delRow" hidden><div>アカウントを削除<small>アカウントとすべての記録を消します。そらメモ＋に加入中なら解約されます。元に戻せません。</small></div><button class="btn2 danger" id="delAcct">削除</button></div>
   </section>
   <section class="mp-sec" data-mp-sec="acct" aria-labelledby="mpPlus" hidden><h4 id="mpPlus">そらメモ＋</h4>
@@ -8853,6 +8858,7 @@ function updateAuthUI(){
   $("loginRow").hidden = !(SERVER && !user && !demo);
   $("acctEmail").textContent = user ? user.email || "" : "";
   $("pwRow").hidden = !(SERVER && user && !demo); $("pwNow").textContent = pwIsSet() ? "設定済み。メールのコードのほか、パスワードでもログインできます。" : "未設定。メールのコードでログインしています（設定するとパスワードでも入れます）。"; $("pwEdit").textContent = pwIsSet() ? "変える" : "設定する";
+  $("outAllRow").hidden = !(SERVER && user && !demo);
   $("wipeRow").hidden = SERVER;
   $("delRow").hidden = !(SERVER && user);
   $("nameRow").hidden = !(SERVER && user && !demo); $("nameNow").textContent = myName() || "まだ決めていません";
@@ -8869,7 +8875,7 @@ function loadScript(src){
    ・開き直したときに電波が弱く、入場券（1時間もの）を取り直せないだけでも、supabase-js の getSession は「ログインなし」を返す。
      端末に札が残っていればログインしたままとみなし（AUTH_LATE）、残した記録を出す。取り直せたら読み直す
    ・サーバーに断られた札は supabase-js が端末から消し、SIGNED_OUT を知らせる。本当のログアウトはこれだけ
-   ・ログアウトはこの端末だけ（前は全部の端末からログアウトしていた）
+   ・ログアウトはこの端末だけ（前は全部の端末からログアウトしていた）。全部の端末からは、マイページの「すべての端末からログアウト」（authSignOutAll）
    ・iPhone のアプリ：札の控えをキーチェーンに置く（部品 SoraDevice の keepSet・keepGet・keepClear）。iOS が画面の保存領域を消しても戻せる。アプリを入れ直したときは戻さない */
 let AUTH_LATE = false, AUTH_BYE = false;
 const AUTH_CUT = "ログインの期限が切れました。もう一度ログインすると、続きから使えます。記録はサーバーに残っています。";
@@ -8887,6 +8893,17 @@ function authKeep(on){
 // 使える入場券があるか（なければ取り直す）。ないまま読むと、サーバーは「記録なし」と答えてしまう
 async function authLive(){ try{ const { data } = await sb.auth.getSession(); return !!(data && data.session); }catch(e){ return false; } }
 async function authSignOut(){ AUTH_BYE = true; try{ await sb.auth.signOut({ scope:"local" }); }catch(e){} authKeep(false); AUTH_BYE = false; }
+// すべての端末からログアウトする。サーバーが切ったと答えたときだけ true（答えがなければ、この端末はログインしたままにして、もう一度押せるようにする）
+//   signOut の "global" は、サーバーに届かなくてもこの端末の札を消してしまう。先に "others"（ほかの端末）を切り、できてからこの端末を切る
+//   サーバーに断られた札（401・403）でも signOut は成功と答えるので、先に getUser で札が生きているかを確かめる
+async function authSignOutAll(){
+  const cut = new Promise(res => setTimeout(() => res(null), 15000));
+  try{
+    const u = await Promise.race([sb.auth.getUser(), cut]); if(!u || u.error || !u.data || !u.data.user) return false;
+    const r = await Promise.race([sb.auth.signOut({ scope:"others" }), cut]); if(!r || r.error) return false;
+  }catch(e){ return false; }
+  await authSignOut(); return true;
+}
 async function initServer(){
   try{ await loadScript(SUPABASE_JS); if(!window.supabase || !window.supabase.createClient) throw new Error("supabase-js missing"); }catch(e){ say("サーバーにつながりませんでした。電波のよい場所で開き直してください。", true); return; }
   await authKeepRestore();
@@ -16812,8 +16829,8 @@ const DIR8 = ["北へ", "北東へ", "東へ", "南東へ", "南へ", "南西へ
 document.addEventListener("click", e => { const b = e.target.closest("[data-sid-dir]"); if(!b) return; OPS_SID_DIR = b.dataset.sidDir; track("ops", "sid_dir"); renderOps(); });
 // 運用の地図の下地：道路だけ（国土地理院のベクトルタイルから道路の層だけを描く。地名・建物・記号は出さない）
 // ベクトルタイルを描けない端末（WebGL が使えないなど）では、これまでの淡色地図にする
-const MAPLIBRE = { js:"https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js", css:"https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css",
-  bridge:"https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" };
+const MAPLIBRE = { js:"https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js", css:"https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css",
+  bridge:"https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" };
 const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>';
 async function opsBaseMap(){
   const map = OPS_MAP, pale = () => L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", { maxZoom:18, attribution:GSI_ATTR }).addTo(map);
@@ -16823,7 +16840,7 @@ async function opsBaseMap(){
     await loadScript(MAPLIBRE.js); await loadScript(MAPLIBRE.bridge);
     if(map !== OPS_MAP || !L.maplibreGL) throw new Error("no bridge");
     const w = (a, b, c) => ["interpolate", ["linear"], ["zoom"], 7, a, 11, b, 16, c];
-    L.maplibreGL({ attribution:GSI_ATTR, style:{ version:8,
+    L.maplibreGL({ attributionControl:{ customAttribution:GSI_ATTR }, style:{ version:8,
       sources:{ gsi:{ type:"vector", tiles:["https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/{z}/{x}/{y}.pbf"], minzoom:4, maxzoom:16 } },
       layers:[
         { id:"bg", type:"background", paint:{ "background-color":"#FAFAF8" } },
@@ -22218,7 +22235,17 @@ const LOGIN_GUARD = {
   get(k){ try{ return JSON.parse(localStorage.getItem("soramemo." + k) || "null"); }catch(e){ return null; } },
   set(k, v){ try{ localStorage.setItem("soramemo." + k, JSON.stringify(v)); }catch(e){} }
 };
-$("logout").onclick = async () => { srvCacheDrop(user && user.id); if(sb) await authSignOut(); user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; $("dSettings").close(); await reload(); };
+async function afterSignOut(uid){ srvCacheDrop(uid); user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; $("dSettings").close(); await reload(); }
+$("logout").onclick = async () => { const uid = user && user.id; srvCacheDrop(uid); if(sb) await authSignOut(); await afterSignOut(uid); };
+$("outAll").onclick = () => { $("oaMsg").textContent = ""; $("dOutAll").showModal(); const h = $("oaTitle"); h.tabIndex = -1; h.style.outline = "none"; h.focus(); };
+$("oaYes").onclick = async () => {
+  const b = $("oaYes"), uid = user && user.id; if(!sb || b.disabled) return;
+  b.disabled = true; b.textContent = "ログアウトしています…"; $("oaMsg").textContent = "";
+  const ok = await authSignOutAll(); b.disabled = false; b.textContent = "すべてログアウト";
+  if(!ok && !user){ $("dOutAll").close(); return; }   // 確かめている間に、期限切れでログアウトになった（わけは onAuthStateChange が伝える）
+  if(!ok){ $("oaMsg").textContent = "ログアウトを確かめられませんでした。この端末はログインしたままです。電波のよい場所でもう一度試してください。"; return; }
+  $("dOutAll").close(); await afterSignOut(uid); say("すべての端末からログアウトしました。");
+};
 /* ---------- 新規登録・ログイン・同意（全画面 dAuth）。画面案 docs/design/signup（ブランチ design/signup） ----------
    流れ（12/23 本人「新規ユーザーの入口をもっと簡略化して」）：メール（か Apple）→ コード → はじめての人だけ同意 → ホーム
    ・ログインと新規登録は同じ画面。はじめてのメールなら、コードを確かめたときに登録になる（どちらかを選ばせない）

@@ -40,9 +40,9 @@ const VENDOR = [
   ["https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js", "three/examples/jsm/libs/meshopt_decoder.module.js", "meshopt_decoder.module.js"],
   ["https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js", "leaflet/dist/leaflet.js", "leaflet/leaflet.js"],
   ["https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css", "leaflet/dist/leaflet.css", "leaflet/leaflet.css"],
-  ["https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js", "maplibre-gl/dist/maplibre-gl.js", "maplibre-gl.js"],
-  ["https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css", "maplibre-gl/dist/maplibre-gl.css", "maplibre-gl.css"],
-  ["https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js", "@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js", "leaflet-maplibre-gl.js"],
+  ["https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js", "maplibre-gl/dist/maplibre-gl.js", "maplibre-gl.js"],
+  ["https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css", "maplibre-gl/dist/maplibre-gl.css", "maplibre-gl.css"],
+  ["https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js", "@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js", "leaflet-maplibre-gl.js"],
   ["https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js", "@zxing/library/umd/index.min.js", "zxing.min.js"],
 ];
 const NM = path.join(HERE, "node_modules"), VOUT = path.join(OUT, "vendor");
