@@ -155,7 +155,7 @@ async def main():
         c, pg, errs = await open_app(b, h=667, init=NEW)
         ov = await pg.evaluate("(() => { const t = document.querySelector('#zkTsume').getBoundingClientRect(), n = document.querySelector('nav.tabs').getBoundingClientRect(); return [Math.round(t.bottom), Math.round(n.top)]; })()")
         check('667：ツメの下の端はタブ帯より上:', ov[0] <= ov[1], str(ov))
-        check('はじめの案内：大きな6空港はターミナルにも印（羽田・成田だけと書かない）:', await pg.evaluate("document.body.innerHTML.includes('大きな6空港はターミナルにも印があります') && !document.body.innerHTML.includes('羽田・成田は各ターミナル')"))
+        check('案内：ターミナルの印は羽田・成田だけと書かない（6空港の説明は図鑑の凡例。12/23 #392 で3枚の案内は「使い方」に置き換え）:', await pg.evaluate("document.documentElement.innerHTML.includes('</b>大きな6空港（') && !document.documentElement.innerHTML.includes('羽田・成田は各ターミナル')"))
         await pg.screenshot(path=os.path.join(SHOTS, '02-667.png'))
         await pg.click('[data-zkj="九州"]'); await pg.wait_for_timeout(900); await pg.screenshot(path=os.path.join(SHOTS, '03-667.png'))
         allerr += errs; await c.close()

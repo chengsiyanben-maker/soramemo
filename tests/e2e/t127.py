@@ -185,7 +185,7 @@ async def main():
             await pg.evaluate("""(() => { const t = Date.now() - 864e5 * 30; S.checkins.push({a:2015, t}, {a:3002, t:t + 1e6}, {a:3004, t:t + 2e6}, {a:3004, t:t + 3e6}, {a:IATA.HND.id, t:t + 4e6}); for(const k in DIRTY) DIRTY[k] = true; goTab("book"); })()""")
             await pg.wait_for_timeout(600)
             e = await pg.inner_text('#zkBody .zx-entry')
-            check(f'{hh} 図鑑：黒いカードのすぐ下に入口（もう1つの図鑑・3 / 75）', await pg.evaluate('!!document.querySelector("#zkBody .zk-hero + .zx-entry")') and '飛行場・滑空場・ヘリポートの図鑑' in e.replace('\n', '') and '3' in e and '/ 75' in e, e.replace('\n', ' '))
+            check(f'{hh} 図鑑：いちばん下に入口（もう1つの図鑑・3 / 75）', await pg.evaluate('!!document.querySelector("#zkBody .zk-main > .zx-entry:last-child") && !document.querySelector("#zkBody .zk-hero + .zx-entry")') and '飛行場・滑空場・ヘリポートの図鑑' in e.replace('\n', '') and '3' in e and '/ 75' in e, e.replace('\n', ' '))
             if hh == 844:
                 m = await pg.evaluate('[document.querySelectorAll("#zkBody .zxmap .mv").length, [...document.querySelectorAll("#zkBody .zxmap .mn")].map(x => x.textContent)]')
                 check('844 図鑑：関東の3つは数の入った1つの丸（review-3 の1）', m[0] == 1 and m[1] == ['3'], m)

@@ -48,7 +48,7 @@ async def main():
         await el.screenshot(path=os.path.join(SHOTS, '02-entry-day.png'))
         # 入口・ヘリポートの札（データが入ったので出す）
         e = await pg.inner_text('#zkBody .zx-entry')
-        check('入口：黒いカードのすぐ下・内訳にヘリポート', await pg.evaluate('!!document.querySelector("#zkBody .zk-hero + .zx-entry")') and 'ヘリポート' in e, e.replace('\n', ' '))
+        check('入口：図鑑のいちばん下・内訳にヘリポート', await pg.evaluate('!!document.querySelector("#zkBody .zk-main > .zx-entry:last-child") && !document.querySelector("#zkBody .zk-hero + .zx-entry")') and 'ヘリポート' in e, e.replace('\n', ' '))
         # ほかの図鑑・実績：飛行場の行が残る・基地の図鑑は「基地」
         await pg.click('#bookMain [data-zkseg="others"]'); await pg.wait_for_timeout(300)
         t = await pg.inner_text('#bookOthers')
