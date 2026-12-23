@@ -87,6 +87,6 @@ async def main():
         # 通知から開いたとき（#special-登録記号）は、その機体の画面
         await pg.goto(URL + '#special-JA05RK'); await pg.wait_for_load_state('load'); await pg.wait_for_timeout(1500)
         check('リンクから機体の画面:', await pg.evaluate("$('dSpecial').open && SPB_REG === 'JA05RK'") and 'いまは地上か、記録の外' in await pg.inner_text('#dSpecialBody'))
-        check('まだ始まっていない塗装は一覧に入れない:', await pg.evaluate("!('JA56AN' in LIVERY_NAMES) && 'JA609A' in LIVERY_NAMES"))
+        check('始まった塗装は一覧に入る（ポケモンジェット 青は 12/12 から）:', await pg.evaluate("'JA56AN' in LIVERY_NAMES && 'JA609A' in LIVERY_NAMES"))
         print('errors', errs + fails); srv.shutdown(); await b.close()
 asyncio.run(main())

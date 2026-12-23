@@ -7,13 +7,13 @@ export type Livery = { reg: string; name: string; airline: string; src: string; 
 export const LIVERIES: Livery[] = [
   { reg: "JA819A", name: "ポケモンジェット 赤", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/promotion/pokemonjet/" },
   { reg: "JA923A", name: "ポケモンジェット 緑", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/promotion/pokemonjet/" },
-  { reg: "JA56AN", name: "ポケモンジェット 青", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/promotion/pokemonjet/", from: "9999-12-31" },   // 冬に就航予定（日は未発表）。発表されたら from をその日に
+  { reg: "JA56AN", name: "ポケモンジェット 青", airline: "ANA", src: "https://aviationwire.jp/archives/356254", from: "2026-12-12" },   // 初便は 12/12 の NH747（羽田→能登）
   { reg: "JA894A", name: "ピカチュウジェットNH", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/international/theme/pikachujet/" },
   { reg: "JA784A", name: "イーブイジェットNH", airline: "ANA", src: "https://www.ana.co.jp/ja/jp/international/theme/pikachujet/" },
   { reg: "JA381A", name: "FLYING HONU（青）", airline: "ANA", src: "https://www.aviationwire.jp/archives/208555" },
   { reg: "JA382A", name: "FLYING HONU（緑）", airline: "ANA", src: "https://www.aviationwire.jp/archives/208555" },
   { reg: "JA383A", name: "FLYING HONU（オレンジ）", airline: "ANA", src: "https://www.aviationwire.jp/archives/208555" },
-  { reg: "JA344J", name: "GREEN×EXPO 2027 特別塗装機", airline: "JAL", src: "https://www.aviationwire.jp/archives/349777", from: "9999-12-31" },   // 11月就航予定（日は未発表）。登録記号は https://sky-budget.com/2026/11/02/jal-reveals-the-process-behind-the-creation-of-its-greenxexpo-2027-decal-adorned-aircraft-set-to-enter-service-in-november/
+  { reg: "JA344J", name: "JAL トゥンクトゥンク JET（GREEN×EXPO 2027）", airline: "JAL", src: "https://www.aviationwire.jp/archives/353961", from: "2026-11-07" },   // 初便は 11/7 の JL231（羽田→岡山）
   { reg: "JA228J", name: "J-AIR 創立30周年記念機", airline: "J-AIR", src: "https://www.jair.co.jp/news/2026/j-air_30thanniversary/", from: "2026-04-01", until: "2027-03-31" },   // 公式は登録記号「決まり次第」。JA228J は https://jlspcolormuseum.aikotoba.jp/JA228J30th.html の写真で確認
   { reg: "JA339J", name: "JAL Jubilee Express", airline: "JAL", src: "https://press.jal.co.jp/ja/release/202604/009482.html", until: "2027-04-30" },
   { reg: "JA01XJ", name: "A350 1号機（赤のロゴ）", airline: "JAL", src: "https://www.aviationwire.jp/archives/173663" },
@@ -151,8 +151,9 @@ const PS = (m: string) => `https://www.planespotters.net/photo/news/archive/${m}
 const AERO_EVA = "https://www.aerotelegraph.com/eva-air-hat-ersten-dreamliner-mit-star-alliance-bemalung";   // 2023-05：B-17812・B-16715・B-16206
 const ALLIANCE: [string, string, string, string, string?][] = [   // 登録記号・航空会社・機種・出典・終わる日
   // 2026-10-26：JA731A（2021年に ANA を離れた）・9V-SRI（777-200 は2021年に退役）・JA604J（JAL の今のワンワールド塗装機の一覧にない）を消した
-  ["JA899A", "ANA", "787-9", AW_ANA], ["JA711A", "ANA", "777-200", AW_ANA], ["JA712A", "ANA", "777-200", AW_ANA],
-  ["JA614A", "ANA", "767-300ER", AW_ANA], ["JA51AN", "ANA", "737-800", AW_ANA],
+  // 2026-12-23：JA711A・JA712A・JA51AN を消した。ANA 公式の特別塗装機の表（2026-03-31 現在）では、スターアライアンス塗装は 787-9 が4機・767-300 が1機だけ
+  //   https://www.ana.co.jp/group/company/ana/scale/
+  ["JA899A", "ANA", "787-9", AW_ANA], ["JA614A", "ANA", "767-300ER", AW_ANA],
   ["B-17812", "エバー航空", "787-10", "https://www.evaair.com/en-cn/about-eva-air/news/news-releases/2023-05-07-eva-welcomes-1st-star-alliance-liveried-boeing-787-10.html"],
   ["B-16715", "エバー航空", "777-300ER", AERO_EVA], ["B-16206", "エバー航空", "A321", AERO_EVA],
   ["VT-ALJ", "エア・インディア", "777-300ER", "https://simpleflying.com/air-india-special-liveries-guide/"], ["VT-ANU", "エア・インディア", "787-8", "https://simpleflying.com/air-india-special-liveries-guide/"],

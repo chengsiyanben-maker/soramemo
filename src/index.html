@@ -877,6 +877,17 @@ dialog.spfull .dlg{padding:16px 16px 32px;max-width:480px;margin:0 auto;max-heig
 .lvcard{text-align:left;border:0;border-radius:22px;padding:12px 13px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer;box-shadow:var(--bk-shadow,none)}
 .lvcard.got{box-shadow:inset 0 0 0 2px #F3D9A4}.lvcard.no{opacity:.55}.lvcard b{display:block;font-size:15px;letter-spacing:.3px}.lvcard .nm{display:block;font-size:12px;margin-top:2px;font-weight:700;color:#8A5A00}
 .lvcard small{display:block;font-size:12px;color:var(--mute,#6B7280);margin-top:6px;line-height:1.5}
+/* JAL・ANA の全機体（12/23） */
+.flabar{display:block;height:6px;border-radius:3px;background:var(--bk-track);overflow:hidden}.flabar i{display:block;height:100%;border-radius:3px;background:#2F6B8A}
+.lvhero .flabar{margin-top:10px;background:#2A2A2A}.lvhero .flabar i{background:#E9C46A}
+.flaco{margin-top:18px}.flaco h3{display:flex;align-items:center;gap:8px;margin:0 2px;font-size:15px;font-weight:800;color:var(--bk-ink)}.flaco h3 span{margin-left:auto;font-size:12px;font-weight:600;color:var(--bk-sub)}
+.flaco em{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#F3D9A4;color:#5C3B00}
+.flaty{margin-top:8px;border-radius:18px;background:var(--bk-card);box-shadow:var(--bk-shadow)}
+.flahd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;width:100%;min-height:56px;padding:11px 14px;border:0;background:none;color:var(--bk-ink);font:inherit;text-align:left;cursor:pointer}
+.flahd .nm{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.flahd .ct{font-size:12px;color:var(--bk-sub)}.flahd .ct b{font-size:16px;color:var(--bk-ink)}.flahd .ct::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 2px 8px;border:solid var(--bk-sub);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}.flahd[aria-expanded="true"] .ct::after{transform:rotate(225deg);margin-bottom:-1px}.flahd .flabar{grid-column:1/-1}
+.flagrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:2px 10px 12px}
+.flaone{min-height:52px;padding:7px 8px;border:0;border-radius:12px;background:var(--bk-track);color:var(--bk-ink);font:inherit;text-align:left;cursor:pointer}.flaone b{display:block;font-size:13px}.flaone small{display:block;margin-top:2px;font-size:11px;color:var(--bk-sub)}
+.flaone.got{box-shadow:inset 0 0 0 2px #E0B24F}.flaone.no b{font-weight:600;color:var(--bk-sub)}.flaone em{padding:0;margin-left:3px;background:none;color:#B07A10}
 .tdtabs{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}.tdcv{display:block;width:100%;aspect-ratio:1;border-radius:22px;margin-top:10px;background:#070B14}
 .tdpick{margin-top:10px;width:100%;font:inherit;font-size:15px;padding:9px;border-radius:12px;border:1px solid var(--s-line);background:var(--s-card);color:var(--s-ink)}
 .tdfacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;text-align:center}.tdfacts div{background:var(--s-bg);border-radius:12px;padding:8px 4px;font-size:12px;color:var(--s-mute)}.tdfacts b{display:block;font-size:15px;color:var(--s-ink)}
@@ -5126,6 +5137,7 @@ div.rwdh{cursor:default}
       <div class="book-head"><h2>基地</h2></div>
     </div>
     <div id="bookLiv" hidden></div>
+    <div id="bookFleet" hidden></div>
     <div id="bookAch" hidden>
       <button class="zk-pill zk-back" type="button" data-zkseg="others"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>ほかの図鑑・実績</button>
       <div class="book-head"><h2>実績</h2><span class="p" id="achProg"></span></div>
@@ -9610,9 +9622,9 @@ const DIRTY = {book:true, log:true, stats:true, ach:true, game:true, sg:true};
 var SG_FORCE = false;   // 修行のタブを開くとき、選んだ画面のまま開く
 function currentView(){ const sec = document.querySelector("section.view.on"); return sec ? sec.id.slice(2) : "home"; }
 // 図鑑の中の面：空港の図鑑（main）・索引（index）・ほかの図鑑・実績（others）・記号の意味（kigou）
-//   ほかの図鑑・実績の中に、飛行場・滑空場（air）・番外編（extra）・機体図鑑（liv）・実績（ach）
+//   ほかの図鑑・実績の中に、飛行場・滑空場（air）・番外編（extra）・機体図鑑（liv）・JAL と ANA の全機体（fleet）・実績（ach）
 let BOOK_SEG = "main";
-const BOOK_SEGS = { main:"bookMain", index:"bookIndex", others:"bookOthers", kigou:"bookKigou", air:"bookAir", extra:"bookExtra", liv:"bookLiv", ach:"bookAch" };
+const BOOK_SEGS = { main:"bookMain", index:"bookIndex", others:"bookOthers", kigou:"bookKigou", air:"bookAir", extra:"bookExtra", liv:"bookLiv", fleet:"bookFleet", ach:"bookAch" };
 function setBookSeg(s){
   if(!BOOK_SEGS[s]) s = "main";
   BOOK_SEG = s;
@@ -9631,6 +9643,7 @@ function renderVisible(){
     // 実績は図鑑の中の一つの切り替え。開いたときだけ描く
     if(BOOK_SEG === "ach"){ if(DIRTY.ach){ DIRTY.ach = false; renderAch(); } }
     else if(BOOK_SEG === "liv") renderLivBook();
+    else if(BOOK_SEG === "fleet") renderFleetAll();
     else if(BOOK_SEG === "index") renderZkIndex();
     else if(BOOK_SEG === "others") renderZkOthers();
     else if(BOOK_SEG === "kigou") renderZkKigou();
@@ -10020,14 +10033,17 @@ function renderZkOthers(){
   const st = achState(), main = ACH.filter(x => !x.secret), xv = visitedExtra();
   const cnt = ks => { const l = XA.filter(a => ks.includes(a.kind) && (a.kind !== "secret" || xv.has(a.id))); return [l.filter(a => xv.has(a.id)).length, l.length]; };   // シークレットは押した分だけ数える（数を出さない）
   let liv = [0, 0]; try{ const all = livBook(); liv = [all.filter(x => x.flown.length || x.seen.length).length, all.length]; }catch(e){}
+  let flt = [0, 0]; try{ const all = flaBook().filter(x => !x.sp); flt = [all.filter(flaGot).length, all.length]; }catch(e){}
   const vt = visitedTerms();
   const ic = { ach:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>', air:'<path d="M3 19h18M7 19l5-9 5 9M12 10V5"/>', extra:'<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/>', liv:'<path d="M2.5 16.5 21 9.5 19 7l-6.5 2.5L7 4.5l-2 .8 3.5 5.3-4 1.6L3 10.5l-1.2.5 1.7 3.4z"/>' };
+  ic.fleet = ic.liv;
   const book = (seg, col, t, sub, [g, all]) => `<button class="zk-book" type="button" data-zkseg="${seg}" style="--c:${col}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[seg]}</svg></span><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="n"><b class="num">${g}</b><span class="u">/ ${all}</span></span></button>`;
   box.innerHTML = `${ZK_BACK_MAIN}<div class="book-head"><h2>ほかの図鑑・実績</h2></div><p class="zk-lead">ここで集めても「集めた空港」の数は変わりません。</p>
     ${book("ach", "var(--secret,#7A4FB0)", "実績", "空港の印や回数・路線・距離で達成するもの", [main.filter(x => st.done.has(x.id)).length, main.length])}
     ${book("air", "var(--field,#3E7D52)", ZKX_TITLE_BR, "定期便のない飛行場・グライダーの滑空場・ヘリポート", cnt(ZKX_KINDS))}
     ${book("extra", "var(--mil,#2E4A6B)", "基地", "自衛隊の飛行場と、一般の人が行けない飛行場", cnt(["mil", "secret"]))}
     ${book("liv", "#8A6A2F", "機体図鑑（特別塗装機）", "乗った・見た特別塗装機", liv)}
+    ${book("fleet", "#2F6B8A", "JAL・ANA の全機体", "通常塗装の機体を、1機ずつ集める", flt)}
     <h3 class="zk-back-h">もどる</h3>
     <button class="zk-book zk-home" type="button" data-zkseg="main" style="--c:var(--bk-ink)"><span class="tx"><b>空港の図鑑</b><small>ターミナル ${TERMS.filter(t => vt.has(t.id)).length}/${TERMS.length}</small></span><span class="n"><b class="num">${visited().size}</b><span class="u">/ ${A.length}</span></span><span class="gt" aria-hidden="true">›</span></button>`;
 }
@@ -14807,7 +14823,7 @@ async function loadFacts(){
 // 機種の記号（ICAO）を読みやすい名前に
 const TYPE_NAME = { B738:"ボーイング737-800", B38M:"ボーイング737 MAX 8", B737:"ボーイング737-700", B763:"ボーイング767-300", B772:"ボーイング777-200", B773:"ボーイング777-300", B77W:"ボーイング777-300ER",
   B788:"ボーイング787-8", B789:"ボーイング787-9", B78X:"ボーイング787-10", A320:"エアバスA320", A20N:"エアバスA320neo", A321:"エアバスA321", A21N:"エアバスA321neo", A333:"エアバスA330-300",
-  A359:"エアバスA350-900", A35K:"エアバスA350-1000", E170:"エンブラエル170", E75L:"エンブラエル175", E190:"エンブラエル190", DH8D:"ボンバルディアQ400", AT76:"ATR72-600", AT46:"ATR42-600", SF34:"サーブ340" };
+  A359:"エアバスA350-900", A35K:"エアバスA350-1000", A388:"エアバスA380", B77L:"ボーイング777F", E170:"エンブラエル170", E75L:"エンブラエル175", E190:"エンブラエル190", DH8D:"ボンバルディアQ400", AT76:"ATR72-600", AT46:"ATR42-600", SF34:"サーブ340" };
 const typeName = t => TYPE_NAME[t] || t;
 // 11/24 見回り（sweep-all-a の1番）：フライト・距離・飛行時間・空港・航空会社は、ホームの今日の数字（flyOnly）と同じく、チェックインでできた便だけで数える。
 //   車などの移動（11/11 の決定）と記録帳の便は入れず、数だけ別に返す（画面では「別に数えています」の1行）
@@ -14834,6 +14850,7 @@ const passTime = m => { const d = Math.floor(m / 1440), h = Math.floor(m % 1440 
 // 乗った機体の図鑑：便名を記録したフライトに、毎日の記録の登録記号・機種を付けて集める。特別塗装機は名前を添える
 const LIVERY_NAMES = /*@LIVERIES@*/{};
 const LIVERY_AIR = /*@LIVERY_AIR@*/{};
+const FLEET_JP = /*@FLEET@*/{ asof:"", raw:{}, nopos:[], alliance:{}, list:[] };   // JAL と ANA のグループの全機体（data/fleet_jal_ana.json。組み立てのときに入れる）
 const LIVERY_TERM = /*@LIVERY_TERM@*/{};   // 運航の期間 { 登録記号: [始まる日, 終わる日] }（分かっているものだけ。組み立てのときに liveries.ts から入れる）
 function fleetStats(){
   const regs = new Map(), types = new Map();
@@ -17028,8 +17045,14 @@ let LIV_TAB = "all", LIV_SEEN = null, LIV_SEEN_AT = 0;
 async function loadLivSeen(){
   if(!SERVER || !user || !sb) return [];
   if(LIV_SEEN && Date.now() - LIV_SEEN_AT < 600_000) return LIV_SEEN;
-  try{ const { data } = await sb.rpc("my_livery_seen", { p_regs:Object.keys(LIVERY_NAMES) }); LIV_SEEN = Array.isArray(data) ? data : []; LIV_SEEN_AT = Date.now(); }catch(e){ LIV_SEEN = LIV_SEEN || []; }
+  try{ LIV_SEEN = await seenRegs(Object.keys(LIVERY_NAMES)); LIV_SEEN_AT = Date.now(); }catch(e){ LIV_SEEN = LIV_SEEN || []; }
   return LIV_SEEN;
+}
+// 「見た」をサーバーに聞く。my_livery_seen は1回に100機までしか見ないので、100機ずつ順に聞く（超えた分は黙って落ちる）
+async function seenRegs(regs){
+  const out = [];
+  for(let i = 0; i < regs.length; i += 100){ const { data, error } = await sb.rpc("my_livery_seen", { p_regs:regs.slice(i, i + 100) }); if(error) throw error; if(Array.isArray(data)) out.push(...data); }
+  return out;
 }
 function livBook(){
   const out = new Map(Object.entries(LIVERY_NAMES).map(([reg, name]) => [reg, { reg, name, air:LIVERY_AIR[reg] || "", flown:[], seen:[] }]));
@@ -17061,6 +17084,80 @@ function renderLivBook(){
   if(!FACTS.size && S.flights.some(f => f.no)) loadFacts().then(() => { if(BOOK_SEG === "liv" && FACTS.size) renderLivBook(); });
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-livtab]"); if(!b) return; LIV_TAB = b.dataset.livtab; renderLivBook(); });
+
+// ---- JAL と ANA の全機体（12/23 本人「すべての航空機を登録して、特別塗装じゃない飛行機のコンプとかみたい」） ----
+//   一覧は data/fleet_jal_ana.json（足し方・確かめ方は tools/fleet_check.py）。「乗った」「見た」の数え方は特別塗装機の図鑑と同じ。
+//   はじめは通常塗装だけを数える。特別塗装（アライアンス塗装も）の機体は「すべて」で一緒に出す
+const FLA = { mode:"normal", g:null, st:"all", open:new Set() };
+let FLA_SEEN = null, FLA_SEEN_AT = 0, FLA_UID = null, FLA_BUSY = false, FLA_ERR = false;
+const flaReg = r => String(r || "").toUpperCase().replace(/^JA-/, "JA");   // 位置の記録には JA-988A のような書き方が混ざる
+const flaGot = x => x.flown.length > 0 || x.seen.length > 0;
+function flaSpecial(reg){
+  if(FLEET_JP.alliance[reg]) return FLEET_JP.alliance[reg];
+  return LIVERY_NAMES[reg] && spbTerm(reg).st !== "end" ? LIVERY_NAMES[reg] : "";
+}
+function flaBook(){
+  const m = new Map();
+  for(const k of FLEET_JP.list) for(const reg of k.regs) m.set(reg, { reg, g:k.g, co:k.co, ty:k.ty, sp:flaSpecial(reg), flown:[], seen:[] });
+  for(const f of recMerged().flights){ const x = FACTS.get(factKey(f)), a = x && x.reg && m.get(flaReg(x.reg)); if(a) a.flown.push({ t:f.dep, no:f.no }); }
+  if(user && FLA_UID === user.id) for(const v of FLA_SEEN || []){ const a = m.get(flaReg(v.reg)); if(a) a.seen.push({ t:Date.parse(v.at), iata:v.iata }); }
+  for(const a of m.values()){ a.flown.sort((p, q) => p.t - q.t); a.seen.sort((p, q) => p.t - q.t); }
+  return [...m.values()];
+}
+// 乗ったが一覧にない機体（退役した・一覧のあとに入った・ほかの会社が飛ばす共同運航便）。黙って落とさず、下に別に出す
+function flaExtra(){
+  const have = new Set(FLEET_JP.list.flatMap(k => k.regs)), m = new Map();
+  for(const f of recMerged().flights){ const x = FACTS.get(factKey(f)), reg = x && x.reg && flaReg(x.reg); if(!reg || have.has(reg)) continue;
+    const g = (ALBY[f.airline] || {}).group; if(g !== "JAL" && g !== "ANA") continue;
+    const o = m.get(reg); if(!o || o.t < f.dep) m.set(reg, { reg, g, raw:x.reg, ty:x.type || x.aircraft || "", t:f.dep, no:f.no }); }
+  return [...m.values()].sort((a, b) => b.t - a.t);
+}
+async function loadFlaSeen(){
+  if(!SERVER || !user || !sb || demo || FLA_BUSY || (FLA_UID === user.id && Date.now() - FLA_SEEN_AT < (FLA_ERR ? 30_000 : 600_000))) return false;   // 失敗のあとは30秒あける
+  const who = user.id; FLA_BUSY = true; FLA_ERR = false;
+  try{ const regs = FLEET_JP.list.flatMap(k => k.regs).flatMap(r => FLEET_JP.raw[r] ? [r, FLEET_JP.raw[r]] : [r]), d = await seenRegs(regs); FLA_SEEN = d; }
+  catch(e){ FLA_ERR = true; }   // 読めなかったことは画面に書く（「まだ」と見分けられるように）。開き直すと読み直す
+  FLA_UID = who; FLA_SEEN_AT = Date.now(); if(FLA_ERR) FLA_SEEN = null; FLA_BUSY = false;
+  return true;
+}
+function renderFleetAll(){
+  const box = $("bookFleet"); if(!box) return;
+  if(FLA.g == null) FLA.g = FOCUS;
+  const book = flaBook(), md = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const base = book.filter(x => (FLA.g === "ALL" || x.g === FLA.g) && (FLA.mode === "all" || !x.sp)), got = base.filter(flaGot);
+  const pct = (a, b) => b ? Math.floor(a / b * 100) : 0;
+  const bar = (a, b) => `<span class="flabar" aria-hidden="true"><i style="width:${b ? a / b * 100 : 0}%"></i></span>`;
+  const seg = (k, cur, list, lab) => `<div class="lvtabs" role="group" aria-label="${lab}">${list.map(([v, l]) => `<button class="chip" type="button" data-fla="${k}:${v}" aria-pressed="${cur === v}">${l}</button>`).join("")}</div>`;
+  const st = x => FLA.st === "all" ? true : FLA.st === "flown" ? x.flown.length : FLA.st === "seen" ? x.seen.length : !flaGot(x);
+  const tile = x => { const f = x.flown[x.flown.length - 1], s = x.seen[x.seen.length - 1];
+    const how = f ? `乗った ${md(f.t)}` : s ? `見た ${md(s.t)}` : FLEET_JP.nopos.includes(x.reg) ? "記録外" : "まだ";
+    return `<button class="flaone ${flaGot(x) ? "got" : "no"}" type="button" data-plane="${esc(FLEET_JP.raw[x.reg] || x.reg)}" aria-label="${esc(x.reg)}${x.sp ? "、" + esc(x.sp) : ""}、${how}"><b>${esc(x.reg)}${x.sp ? `<em aria-hidden="true">★</em>` : ""}</b><small>${how}</small></button>`; };
+  const cos = [...new Set(base.map(x => x.co))].map(co => { const of = base.filter(x => x.co === co), n = of.filter(flaGot).length;
+    const types = [...new Set(of.map(x => x.ty))].map(ty => { const l = of.filter(x => x.ty === ty), g = l.filter(flaGot).length, k = co + "|" + ty, on = FLA.open.has(k), show = l.filter(st); if(!show.length) return "";
+      return `<div class="flaty"><button type="button" class="flahd" data-fla-open="${esc(k)}" aria-expanded="${on}"><span class="nm">${esc(typeName(ty))}${g === l.length ? `<em>コンプ</em>` : ""}</span><span class="ct"><b>${g}</b> / ${l.length}</span>${bar(g, l.length)}</button>${on ? `<div class="flagrid">${show.map(tile).join("")}</div>` : ""}</div>`; }).join("");
+    return types ? `<section class="flaco"><h3>${esc(co)}${n === of.length ? `<em>コンプ</em>` : ""}<span>${n} / ${of.length} 機</span></h3>${types}</section>` : ""; }).join("");
+  const ex = FLA.st === "all" || FLA.st === "flown" ? flaExtra().filter(x => FLA.g === "ALL" || x.g === FLA.g) : [];
+  const spN = book.filter(x => x.sp && (FLA.g === "ALL" || x.g === FLA.g)).length;
+  box.innerHTML = ZK_BACK + `<div class="book-head"><h2>JAL・ANA の全機体</h2><span class="p">${got.length} / ${base.length}</span></div>
+    ${seg("mode", FLA.mode, [["normal", "通常塗装だけ"], ["all", "特別塗装機も"]], "数える機体")}
+    <div class="lvhero"><div class="h"><span>${FLA.mode === "normal" ? "集めた通常塗装の機体" : "集めた機体"}</span><span>乗った ${base.filter(x => x.flown.length).length}・見た ${base.filter(x => x.seen.length).length}</span></div>
+      <div class="n">${got.length}<small>/ ${base.length} 機（${pct(got.length, base.length)}%）</small></div>${bar(got.length, base.length)}</div>
+    ${seg("g", FLA.g, [["ALL", "両方"], ["JAL", "JAL グループ"], ["ANA", "ANA グループ"]], "グループ")}
+    ${seg("st", FLA.st, [["all", "すべて"], ["flown", "乗った"], ["seen", "見た"], ["not", "まだ"]], "絞り込み")}
+    ${FLA_ERR ? `<p class="hint" role="status">「見た」の記録を読めませんでした。図鑑を開き直すと、もう一度読みます。</p>` : ""}
+    ${cos || `<p class="hint">まだありません。</p>`}
+    ${ex.length ? `<section class="flaco"><h3>一覧にない機体<span>${ex.length} 機</span></h3><p class="hint">乗った便の機体のうち、上の一覧に入っていないもの（退役した機体、新しく入った機体、ほかの会社が飛ばす共同運航便など）。数には入れていません。</p><div class="flagrid">${ex.map(x => `<button class="flaone got" type="button" data-plane="${esc(x.raw)}"><b>${esc(x.reg)}</b><small>${esc(typeName(x.ty))}・${md(x.t)}</small></button>`).join("")}</div></section>` : ""}
+    <p class="hint" style="margin-top:12px;font-size:11px">機体の一覧は ${esc(spbYmd(FLEET_JP.asof))}時点で、位置の記録（${ADSB_A}・ODbL）で運航を確かめて そらメモ がまとめたものです。航空会社の公式の一覧ではなく、整備中の機体や、新しく入った・退役した機体で違うことがあります。${FLA.mode === "normal" ? `特別塗装機とアライアンス塗装機（${spN}機）は数えていません。` : "★は特別塗装機とアライアンス塗装機です。"}「乗った」は便名を入れたフライト（10月19日以降）の機体、「見た」はチェックインした空港に前後45分で着いた・出た機体（10月22日以降）です。${base.some(x => FLEET_JP.nopos.includes(x.reg)) ? "「記録外」は、位置の記録に出てこないので、乗っても見ても自動では集まらない機体です（ANAウイングスの古い Q400 と RAC の Q400）。" : ""}</p>`;
+  loadFlaSeen().then(ok => { if(ok && BOOK_SEG === "fleet") renderFleetAll(); });
+  if(!FACTS.size && S.flights.some(f => f.no)) loadFacts().then(() => { if(BOOK_SEG === "fleet" && FACTS.size) renderFleetAll(); });
+}
+document.addEventListener("click", e => {
+  const o = e.target.closest("[data-fla-open]"), b = o ? null : e.target.closest("[data-fla]"); if(!o && !b) return;
+  let sel;
+  if(o){ const k = o.dataset.flaOpen; if(FLA.open.has(k)) FLA.open.delete(k); else FLA.open.add(k); sel = `[data-fla-open="${CSS.escape(k)}"]`; }
+  else{ const [k, v] = b.dataset.fla.split(":"); FLA[k] = v; sel = `[data-fla="${k}:${v}"]`; }
+  renderFleetAll(); const n = $("bookFleet").querySelector(sel); if(n) n.focus({ preventScroll:true });   // 描き直しても、押した所に焦点を残す
+});
 
 // ---- 機体の1日：登録記号で、今日飛んだ便・いまどこ・この先の便（予想） ----
 let PL_MAP = null;

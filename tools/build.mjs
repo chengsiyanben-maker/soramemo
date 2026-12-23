@@ -26,6 +26,15 @@ function liveryTerms() {
   }
   return JSON.stringify(m);
 }
+// JAL と ANA のグループの全機体（data/fleet_jal_ana.json）。アライアンス塗装は LIVERY_NAMES に入れていないので、ここで一緒に渡す
+function fleetJp() {
+  const d = JSON.parse(readFileSync(new URL("../data/fleet_jal_ana.json", import.meta.url), "utf8")), have = new Set(d.list.flatMap((k) => k.regs)), alliance = {};
+  const n = d.list.reduce((a, k) => a + k.regs.length, 0); if (have.size !== n) throw new Error("data/fleet_jal_ana.json に同じ登録記号が2回ある");
+  const ts = readFileSync(new URL("../supabase/functions/_shared/liveries.ts", import.meta.url), "utf8"), today = new Date().toISOString().slice(0, 10);
+  const block = ts.slice(ts.indexOf("const ALLIANCE"), ts.indexOf("const ONEWORLD"));
+  for (const x of block.matchAll(/\["(JA[A-Z0-9]+)",\s*"([^"]+)",\s*"[^"]+",\s*(?:"[^"]*"|\w+(?:\("[^"]*"\))?)(?:,\s*"(\d{4}-\d{2}-\d{2})")?\]/g)) if (have.has(x[1]) && !(x[3] && x[3] < today)) alliance[x[1]] = x[2] === "ANA" ? "スターアライアンス塗装" : "ワンワールド塗装";
+  return JSON.stringify({ asof: d.asof, raw: d.raw, nopos: d.nopos, alliance, list: d.list });
+}
 // 空港の名前の読み（図鑑の索引）。データ担当の移行 airport_yomi の読みをアプリに入れる（表があればアプリがサーバーの読みで上書きする）
 function airportYomi() {
   const dir = new URL("../supabase/migrations/", import.meta.url), f = readdirSync(dir).filter(n => /_airport_yomi\.sql$/.test(n)).sort().pop();
@@ -66,6 +75,7 @@ for (const f of files) {
   let out = f === "now.html" ? src.replace("/*@OPS_CORE@*/", () => opsCoreParts().join("\n")) : src;
   out = out.replace("/*@LIVERIES@*/{}", () => liveryNames());   // 特別塗装機の一覧（登録記号 → 名前）を、サーバーの liveries.ts からアプリに入れる（乗った機体の図鑑の印）
   out = out.replace("/*@LIVERY_AIR@*/{}", () => liveryAirlines());
+  out = out.replace(/\/\*@FLEET@\*\/\{[^\n]*?\}(?=;)/, () => fleetJp());   // JAL と ANA の全機体（図鑑）
   out = out.replace("/*@LIVERY_TERM@*/{}", () => liveryTerms());   // 特別塗装機の運航の期間（撮る人用・11/26）
   out = out.replace("/*@AIRPORT_FACTS@*/{}", () => airportFacts());   // 図鑑の空港ページの供用開始・滑走路（国土交通省「空港一覧」を加工）
   out = out.replace("/*@AIRPORT_YOMI@*/{}", () => airportYomi());   // 空港の名前の読み（図鑑の索引・探す欄）   // 特別塗装機の航空会社（特別塗装機の図鑑で分ける）
