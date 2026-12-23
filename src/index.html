@@ -225,16 +225,6 @@ dialog::backdrop{background:rgba(15,22,38,.55)}
 .stampbig{width:220px;height:220px;margin:6px auto 4px;display:block}
 @keyframes press{0%{transform:scale(1.8) rotate(-16deg);opacity:0}55%{opacity:1;transform:scale(.94) rotate(1deg)}100%{transform:scale(1) rotate(0);opacity:1}}
 /* onboarding */
-.ob-step{display:none;text-align:center}
-.ob-step.on{display:block}
-.ob-step svg{width:150px;height:150px;margin:4px auto 6px;display:block}
-.ob-step h3{margin:6px 0 6px}
-.ob-step p{text-align:left}
-.ob-dots{display:flex;gap:8px;justify-content:center;margin:14px 0 4px}
-.ob-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
-.ob-dots i.on{background:var(--shu)}
-.ob-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.ob-nav.one{grid-template-columns:1fr}#obSkip[hidden]{display:none}
 .btn1{padding:12px 16px;border:none;border-radius:10px;background:var(--shu);color:var(--on-shu);font-weight:700}
 /* stamp press */
 .stampwrap{position:relative;width:220px;height:220px;margin:6px auto 4px}
@@ -700,8 +690,16 @@ body.game nav.tabs button[aria-current="page"] svg{color:#7FB3FF}
 .nvbt button{flex:1;min-height:44px;border:0;border-radius:999px;display:flex;align-items:center;justify-content:center;font:800 15px/1.3 var(--gothic);background:var(--t-well);color:#374151;white-space:nowrap;cursor:pointer}
 .nvbt button.pri{background:#16233A;color:#fff}
 /* 機内の GPS（12/20）：速度・高度・向きを大きく */
+dialog.gpssheet .gpstop{position:sticky;top:0;z-index:1001;display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 12px 0 16px;background:var(--paper);touch-action:none}
+dialog.gpssheet .gpstop .grab{position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#D1D5DB}
+dialog.gpssheet .gpstop button{min-width:44px;height:44px;padding:0 14px;border:0;border-radius:999px;background:#F3F4F6;color:#111827;font:800 15px/1 var(--gothic);cursor:pointer}
+dialog.gpssheet .gpstop .gpsx{margin-left:auto;padding:0;font-size:20px}
+dialog.gpssheet .gpstop [hidden]{display:none}
+dialog.gpssheet .dlg{padding-top:2px}
+dialog.gpssheet #gpsT{margin-top:2px}
 dialog.gpssheet .gpsst{font-size:13px;color:var(--sumi);margin:6px 0 0}
 dialog.gpssheet .gpsst.warn{color:#92400E}
+.ifwnote{margin:12px 0 0;font-size:12px;color:var(--sumi)} .ifwnote summary{min-height:44px;display:flex;align-items:center;cursor:pointer} .ifwnote p{margin:0 0 8px;overflow-wrap:anywhere}
 .gpsgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .gpsgrid>div{background:#F3F4F6;border-radius:18px;padding:12px 14px}
 .gpsgrid>div.w{grid-column:1/-1}
@@ -735,6 +733,19 @@ dialog.gpssheet .gpsst.warn{color:#92400E}
 .glognow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;font-size:12px;color:var(--sumi);text-align:center;font-variant-numeric:tabular-nums}
 .glognow b{display:block;font-size:17px;color:var(--ink,#111)}
 .glogcur{stroke:#A3166B;stroke-width:1.5}
+/* 12/23 見直しの3D（機体の後ろから）・地図との切り替え・速さ */
+.glogopt{display:flex;align-items:center;gap:8px;margin-top:8px}
+.glogseg{flex:1;display:flex;padding:3px;border-radius:999px;background:#F3F4F6}
+.glogseg button{flex:1;min-height:38px;border:0;border-radius:999px;background:none;color:#374151;font:800 13px var(--gothic)}
+.glogseg button[aria-pressed="true"]{background:#111;color:#fff}
+.glogspd{flex:none;min-width:56px;min-height:44px;border:0;border-radius:999px;background:#F3F4F6;color:#111;font:800 14px var(--gothic);font-variant-numeric:tabular-nums}
+.glog3{position:relative;margin-top:12px;height:min(62vh,420px);border-radius:16px;overflow:hidden;background:#C4DCF0}
+.glog3 canvas{display:block;width:100%;height:100%;touch-action:none}
+.glog3ld{position:absolute;inset:0;display:grid;place-content:center;gap:6px;text-align:center;font-size:13px;color:#374151;background:#C4DCF0}
+.glog3ld[hidden]{display:none}
+.glog3est{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:999px;background:rgba(17,17,17,.72);color:#fff;font:700 12px var(--gothic)}
+.glog3est[hidden]{display:none}
+.glog3inf{position:absolute;left:10px;right:10px;bottom:8px;font-size:11px;color:#1F2937;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .glogplay .glogfol{width:auto;height:44px;border-radius:999px;padding:0 12px;background:#fff;color:#111;font:800 12px var(--gothic);box-shadow:inset 0 0 0 1.5px #111}
 .glogplay .glogfol[aria-pressed="true"]{background:#A3166B;color:#fff;box-shadow:none}
 .glogpl{background:none;border:0}.glogpl svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
@@ -3268,6 +3279,9 @@ dialog.psheet .btn1,dialog.psheet .btn2{display:block;width:100%;margin-top:10px
 #v-book .zk-back-h{margin:22px 2px 0;font:700 13px var(--gothic);color:var(--bk-sub)}
 #v-book .zk-book.zk-home{padding-left:30px}#v-book .zk-home .gt{font-size:22px;color:var(--bk-sub);margin-left:4px}
 #v-book .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px))}
+/* 沖縄の下には「記号の意味」と「もう1つの図鑑」のカードが続く（12/23）。その高さの分だけ、沖縄の扉を上まで送るための余白を減らす */
+#v-book #zkBody .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px) - 300px)}
+@media (max-height:700px){#v-book #zkBody .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px) - 130px)}}
 #v-book .zk-door .bar{flex:1;margin-left:8px;height:5px;border-radius:3px;background:var(--bk-track);overflow:hidden}
 #v-book .zk-door .bar i{display:block;height:100%;background:var(--c);border-radius:3px}
 /* そろえた枠（高さ104・3つ並び） */
@@ -4377,6 +4391,13 @@ dialog.spsheet .sph{position:sticky;top:0;z-index:6;margin:-12px -18px 0;padding
 dialog.spsheet .sph .spx{top:2px;right:8px;width:44px;height:44px;border:6px solid transparent;background-clip:padding-box}
 .cxbar{position:sticky;top:0;z-index:6;height:0;display:flex;justify-content:flex-end;pointer-events:none}
 .cxbar .cx{pointer-events:auto;flex:none;width:44px;height:44px;margin:-14px -12px 0 0;border:0;border-radius:50%;background:var(--paper);color:var(--ink);font:700 17px/1 var(--gothic);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 10px rgba(15,22,38,.14)}
+/* 12/23 本人「戻れない」：閉じるが下のほうにしかなかった窓に、送っても残る × を足す（CX_TOP。showModal が付ける）。シートは時計にかけない */
+.cxtop{position:sticky;top:0;z-index:8;height:0;display:flex;justify-content:flex-end;pointer-events:none}
+.cxtop .cx{pointer-events:auto;flex:none;width:44px;height:44px;margin:8px 8px 0 0;border:0;border-radius:50%;background:#F3F4F6;color:#111827;font:700 18px/1 var(--gothic);cursor:pointer;box-shadow:0 2px 8px rgba(15,22,38,.12)}
+:is([data-palette="board"],[data-night="on"]) :is(.cxtop .cx,dialog.gpssheet .gpstop button){background:#1D232C;color:#E5E7EB}
+#dFlight #fRoute,#dBP h3:first-child,#dFbShare .fbsh,.cxtop ~ #dNvSheetBody .t{padding-right:44px}
+dialog:is(.psheet,.spsheet){max-height:calc(100vh - env(safe-area-inset-top,0px) - 12px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)}
+dialog:is(.psheet,.spsheet) .sph{touch-action:none}
 .a3top{z-index:7}
 .a3wrap:has(#a3Load:not([hidden])) .a3top>:not([data-a3-close]){visibility:hidden}
 #v-ops[data-hub="page"] .opsbar{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:30;pointer-events:none}
@@ -4692,18 +4713,60 @@ dialog.fbsheet .fbdone p{margin:8px 0 0;font-size:15px;line-height:1.7;color:#5F
 .auth .obmy .obchip.on{background:var(--a-strong);color:#fff;box-shadow:none}
 .auth .obsel{margin-top:10px}
 /* ホーム：ログインしていない人の「試せます」（O6）と次のフライト */
-#v-home .hgate:has(.obtry:not([hidden])){padding:0;background:none;box-shadow:none}
+#v-home .hgate:has(.obtry:not([hidden])){margin-top:2px;padding:0;background:none;box-shadow:none}
 #v-home .hgate .gnorm{display:block}
 #v-home .hgate .gnorm[hidden]{display:none}
-#v-home .hgate .obtry{position:relative;display:block;padding:14px 44px 14px 16px;border-radius:22px;background:var(--h3-hero);color:#fff;box-shadow:var(--h3-shadow)}
+#v-home .hgate .obtry{display:flex;justify-content:center;gap:0}
 #v-home .hgate .obtry[hidden]{display:none}
-#v-home .hgate .obtry b{display:block;font-size:15px;line-height:1.4}
-#v-home .hgate .obtry small{display:block;margin-top:4px;font-size:13px;line-height:1.55;color:rgba(255,255,255,.78)}
-#v-home .hgate .obtry .trow{display:flex;gap:8px;margin-top:10px}
-#v-home .hgate .obtry .tgo{flex:none;display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 16px;height:44px;background:#fff;color:var(--h3-hero)}
-#v-home .hgate .obtry .tdm{flex:none;width:auto;padding:0 14px;height:44px;background:rgba(255,255,255,.12);color:#fff;font-weight:700}
-@media (max-height:700px){#v-home .hgate .obtry small{display:none}}
-#v-home .hgate .obtry .x{position:absolute;top:6px;right:6px;flex:none;width:44px;height:44px;padding:0;background:transparent;color:rgba(255,255,255,.8);font-size:22px;font-weight:400}
+#v-home .hgate .obtry button{flex:none;width:auto;padding:0 12px;background:none;color:var(--h3-sub);font-size:13px;font-weight:700}
+/* はじめの3つ（12/23 本人「3つの説明だけ」）：使い方の説明の代わり。終わったものに ✓。低い画面と空港にいるときは次の1つだけ */
+#v-home .f3{order:1;margin-top:8px;padding:0 16px;border-radius:22px;background:var(--h3-hero);color:#fff;box-shadow:var(--h3-shadow);font-family:var(--gothic)}
+#v-home .f3[hidden]{display:none}
+#v-home .f3 .hd{display:flex;align-items:center;margin-right:-14px;height:44px}
+#v-home .f3 .hd b{flex:1;font-size:15px}
+#v-home .f3 .hd span{font-size:13px;color:rgba(255,255,255,.78);font-variant-numeric:tabular-nums}
+#v-home .f3 .hd button{width:44px;height:44px;border:0;background:none;color:rgba(255,255,255,.8);font-size:20px}
+#v-home .f3 .rw{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:4px 0;border:0;border-top:1px solid rgba(255,255,255,.14);background:none;color:#fff;font-family:inherit;text-align:left}
+#v-home .f3 .rw .k{flex:none;width:26px;height:26px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.5);border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}
+#v-home .f3 .rw .t{flex:1;min-width:0}
+#v-home .f3 .rw .t b{display:block;font-size:15px;line-height:1.35}
+#v-home .f3 .rw .t small{display:block;font-size:13px;line-height:1.4;color:rgba(255,255,255,.76)}
+#v-home .f3 .rw i{flex:none;font-style:normal;font-size:18px;color:rgba(255,255,255,.6)}
+#v-home .f3 .rw.ok .k{background:#E9C46A;border-color:#E9C46A;color:#0F1B2D}
+#v-home .f3 .rw.ok .t b{color:rgba(255,255,255,.7)}
+#v-home .f3 .rw.ok{min-height:36px}
+#v-home .welcome-card.mini{align-items:center;margin:0 0 8px;padding:0 4px 0 14px;gap:8px;min-height:44px}
+#v-home .welcome-card.mini>div{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+#v-home .welcome-card.mini b{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-home .welcome-card.mini .wname{flex:none;margin:0;min-height:44px}
+@media (max-height:830px){#v-home .welcome-card.mini:not([hidden])~.f3 .rw:not(.nx){display:none}}
+#v-home .hstrip:has(~.f3[data-n="0"]:not([hidden])){display:none}   /* 登録したばかりで何も残していない人：0 が3つ並ぶだけなので、1つ終わるまで数字の帯は出さない */
+#v-home .bpass[data-lay="row"]~.f3 .rw:not(.nx){display:none}
+@media (max-height:800px){#v-home .f3 .rw:not(.nx){display:none}}
+/* 画面をはじめて開いたときの一言 */
+.onehint{display:flex;align-items:center;gap:4px;margin:4px 0 12px;padding:8px 4px 8px 14px;border-radius:16px;background:#FFF6DC;color:#3B2F0B;font-family:var(--gothic)}
+.fblg .lgrow i.bdot{width:22px;height:0;background:none;border-top:2px dotted var(--fb-line,#1F2A44);border-radius:0}
+#bookMain .onehint{margin-right:34px}
+.onehint[hidden],#v-ops[data-hub="page"] .onehint{display:none}
+.onehint p{flex:1;margin:0;font-size:13px;line-height:1.55}
+.onehint b{display:block;font-size:14px}
+.onehint button{flex:none;height:44px;padding:0 12px;border:0;background:none;color:inherit;font:700 13px var(--gothic)}
+/* 使い方（マイページ・ホームの「使い方」） */
+#dGuide .spctop .mp-back,#dGuide .spctop .sp{min-width:76px;min-height:44px}
+#dGuide h4{margin:20px 4px 8px;font-size:13px;color:var(--s-mute)}
+#dGuide .gd{margin:0;padding:0 16px;border-radius:22px;background:var(--s-card);list-style:none}
+#dGuide .gd>li{display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 0;border-top:1px solid var(--s-line)}
+#dGuide .gd>:first-child{border-top:0}
+#dGuide .gd .t{flex:1;min-width:0}
+#dGuide .gd b{display:block;font-size:15px;line-height:1.4}
+#dGuide .gd small{display:block;font-size:13px;line-height:1.5;color:var(--s-mute)}
+#dGuide .gd li button{flex:none;height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--s-ink);color:var(--s-card);font:700 13px var(--gothic)}
+#dGuide details{border-top:1px solid var(--s-line)}
+#dGuide summary{display:flex;align-items:center;min-height:56px;font-size:15px;font-weight:700;cursor:pointer;list-style:none}
+#dGuide summary::-webkit-details-marker{display:none}
+#dGuide summary::after{content:"›";margin-left:auto;color:var(--s-mute);transform:rotate(90deg)}
+#dGuide details[open] summary::after{transform:rotate(-90deg)}
+#dGuide details ul{margin:0;padding:0 0 14px 18px;font-size:14px;line-height:1.7}
 #v-home .obplan{position:relative;display:flex;align-items:center;gap:12px;margin-top:10px;padding:14px 48px 14px 16px;border-radius:22px;background:var(--h3-card);box-shadow:var(--h3-shadow);font-family:var(--gothic)}
 #v-home .obplan[hidden]{display:none}
 #v-home .obplan .l small{display:block;font-size:13px;color:var(--h3-sub)}
@@ -5009,9 +5072,9 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
       <button class="up" type="button" id="hsUp" aria-label="引き上げて最近の印を見る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
     </div>
     <div class="allin-card" id="allinCard" hidden role="status"></div>   <!-- はじめの1枚：半券と今日の数字の下（高さ667でも数字が見えるように） -->
+    <div class="f3" id="first3" role="group" aria-label="はじめの3つ" hidden></div>
     <div class="hgate" id="homeGate" hidden>
-      <div class="obtry" id="obTry"><button class="x" type="button" id="obTryX" aria-label="閉じる">×</button><b>いま空港にいなくても試せます</b><small>登録はいりません。羽田の今日の便や、いまいる特別塗装機をのぞいてみませんか</small>
-        <div class="trow"><button type="button" class="tgo" id="obTryGo">羽田のいまを見てみる <i aria-hidden="true">›</i></button><button type="button" class="tdm" data-gate-demo>デモで試す</button></div></div>
+      <div class="obtry" id="obTry"><button type="button" id="obTryGo">羽田のいまを見る</button><button type="button" data-gate-demo>デモで試す</button><button type="button" data-guide-open>使い方</button></div>
       <div class="gnorm" id="gateNorm"><p>登録しなくても使えます。印を残すときに登録します。</p>
       <div><button type="button" class="go" id="gateLogin">ログイン</button><button type="button" id="gateDemo">デモで試す</button></div></div>
     </div>
@@ -5075,6 +5138,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
   <section class="view" id="v-book" aria-label="図鑑">
     <div id="bookMain">
       <div class="zk-ttl"><h2>図鑑</h2><button class="zk-pill" type="button" data-zkseg="index"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>索引</button><button class="zk-pill" type="button" data-zkseg="others">ほかの図鑑・実績</button></div>
+      <div class="onehint" data-hint="book" role="note" hidden><p><b>右のツメで、地方を選べます</b>まだの空港も、押すと中が見られます。</p><button type="button" data-hint-ok>わかった</button></div>
       <div class="nvnet" id="nvNetBook" hidden role="status"></div>
       <div class="viewsw" id="bookViews" role="tablist" aria-label="図鑑の見方"></div>
       <div id="zkNotice"></div>
@@ -5158,6 +5222,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
           <button class="lbtn dark" id="flAdd" aria-label="過去のフライトを日誌に追加" title="過去のフライトを日誌に追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
       </div>
+      <div class="onehint" data-hint="log" role="note" hidden><p><b>右上の ＋ で、前に乗った便を足せます</b>乗った日付と便名で探せます。</p><button type="button" data-hint-ok>わかった</button></div>
       <div class="nvnet" id="nvNetLog" hidden role="status"></div>
       <div class="glogcard" id="glogCard"></div>   <!-- フライトログ（12/20 本人「電波が立っている状態でも記録を始めたい。フライトのタブに追加して」） -->
       <div class="viewsw" id="logViews" role="tablist" aria-label="フライトの見方"></div>
@@ -5172,7 +5237,8 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <button class="fbback" id="fbBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>フライト</button>
     <h2>過去のフライトを日誌に残す</h2>
     <section class="fsug" id="fsugBook" hidden aria-label="今日の便から記録"></section>
-    <p class="hint">現地でチェックインしていないフライトも記録できます。印や路線の数には入らず、日誌にだけ残ります。</p>
+    <p class="hint">現地でチェックインしていないフライトも記録できます。印や路線の数には入らず、日誌と地図に残ります。</p>
+    <div class="onehint" data-hint="mf" role="note" hidden><p><b>日付と便名から入れると早いです</b>JAL・ANA の便は、出発と到着を補います。</p><button type="button" data-hint-ok>わかった</button></div>
     <div class="manual">
       <div class="row">
         <select id="mFrom" aria-label="出発空港"></select>
@@ -5223,13 +5289,14 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="lo" data-lo="stats:status"><button class="stsg" id="stSg" type="button" data-sg-open="main" aria-label="修行の画面を開く"></button></div>
     <div class="lo" data-lo="stats:thatday"><button class="strow" type="button" data-thatday><span class="t"><b>あの日の空</b><small>乗った日・1年前の今日の、空の道すじと運用</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
   </section>
-  <section class="view" id="v-sg" aria-label="修行"><div class="sgd sgtab"><div class="dlg" id="sgTabBody"></div></div></section>
+  <section class="view" id="v-sg" aria-label="修行"><div class="onehint" data-hint="sg" role="note" hidden><p><b>乗った便から、ポイントが出ます</b>「路線を入れて計算する」なら、乗る前にも確かめられます。</p><button type="button" data-hint-ok>わかった</button></div><div class="sgd sgtab"><div class="dlg" id="sgTabBody"></div></div></section>
   <section class="view" id="v-ops" aria-label="いまの空港">
   <h2 id="opsTitle" class="srt">羽田の今の運用</h2>
   <div class="opsbar"><button class="opshback" id="opsHubBack" type="button" aria-label="いまの空港の一覧に戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>いまの空港</button><div class="opsside" id="opsSide" role="group" aria-label="空港を見るか機体を見るか"><button type="button" data-ops-side="ap" aria-pressed="true">空港</button><button type="button" data-ops-side="plane" aria-pressed="false">機体</button></div><button class="opsapbtn" id="opsApBtn" type="button" aria-haspopup="dialog" aria-label="運用を見る空港を選ぶ（いまは羽田）"><span class="c">HND</span><b>羽田</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <form class="opsplq" id="opsPlForm" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="opsPlQ" type="search" placeholder="登録記号・便名" aria-label="登録記号か便名で機体を探す" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" enterkeyhint="search"></form>
     <button class="opsplback" id="opsPlBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>戻る</button><button class="opsplreg" id="opsPlReg" type="button" aria-label="別の機体を探す"><b></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><span class="sp"></span>
     <button class="opsic" id="opsInfoBtn" type="button" aria-label="この画面について・出典"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button><button class="opsic" id="opsShare" type="button" aria-label="共有"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
+  <div class="onehint" data-hint="ops" role="note" hidden><p><b>大きな字は、いまの風の向きです</b>横の番号が、使っていそうな滑走路です。</p><button type="button" data-hint-ok>わかった</button></div>
   <div class="nvnet" id="nvNetOps" hidden role="status"></div>
   <p class="msg" id="opsMsg" role="status" aria-live="polite"></p>
   <p class="srt" id="opsWx">気象通報を読み込んでいます…</p>
@@ -5307,29 +5374,37 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
 <dialog id="dNvSheet" class="psheet nvsheet" aria-labelledby="nvShT"><div class="dlg" id="dNvSheetBody"></div></dialog>   <!-- iPhone のアプリ：小さい説明（I1e・I4c・I4m） -->
 <dialog id="dAirport" aria-label="空港"><div class="dlg" id="dAirportBody"></div></dialog>
 <dialog id="dAp3d" class="a3dlg" aria-label="羽田の3D"></dialog>
-<dialog id="dGps" class="psheet gpssheet" aria-labelledby="gpsT"><div class="dlg" id="gpsBody"></div></dialog>   <!-- 機内の GPS（12/20）：速度・高度・向き -->
+<dialog id="dGps" class="psheet gpssheet" aria-labelledby="gpsT"><div class="gpstop"><button type="button" class="gpsback" id="gpsBack" data-glog="logs" hidden>‹ 一覧</button><span class="grab" aria-hidden="true"></span><button type="button" class="gpsx" data-gps-close aria-label="閉じる">×</button></div><div class="dlg" id="gpsBody"></div></dialog>   <!-- 機内の GPS（12/20）：速度・高度・向き -->
 <dialog id="dFb" class="psheet fbsheet" aria-labelledby="fbT"><div class="dlg" id="fbBody"></div></dialog>   <!-- 不具合・意見を送る（design/gemini-1126 F2〜F4） -->
 <dialog id="dAuth" class="auth" aria-label="ログイン・登録"><main class="phone"><div id="auStep"></div><div id="auCap" class="captcha"></div><div id="auFoot"></div></main></dialog>
 <dialog id="dObReg" class="psheet obreg" aria-labelledby="obRegT"><div class="dlg" id="obRegBody"></div></dialog>   <!-- 案B：はじめての印のときに登録（design/onboarding b1） -->
-<dialog id="dGuide" aria-label="使い方"><div class="dlg">
-  <div class="ob-step on">
-    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--shu)" stroke-width="4"/><circle cx="60" cy="60" r="43" fill="none" stroke="var(--shu)" stroke-width="1.2"/><text x="60" y="72" text-anchor="middle" style="font-family:var(--gothic)" font-weight="800" font-size="32" fill="var(--shu)">HND</text></svg>
-    <h3>空港で印を押す</h3>
-    <p>空港に着いたら「チェックイン」。国内86の空港に印があります。大きな6空港はターミナルにも印があります。</p>
+<dialog id="dGuide" class="spfull" aria-labelledby="gdT"><div class="dlg">   <!-- 使い方（12/23 本人「3つの説明だけ」）。前は3枚の案内だった -->
+  <div class="spctop"><button class="mp-back" data-close type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>戻る</button><h3 id="gdT">使い方</h3><span class="sp" aria-hidden="true"></span></div>
+  <h4>はじめの3つ</h4>
+  <ul class="gd">
+    <li><span class="t"><b>前に乗った便を残す</b><small>日付と便名を入れます。空港に行かなくてもできます</small></span><button type="button" data-guide="flight" aria-label="前に乗った便を残す：やってみる">やってみる</button></li>
+    <li><span class="t"><b>次に乗る日を入れる</b><small>ホームに、あと何日かが出ます</small></span><button type="button" data-guide="plan" aria-label="次に乗る日を入れる：やってみる">やってみる</button></li>
+    <li><span class="t"><b>空港で印をもらう</b><small>着いたら、ホームの半券を右へ引いて切ります</small></span><button type="button" data-guide="stamp" aria-label="空港で印をもらう：デモで試す">デモで試す</button></li>
+  </ul>
+  <h4>なれてきたら</h4>
+  <ul class="gd">
+    <li><span class="t"><b>いまの空港</b><small>使っている滑走路と、これから来る飛行機</small></span><button type="button" data-guide="ops" aria-label="いまの空港：見る">見る</button></li>
+    <li><span class="t"><b>知らせ</b><small>空港をピン止めすると、遅れや特別塗装機が分かります</small></span><button type="button" data-guide="pins" aria-label="知らせ：見る">見る</button></li>
+    <li><span class="t"><b>修行の計算</b><small>JAL・ANA のポイントを、乗る前に確かめられます</small></span><button type="button" data-guide="sg" aria-label="修行の計算：見る">見る</button></li>
+  </ul>
+  <h4>困ったとき</h4>
+  <div class="gd">
+    <details id="gdStamp"><summary>印のもらい方・もらえないとき</summary><ul>
+      <li>空港の判定範囲（1〜2km）の中で、ホームの半券を右へ引いて切ります。</li>
+      <li>位置を使ってよいか聞かれたら、許可してください。オフのままだと、いる空港が分かりません。</li>
+      <li>建物の奥では位置がずれることがあります。窓の近くでもう一度お試しください。</li>
+      <li>電波がないときは端末に残り、つながったときに送ります（24時間以内）。</li>
+      <li>印を残すには登録（無料）がいります。</li></ul></details>
+    <details><summary>フライトの記録のしくみ</summary><ul>
+      <li>出発の空港と到着の空港で、24時間以内にそれぞれ印をもらうと、その間のフライトが残ります。</li>
+      <li>あとから足した便は、日誌と地図に入ります。印や路線の数には入りません。</li></ul></details>
+    <ul class="gd" style="padding:0"><li><span class="t"><b>不具合・意見を送る</b><small>困ったことや、ほしい機能</small></span><button type="button" data-guide="fb" aria-label="不具合・意見を送る：書く">書く</button></li></ul>
   </div>
-  <div class="ob-step">
-    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="24" cy="88" r="7" fill="var(--shu)"/><circle cx="96" cy="30" r="7" fill="var(--shu)"/><path d="M24 88Q40 34 96 30" fill="none" stroke="var(--shu)" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/><path d="M62 40l14-5-5 12-3-4z" fill="var(--ink)"/></svg>
-    <h3>出発と到着でフライトに</h3>
-    <p>出発の空港と到着の空港でチェックインすると、その間のフライトが記録されます。24時間以内なら、乗り継ぎでも大丈夫です。</p>
-  </div>
-  <div class="ob-step">
-    <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="22" y="18" width="76" height="86" rx="6" fill="none" stroke="var(--ink)" stroke-width="3"/><circle cx="45" cy="46" r="12" fill="none" stroke="var(--shu)" stroke-width="3"/><circle cx="75" cy="46" r="12" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="3 4"/><circle cx="45" cy="78" r="12" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="3 4"/><circle cx="75" cy="78" r="12" fill="none" stroke="var(--gold)" stroke-width="3"/></svg>
-    <h3>図鑑と地図を埋めていく</h3>
-    <p>集めた印は図鑑に、飛んだ路線は地図に残ります。離島の空港は金色の印です。位置情報は空港の判定にだけ使います。</p>
-    <p>いまの空港（滑走路・便）や修行も、ログインしなくても見られます。</p>
-  </div>
-  <div class="ob-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-  <div class="ob-nav"><button class="btn2" id="obSkip">とばす</button><button class="btn1" id="obNext" autofocus>次へ</button></div>
 </div></dialog>
 <dialog id="dShare" class="sh6" aria-labelledby="shareTitle"><div class="dlg">
   <div class="shtop"><button class="shback" id="shareClose" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>戻る</button><h3 id="shareTitle">画像で保存・共有</h3></div>
@@ -5474,8 +5549,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="set-row" id="installRow"><div>ホーム画面に追加<small>アプリのように、ホーム画面から開けるようにします。iPhone・Android・パソコンで使えます。</small></div><button class="btn2" data-install="go">追加する</button></div>
     <div class="set-row" id="anaRow"><div>使われ方とエラーを送る<small>アプリの改善のため、開いた画面や使った機能、エラーを送ります。利用者のIDや位置は含みません。</small></div><button class="btn2" id="anaToggle" aria-pressed="true">送る（オン）</button></div>
     <div class="set-row" id="dataRow"><div>データの使い方<small>統計に使うか、案内や調査に協力するかを選べます。</small></div><button class="btn2" id="openData">選ぶ</button></div>
-    <div class="set-row"><div>使い方<small>はじめに出る案内をもう一度見ます。</small></div><button class="btn2" id="openGuide">見る</button></div>
-    <div class="set-row"><div>行ったことがある空港（メモ）<small>印とは別に、図鑑に淡く出します。この端末に残ります。</small></div><button class="btn2" id="memoEdit">直す</button></div>
+        <div class="set-row"><div>行ったことがある空港（メモ）<small>印とは別に、図鑑に淡く出します。この端末に残ります。</small></div><button class="btn2" id="memoEdit">直す</button></div>
     <div class="set-row"><div>次のフライトの予定・身近な空港<small>ホームに、出発までの日数が出ます。この端末に残ります。</small></div><button class="btn2" id="planEdit">直す</button></div>
   </section>
   <button class="btn2 close" id="closeSettings">閉じる</button>
@@ -9380,6 +9454,7 @@ function homeState(){
   gate.hidden = !guest; strip.hidden = guest;
   $("mpLabel").textContent = guest ? "ログイン" : "マイページ";
   $("openSettings").setAttribute("aria-label", guest ? "ログイン・登録" : "マイページ");
+  try{ f3Render(); }catch(e){}   // 起動の途中は、下の定義がまだのことがある
   if((layoutChanged || was !== st) && $("homeSheet").sheetGo) $("homeSheet").sheetGo($("homeSheet").dataset.snap || "half");
 }
 // 空港にいるときの半券（11/26 本人「B」・design/home-airport 案B）：範囲の中なら、黒いカードの下に横長の半券（つまみを右へ引く）。
@@ -9734,7 +9809,7 @@ function zkRegionHTML(v, vc, shown, fa, ua){
     <div class="zk-grid">${r.list.map(a => { const on = v.has(a.id), dim = on && FOCUS !== "ALL" && !fa.has(a.id) && !ua.has(a.id), pend = on && FOCUS !== "ALL" && !fa.has(a.id) && ua.has(a.id);
       return zkTile(a, { on, n:vc.get(a.id) || 0, dim, pend }); }).join("")}</div>${zkTermBlock(r.prefs)}</section>`).join("");
   const tsume = `<nav class="zk-tsume" id="zkTsume" aria-label="地方へ飛ぶ">${REGION.map(([rg]) => `<button type="button" data-zkj="${rg}" style="--c:${zkCol(rg)}" aria-label="${rg}へ"><span>${rg}</span></button>`).join("")}</nav>`;
-  return `<div class="zk-main">${hero}${zkAirEntryHTML()}${note}${body}<p class="zk-foot"><button class="zk-link" type="button" data-zkseg="kigou">記号の意味</button></p></div>${tsume}`;
+  return `<div class="zk-main">${hero}${note}${body}<p class="zk-foot"><button class="zk-link" type="button" data-zkseg="kigou">記号の意味</button></p>${zkAirEntryHTML()}</div>${tsume}`;
 }
 // ツメ：押すとその地方の扉が上に止まる所まで飛ぶ
 function zkJump(rg, smooth = true){
@@ -9926,7 +10001,7 @@ function zkxMapSVG(xv){
       : zkxDot(c.x, c.y, 4.5, "mv", k, `fill:${ZKX_COL[k]}`); }).join("");
   return `<svg class="zxmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="飛行場・滑空場・ヘリポートの地図。色の丸が行った所（重なる所は数の入った丸）">${g}</svg>`;
 }
-// 図鑑の最初の画面の入口（黒いカードのすぐ下）。高さ700未満は1行の形（地図と内訳は CSS で外す）
+// 図鑑の最初の画面の入口。いちばん下に置く（12/23 本人「もう一つの図鑑は1番下にして、初めのユーザーはあまり見えない位置に」。前は黒いカードのすぐ下）。高さ700未満は1行の形（地図と内訳は CSS で外す）
 function zkAirEntryHTML(){
   const c = zkxCounts();
   return `<button class="zx-entry" type="button" data-zkseg="air" aria-label="${ZKX_TITLE}を開く。${c.got.length}/${c.list.length}。集めた空港とは別に数えます">
@@ -10244,7 +10319,7 @@ function setLogSeg(s){
   LOG_SEG = s === "book" ? "book" : "list";
   $("lsList").hidden = LOG_SEG !== "list"; $("lsBook").hidden = LOG_SEG !== "book";
 }
-$("flAdd").onclick = () => { setLogSeg("book"); trackScreen("log_book"); window.scrollTo(0, 0); const ap = fsugAirport();
+$("flAdd").onclick = () => { setLogSeg("book"); hintShow("mf"); trackScreen("log_book"); window.scrollTo(0, 0); const ap = fsugAirport();
   if(ap){ fsugRenderBook(ap); return; }   // 今日の便の候補があれば、それを上に（手で入れる欄はその下）
   $("fsugBook").hidden = true; const m = $("mFrom"); if(m){ m.scrollIntoView({ block:"center" }); m.focus({ preventScroll:true }); } };
 $("fbBack").onclick = () => { setLogSeg("list"); window.scrollTo(0, 0); };
@@ -10352,6 +10427,8 @@ function fbDiaryHTML(es){
 // 年のまとめ：便・路線・距離・空の上の4つ、月ごとの便の数、距離がいちばん長かった月、よく乗った路線
 function fbRoutes(es){ const m = new Map(); for(const e of es){ if(e.kind === "book") continue; const k = fbRtKey(e); if(!m.has(k)) m.set(k, { k, fly:[], car:[] }); m.get(k)[e.kind === "car" ? "car" : "fly"].push(e); }
   return [...m.values()].sort((a, b) => (b.fly.length + b.car.length) - (a.fly.length + a.car.length) || b.fly.length - a.fly.length); }
+// 手で記録した便だけの区間（12/23 はじめの3つ）：地図に細い点線で出す。路線の数・太さ・区間の一覧には入れない
+function fbBookRts(es){ const have = new Set(fbRoutes(es).map(r => r.k)); return [...new Set(es.filter(e => e.kind === "book").map(fbRtKey))].filter(k => !have.has(k)); }
 const fbRtName = k => { const [a, b] = k.split("-").map(Number); return `${esc(godShort(BY[a]))} ⇄ ${esc(godShort(BY[b]))}`; };
 function fbYearHTML(es){
   const st = fbSum(es), fl = es.filter(e => e.kind !== "car"), months = Array.from({ length:12 }, () => ({ n:0, km:0 }));
@@ -10383,8 +10460,8 @@ function fbMapHTML(es){
       ${sel.fly.length ? `<p class="fbnote">区間 ${fmtKm(mi.mi)} マイル${mi.official ? "" : "（地図上の距離から）"}</p>` : ""}
       <ul class="fbrows">${[...sel.fly, ...sel.car].sort((x, y) => y.t - x.t).map(fbRowHTML).join("")}</ul></div>`; }
   return `<div class="fbmapc"><div class="fbleaf" id="fbLeaf" aria-hidden="true"></div><svg id="map" class="fbsvg" viewBox="0 0 400 420" role="img" aria-label="${FB_Y}年に飛んだ線と空港の地図"></svg><span class="mcred">地図：国土地理院${rts.some(r => r.fly.length && fbTrackOf(r)) ? `・航跡：${ADSB_A}（ODbL）` : ""}</span></div>
-    <div class="fbcard fblg"><div class="lgrow"><small>太さ＝回数</small>${[2, 4, 6].map(n => `<span><i style="height:${fbW(n)}px"></i>${n}回</span>`).join("")}${hasCar ? `<span><i class="dash"></i>車など</span>` : ""}</div>
-      <div class="lgbot">${top ? `<div><small>いちばん太い線</small><b>${fbRtName(top.k)}（${top.fly.length}回）</b></div>` : `<div><small>この年に飛んだ線はまだありません</small></div>`}<button class="fbpill" id="shareMap" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>画像で共有</button></div></div>
+    <div class="fbcard fblg"><div class="lgrow"><small>太さ＝回数</small>${[2, 4, 6].map(n => `<span><i style="height:${fbW(n)}px"></i>${n}回</span>`).join("")}${hasCar ? `<span><i class="dash"></i>車など</span>` : ""}${fbBookRts(es).length ? `<span><i class="bdot" aria-hidden="true"></i>手で記録</span>` : ""}</div>
+      <div class="lgbot">${top ? `<div><small>いちばん太い線</small><b>${fbRtName(top.k)}（${top.fly.length}回）</b></div>` : `<div><small>${fbBookRts(es).length ? "チェックインでできた線は、まだありません" : "この年に飛んだ線はまだありません"}</small></div>`}<button class="fbpill" id="shareMap" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>画像で共有</button></div></div>
     ${selHTML}
     ${flyRts.length ? `<h3 class="fbh">乗った区間<small>${flyRts.length}区間・太い順</small></h3>
       <div class="fbcard"><ul class="fbrts">${flyRts.map(fbRtRow).join("")}</ul></div>` : ""}
@@ -10400,6 +10477,8 @@ function fbMapSVG(es){
   const parts = [`<path d="${JP_OUTLINE}" fill="var(--chart-land)" stroke="var(--chart-coast)" stroke-width=".8" stroke-linejoin="round"/>`];
   const arc = (a, b) => { const [x1, y1] = proj(a), [x2, y2] = proj(b), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, L2 = Math.hypot(dx, dy) || 1, k = Math.min(40, L2 * .18);
     return `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${(mx - dy / L2 * k).toFixed(1)} ${(my + dx / L2 * k).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+  for(const k of fbBookRts(es)){ const [a, b] = k.split("-").map(Number); parts.push(`<path d="${arc(BY[a], BY[b])}" fill="none" stroke="${FB_RT ? "var(--fb-fade)" : "var(--fb-line)"}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4" data-book="1"/>`);
+    for(const id of [a, b]) if(!v.has(id)){ const [x, y] = proj(BY[id]); parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--chart-bg)" stroke="var(--fb-line)" stroke-width="1.2"><title>${esc(BY[id].name)}</title></circle>`); } }
   for(const r of [...rts].reverse()){ const [a, b] = r.k.split("-").map(Number), on = !FB_RT || FB_RT === r.k;
     if(r.car.length) parts.push(`<path d="${arc(BY[a], BY[b])}" fill="none" stroke="${on ? "var(--fb-line)" : "var(--fb-fade)"}" stroke-width="${fbW(r.car.length) * .7}" stroke-linecap="round" stroke-dasharray="3 4"/>`);
     const tk = r.fly.length ? fbTrackOf(r) : null, tkd = tk ? tk.map((p, i) => { const [x, y] = proj({ lat:p[0], lon:p[1] }); return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; }).join("") : "";
@@ -10423,9 +10502,14 @@ async function renderFlightMap(){
   box.closest(".fbmapc").classList.add("leaf");
   const es = FB_ES.filter(e => fbYOf(e) === FB_Y), rts = fbRoutes(es), pts = [];
   const line = $("v-log") ? getComputedStyle($("v-log")).getPropertyValue("--fb-line").trim() || "#1F2A44" : "#1F2A44", fade = $("v-log") ? getComputedStyle($("v-log")).getPropertyValue("--fb-fade").trim() || "#C9CED6" : "#C9CED6";
-  for(const r of [...rts].reverse()){ const [a0, b0] = r.k.split("-").map(Number), a = BY[a0], b = BY[b0], on = !FB_RT || FB_RT === r.k;
-    const dx = b.lon - a.lon, dy = b.lat - a.lat, L2 = Math.hypot(dx, dy) || 1, k = Math.min(1.2, L2 * .18), cx = (a.lon + b.lon) / 2 - dy / L2 * k, cy = (a.lat + b.lat) / 2 + dx / L2 * k, ll = [];
+  const curve = (a, b) => { const dx = b.lon - a.lon, dy = b.lat - a.lat, L2 = Math.hypot(dx, dy) || 1, k = Math.min(1.2, L2 * .18), cx = (a.lon + b.lon) / 2 - dy / L2 * k, cy = (a.lat + b.lat) / 2 + dx / L2 * k, ll = [];
     for(let t = 0; t <= 1.0001; t += .05) ll.push([(1 - t) ** 2 * a.lat + 2 * (1 - t) * t * cy + t * t * b.lat, (1 - t) ** 2 * a.lon + 2 * (1 - t) * t * cx + t * t * b.lon]);
+    return ll; };
+  for(const k of fbBookRts(es)){ const [a, b] = k.split("-").map(id => BY[+id]);
+    L.polyline(curve(a, b), { color:FB_RT ? fade : line, weight:2, dashArray:"1 6", lineCap:"round", interactive:false }).addTo(FB_MAP);
+    for(const x of [a, b]) L.circleMarker([x.lat, x.lon], { radius:3.5, color:line, weight:1.5, fillColor:"#FFFFFF", fillOpacity:1 }).bindTooltip(godShort(x), { direction:"top", offset:[0, -4] }).addTo(FB_MAP);
+    pts.push([a.lat, a.lon], [b.lat, b.lon]); }
+  for(const r of [...rts].reverse()){ const [a0, b0] = r.k.split("-").map(Number), a = BY[a0], b = BY[b0], on = !FB_RT || FB_RT === r.k, ll = curve(a, b);
     if(r.car.length) L.polyline(ll, { color:on ? line : fade, weight:fbW(r.car.length), dashArray:"4 6", lineCap:"round", interactive:false }).addTo(FB_MAP);
     const tk = r.fly.length ? fbTrackOf(r) : null;   // 航跡がある区間は実際に飛んだ線
     if(r.fly.length) L.polyline(tk || ll, { color:on ? line : fade, weight:fbW(r.fly.length), lineCap:"round", lineJoin:"round", interactive:false }).addTo(FB_MAP);
@@ -10983,6 +11067,13 @@ $("fCar").onchange = () => { if(!editing) return; setCar(editing, $("fCar").chec
 document.addEventListener("click", e => { const el = e.target.closest("[data-flight]"); if(el) openFlight(el.dataset.flight); });
 document.addEventListener("keydown", e => { if((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".flight.tap")){ e.preventDefault(); openFlight(e.target.dataset.flight); } });
 
+let MF_PEND = 0;   // ログインしていない人が「日誌に追加」を押した時刻。登録・ログインを終えたら足す（15分以内）
+function mfPendRun(){
+  const t = MF_PEND; MF_PEND = 0; if(!t || !user || demo || Date.now() - t > OB_PEND_MIN * 60e3) return false;
+  $("mAdd").click(); return true;
+}
+// はじめての1便を残したら、地図に引かれた線を見せる
+function mfFirst(d){ track("first3", "flight_done"); goTab("log"); setLogSeg("list"); FB_Y = +d.slice(0, 4); FB_RT = null; VIEW.log = "map"; renderLog(); window.scrollTo(0, 0); toast("1便目を残しました"); }
 $("mAdd").onclick = async () => {
   const f=+$("mFrom").value, t=+$("mTo").value, d=$("mDate").value, m=$("mMsg");
   if(!f || !t || !d){ m.textContent="出発空港、到着空港、搭乗日をすべて選んでください。"; m.className="msg err"; return; }
@@ -10992,11 +11083,12 @@ $("mAdd").onclick = async () => {
     m.textContent = "この便は、もう日誌にあります。同じ日にこの区間をもう1回乗ったときは、両方の便に便名を入れると別の便として足せます。"; m.className = "msg err"; return; }
   const done = () => { m.textContent=`${BY[f].name} → ${BY[t].name} を日誌に追加しました。`; m.className="msg"; };
   if(SERVER && !demo){
-    if(!user){ m.textContent="ログインしてください。"; m.className="msg err"; return; }
+    if(!user){ MF_PEND = Date.now(); m.textContent = "登録（無料）すると、この便が残ります。"; m.className = "msg"; track("first3", "flight_login"); authOpen("login", "way"); return; }   // 入れた内容は欄に残っているので、登録のあとそのまま足す
+    const first = !S.manual.length && !S.flights.length;
     const row = {from_airport:f, to_airport:t, flown_on:d, airline:$("mAirline").value || null, fare: $("mFare").hidden ? null : ($("mFare").value || null), price:priceOf($("mPrice").value)}, no = mNoValue();
     const { error } = await mfInsert(row, no, "mAdd");   // 押し直しても1行（data/idem）・便名つき（移行202）
     if(error){ m.textContent="保存できませんでした。もう一度試してください。"; m.className="msg err"; return; }
-    formCidDone("mAdd"); await reload(); return done();
+    formCidDone("mAdd"); await reload(); done(); if(first && f3New()) mfFirst(d); return;
   }
   S.manual.push({from:f,to:t,d,airline:$("mAirline").value || null, fare: $("mFare").hidden ? null : ($("mFare").value || null), price:priceOf($("mPrice").value), no:mNoValue()}); save(); render(); done();
 };
@@ -11099,6 +11191,7 @@ function goTab(v, seg){
   if(v === "ops" && !wasOps) openOps(); else if(v !== "ops" && wasOps) stopTraffic();
   if(seg) setBookSeg(seg);
   renderVisible(); if(NATIVE) nvNetRender();
+  try{ hintShow(v); if(v === "home") f3Render(); }catch(e){}
   window.scrollTo(0,0);
 }
 function setMode(m, go = true){
@@ -12341,7 +12434,7 @@ function sheetTop(view, snap){
   if(snap === "peek") return peek;
   if(view === "home"){   // ホームは下から決める：数字の帯（ログインしていないときは案内）の下端をタブ帯の上 8px に置く。半券は親指の届く所
     const sh = $("homeSheet"), tb = document.querySelector("nav.tabs .in") || document.querySelector("nav.tabs");
-    const last = [$("homeGate"), $("homeStrip"), $("bpass")].find(x => x && !x.hidden && x.offsetHeight);
+    const last = [$("homeGate"), $("first3"), $("homeStrip"), $("bpass")].find(x => x && !x.hidden && x.offsetHeight);
     const navTop = tb && tb.offsetHeight ? tb.getBoundingClientRect().top : vh - nav;
     const bd = sh && sh.querySelector(".sbody"), off = sh && last ? last.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + (bd ? bd.scrollTop : 0) : 260;   // 中を送っていても同じ位置になるように
     const nl = $("nearList"), nlh = nl && last !== $("bpass") && nl.offsetHeight ? nl.getBoundingClientRect().height + 8 : 0;   // 引き上げた位置だけ出る近くの一覧の分は数えない（最初の位置はいつも同じ高さ）
@@ -12462,9 +12555,50 @@ window.addEventListener("popstate", () => {
     top.close(); return;
   }
 });
+/* 12/23 本人「戻れない」（フライトログ：閉じるがいちばん下にしかなく、つまみは飾りだった）
+   1 閉じるが下にしかない窓（CX_TOP）は、開いたときに右上へ × を付ける（中身の描き直しで消えないように .dlg の外）
+   2 下から出るシートは、上のほうをつかんで下へ引くと閉じる
+   カメラ・マイクの説明（data-nv="perm-next"）には付けない：必ず iPhone の確認へ進む形にする（審査 5.1.1(iv)） */
+const CX_TOP = { dFlight:"data-close", dBP:"data-close", dGod:"data-close", dFbShare:"data-close", dNvSheet:"data-close", dObReg:'data-obreg="later"' };
+const cxPerm = d => !!d.querySelector('[data-nv="perm-next"]');
+function cxTopAdd(d){
+  if(CX_TOP[d.id] && !cxPerm(d)) d.insertAdjacentHTML("afterbegin", `<div class="cxtop"><button class="cx" type="button" ${CX_TOP[d.id]} aria-label="閉じる">×</button></div>`);
+  if(d.matches(".psheet,.spsheet") && !d.cxDrag){ d.cxDrag = true; d.addEventListener("touchstart", cxDragStart, { passive:true }); d.addEventListener("touchmove", cxDragMove, { passive:false }); }
+}
+let CX_D = null;   // { d, el, x, y, t, dy, on }
+function cxDragStart(e){
+  if(CX_D) cxDragEnd({ type:"touchcancel" });
+  const d = e.currentTarget, t = e.touches[0], el = e.target; if(e.touches.length !== 1 || !d.open || cxPerm(d) || !el.closest) return;
+  const head = el.closest(".sph,.gpstop"), sc = [d, ...d.querySelectorAll(".dlg,.tpscroll")];
+  if(el.closest("button,a,input,select,textarea,label,summary,[role=switch],.leaflet-container")) return;
+  if(!head && (t.clientY - d.getBoundingClientRect().top > 72 || sc.some(x => x.scrollTop > 0))) return;   // 送った途中は、中身を送る指
+  CX_D = { d, el, x:t.clientX, y:t.clientY, t:e.timeStamp, dy:0, on:false };
+  // 引いている間に中身が描き直されても続くように、触った部品にも付ける（外れた部品のイベントはシートまで届かない）
+  el.addEventListener("touchmove", cxDragMove, { passive:false }); el.addEventListener("touchend", cxDragEnd); el.addEventListener("touchcancel", cxDragEnd);
+}
+function cxDragMove(e){
+  const s = CX_D; if(!s) return; const t = e.touches[0], dy = t.clientY - s.y, dx = t.clientX - s.x;
+  if(e.touches.length !== 1 || (!s.on && (dy < -6 || Math.abs(dx) > Math.max(8, Math.abs(dy))))){ cxDragEnd({ type:"touchcancel" }); return; }
+  if(dy > 0 && e.cancelable) e.preventDefault();
+  if(!s.on && dy < 6) return;
+  s.on = true; s.dy = Math.max(0, dy); s.d.style.transition = "none"; s.d.style.transform = `translateY(${s.dy}px)`;
+}
+function cxDragEnd(e){
+  const s = CX_D; if(!s) return; CX_D = null; const { d, el } = s;
+  el.removeEventListener("touchmove", cxDragMove); el.removeEventListener("touchend", cxDragEnd); el.removeEventListener("touchcancel", cxDragEnd);
+  if(!s.on) return;
+  const clear = () => { d.style.transition = ""; d.style.transform = ""; };
+  if(e.type === "touchend" && (s.dy > 90 || (s.dy > 30 && s.dy / Math.max(1, e.timeStamp - s.t) > .5))){
+    const x = d.querySelector(":scope > .cxtop .cx");   // × があれば、× を押したのと同じにする
+    if(x) x.click(); else { const ev = new Event("cancel", { cancelable:true }); d.dispatchEvent(ev); if(!ev.defaultPrevented) d.close(); }
+    if(!d.open){ clear(); return; }
+  }
+  d.style.transition = "transform .2s ease"; d.style.transform = ""; setTimeout(clear, 220);
+}
 { const sm = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.showModal = function(){
-    const was = this.open; sm.apply(this, arguments);
+    const was = this.open, old = this.querySelector(":scope > .cxtop"); if(!was && old) old.remove(); sm.apply(this, arguments);
+    if(!was && this.open) cxTopAdd(this);
     if(!was && this.open){ if(/^d[A-Z]/.test(this.id)) trackScreen(this.id.slice(1).toLowerCase()); if(!this.cxOn){ this.cxOn = true; this.addEventListener("close", () => { if(!this.open) cxPop(this); }); } cxPush(this); }
   }; }
 // 3D：× のほかに、左の端（24px）から右へ引いても閉じる（指に付いて動き、3割か速くはらったら閉じる）。端から始めた指は 3D を回さない
@@ -12643,7 +12777,7 @@ function mpIdxHTML(){
     acct:mail ? mail : demo ? "デモモード（記録は別）" : SERVER ? "ログインしていません" : "この端末の記録",
     adv:"デモ・判定のしくみ・ホーム画面に追加 ほか"
   };
-  return Object.keys(MP_PAGES).map(k => `<li><button type="button" data-mp-page="${k}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${MP_IC[k]}</svg></span><span class="t"><b>${MP_PAGES[k]}</b><small>${esc(sub[k])}</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`).join("")
+  return `<li><button type="button" data-guide-open><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8"/><path d="M12 16.6h.01"/></svg></span><span class="t"><b>使い方</b><small>はじめの3つ・困ったとき</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>` + Object.keys(MP_PAGES).map(k => `<li><button type="button" data-mp-page="${k}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${MP_IC[k]}</svg></span><span class="t"><b>${MP_PAGES[k]}</b><small>${esc(sub[k])}</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`).join("")
     + `<li><button type="button" data-fb-open="mypage"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="t"><b>意見を送る</b><small>不具合・ほしい機能・空港データの直し</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`;   // 11/27 不具合・意見を送る（F1）
 }
 // ログインしていないときの右上は「ログイン」。押すとログインの画面（そこから「あとで」「デモで試す」も選べる）
@@ -14188,7 +14322,7 @@ function gpsOpen(from){
   if(!GPS) GPS = { cur:null, last:null, maxV:0, maxAlt:null, err:null };
   GPS.dest = gpsDest(); GPS.view = from === "log" && !GLOG_R ? "logs" : "live"; GPS.msg = GLOG_R && GPS_W == null ? "記録の途中で止まっていたログを、続きから記録します。" : "";
   if(GLOG_R && GPS_W == null) glogEv("resume");
-  $("gpsBody").innerHTML = gpsHTML(); const d = $("dGps"); if(!d.open) d.showModal();
+  $("gpsBody").innerHTML = gpsHTML(); glogMapAfter(); const d = $("dGps"); if(!d.open) d.showModal();
   if(GPS.view === "live" && GPS_W == null) gpsStart();
 }
 // 12/20 本人「画面が消えても記録する」：iPhone のアプリで記録中だけ、裏でも位置を取る部品（@capacitor-community/background-geolocation）で読む。
@@ -14216,7 +14350,7 @@ let GPS_FL_NG = false, GPS_FL_TAKING = false, GPS_FL_FRESH = false;
 function gpsFlStart(){
   const w = { fl:true, hs:[] }; GPS_W = w;
   const fresh = GPS_FL_FRESH; GPS_FL_FRESH = false;
-  Promise.resolve(GPS_FL.start({ fresh, wifi:IFW_URL })).then(r => {
+  Promise.resolve(GPS_FL.start({ fresh, wifi:IFW_URL, wifis:[IFW_URL, IFI_URL] })).then(r => {
     if(GPS_W !== w) return;
     w.wifi = !!(r && r.wifi);   // 画面が消えていても、機内 Wi‑Fi はアプリの中（FlightLog）で読む（下の ifw）
     const on = (n, f) => Promise.resolve(GPS_FL.addListener(n, f)).then(h => { if(GPS_W === w) w.hs.push(h); else if(h && h.remove) h.remove(); }).catch(() => {});
@@ -14235,7 +14369,7 @@ async function gpsFlTake(){
   GPS_FL_TAKING = true;
   try{
     const r = await GPS_FL.take(), P = (r && Array.isArray(r.points)) ? r.points.slice().sort((a, b) => a.t - b.t) : [];
-    P.forEach(p => { if(p.w){ const w = ifwParse(p.w); if(w){ w.t = p.t; ifwApply(w); } return; }   // 機内 Wi‑Fi の値（画面が消えていた間も、アプリの中で読んだ分）
+    P.forEach(p => { if(p.w){ const w = ifwParse(p.w); const ok = !!w && (w.t = p.t, ifwFresh(w)); ifwNote(p.w, w, ok); if(ok) ifwApply(w); return; }   // 機内 Wi‑Fi の値（画面が消えていた間も、アプリの中で読んだ分）
       gpsOnPos({ timestamp:p.t, coords:{ latitude:p.lat, longitude:p.lon, accuracy:p.acc, altitude:p.alt, altitudeAccuracy:p.altAcc, heading:p.crs, speed:p.spd } }, true); });
     if(P.length && GPS && GPS.view === "live" && $("dGps").open && !document.hidden) gpsRender();
   }catch(e){} finally{ GPS_FL_TAKING = false; }
@@ -14309,8 +14443,10 @@ function glogTrackSVG(r){
   const xs = P.map(q => q[2] * k), ys = P.map(q => -q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const W = 320, H = 200, pad = 14, s = Math.min((W - pad * 2) / Math.max(x1 - x0, 1e-6), (H - pad * 2) / Math.max(y1 - y0, 1e-6));
   const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2, X = i => (ox + (xs[i] - x0) * s).toFixed(1), Y = i => (oy + (ys[i] - y0) * s).toFixed(1);
-  const pts = P.map((q, i) => `${X(i)},${Y(i)}`).join(" "), e = P.length - 1;
-  return `<svg class="glogmap" id="glogSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="飛んだ道すじ"><polyline points="${pts}" fill="none" stroke="var(--chart-route,#A3166B)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  const e = P.length - 1, pa = glogPath(r), LX = (la, lo) => `${(ox + (lo * k - x0) * s).toFixed(1)},${(oy + (-la - y0) * s).toFixed(1)}`;
+  // 位置が届かなかった間は、補った曲線を点線で
+  const lines = (pa ? pa.runs : [{ est:false, ll:P.map(q => [q[1], q[2]]) }]).map(x => `<polyline points="${x.ll.map(([la, lo]) => LX(la, lo)).join(" ")}" fill="none" stroke="var(--chart-route,#A3166B)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"${x.est ? ' stroke-dasharray="1 5" opacity=".75"' : ""}/>`).join("");
+  return `<svg class="glogmap" id="glogSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="飛んだ道すじ">${lines}
     <circle cx="${X(0)}" cy="${Y(0)}" r="5" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="${X(e)}" cy="${Y(e)}" r="5" fill="#111"/>
     <g id="glogCurS" style="display:none" data-k="${k}" data-x0="${x0}" data-y0="${y0}" data-s="${s}" data-ox="${ox}" data-oy="${oy}" data-w="${W}" data-h="${H}">${GLOG_PLANE}</g></svg>`;
 }
@@ -14346,11 +14482,13 @@ async function glogMapInit(id){
     box.innerHTML = ""; box.classList.add("leaf");
     GLOG_MAP = L.map(box, { zoomControl:false, attributionControl:false, zoomSnap:0.25 });
     L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", { maxZoom:18, minZoom:2 }).addTo(GLOG_MAP);
-    L.polyline(pts, { color:"#A3166B", weight:4, opacity:.9 }).addTo(GLOG_MAP);
+    const pa = glogPath(r);   // 位置が届かなかった間は、補った曲線を点線で
+    if(pa) pa.runs.forEach(x => L.polyline(x.ll, { color:"#A3166B", weight:4, opacity:x.est ? .7 : .9, dashArray:x.est ? "2 8" : null }).addTo(GLOG_MAP));
+    else L.polyline(pts, { color:"#A3166B", weight:4, opacity:.9 }).addTo(GLOG_MAP);
     L.circleMarker(pts[0], { radius:6, color:"#111", weight:2, fillColor:"#fff", fillOpacity:1 }).addTo(GLOG_MAP);
     L.circleMarker(pts[pts.length - 1], { radius:6, color:"#111", weight:2, fillColor:"#111", fillOpacity:1 }).addTo(GLOG_MAP);
     GLOG_MAP.fitBounds(L.latLngBounds(pts), { padding:[18, 18], maxZoom:15 });
-    if(GLOG_PLAY && GLOG_PLAY.id === id) glogPlaySet(GLOG_PLAY.i);   // 見直しの途中なら、飛行機の印を地図にも
+    if(GLOG_PLAY && GLOG_PLAY.id === id) glogPlaySet(GLOG_PLAY.t);   // 見直しの途中なら、飛行機の印を地図にも
     const at = $("glogAttr"); if(at) at.hidden = false;
   }catch(e){}
 }
@@ -14391,7 +14529,7 @@ function gpsLogHTML(id){
   const r = glogList().find(x => x.id === id); if(!r) return gpsLogsHTML();
   const s = glogStats(r), n = v => fmtKm(v);
   return `<h3 id="gpsT">${esc(r.label || "フライト")}</h3><p class="gpsst">${glogDay(r.start)} ${glogHM(r.start)}〜${glogHM(r.end || r.start)}${r.p.some(q => q[5] === "w") ? "（GPS が届かない間は、機内 Wi‑Fi の値で記録）" : ""}</p>
-    <div class="glogleaf" id="glogLeaf">${glogTrackSVG(r)}</div><p class="glogattr" id="glogAttr" hidden>地図：国土地理院</p>
+    <div class="glogleaf" id="glogLeaf"${GLOG_3D ? " hidden" : ""}>${glogTrackSVG(r)}</div>${glog3HTML()}<p class="glogattr" id="glogAttr" hidden>地図：国土地理院</p>
     ${glogPlayHTML(r)}
     <div class="gpsgrid">
       <div><small>時間</small><b class="sm">${glogDur(s.dur)}</b></div>
@@ -14402,79 +14540,293 @@ function gpsLogHTML(id){
     ${glogGapHTML(r)}
     ${glogAltSVG(r) ? `<div class="glogaltw"><small>高さの移り変わり</small>${glogAltSVG(r)}</div>` : ""}
     ${glogSpdSVG(r) ? `<div class="glogaltw"><small>速さの移り変わり</small>${glogSpdSVG(r)}</div>` : ""}
+    ${ifwNoteHTML(r)}
     <button type="button" class="btn1 glogshare" data-glog="share" data-id="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/></svg>画像にして共有</button>
     <button type="button" class="btn2" data-glog="del" data-id="${esc(r.id)}">${GPS && GPS.delAsk === r.id ? "もう一度押すと、このログを消します" : "このログを消す"}</button>
     <button type="button" class="btn2" data-glog="logs">ログの一覧にもどる</button><button type="button" class="btn2" data-gps-close>閉じる</button>`;
 }
-/* 見直し（再生）：スライダーか ▶ で、飛行機の印が道すじをたどる。その時刻の高さ・速さ・飛んだ道のりを出し、グラフに縦の線
-   ▶ は全体を約20秒で。指で動かすと止まる。記録の中身は変えない */
-let GLOG_PLAY = null;   // { id, i, timer }
-// 12/21 本人「飛行機の形にして、追尾する形にできない？」：印は飛行機の形（進む向きに回る）。「追いかける」がオンなら、地図が飛行機を真ん中に寄って追う（オフで全体）
+/* 見直し（再生）：12/20 本人「見直し機能がほしい」→ ▶ とスライダー。12/21「飛行機の形にして、追尾する形に」→ 飛行機の印・地図が追う。
+   12/23 本人「見直すときを動画みたいに機体の三人称視点で見れるように、途切れているところは連続性を持たせてほしい」：
+   1 再生は時刻で進む（点の番号ではなく）。位置が届かなかった間は、前後の向き・速さ・高さから滑らかな線で補う（推定）。記録の点・距離・最高の値は変えない
+   2 「3D」で、機体の後ろ上から追いかける三人称の見え方。指で回せる。補った間は「推定」と出し、線を点線にする */
+let GLOG_PLAY = null;   // { id, t（秒・記録の時刻）, raf, last, on }
 let GLOG_FOLLOW = true;
 const GLOG_ZOOM = 3;   // 方眼の図で追いかけるときの拡大
 const GLOG_PLANE = '<path d="M12 1.5c.9 0 1.5.8 1.5 1.8V9l8 4.8v2.3l-8-2.5v5.2l2.4 1.8v1.7L12 21.4l-3.9 1v-1.7l2.4-1.8v-5.2l-8 2.5v-2.3l8-4.8V3.3c0-1 .6-1.8 1.5-1.8z" fill="#A3166B" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>';
 const GLOG_PLAY_IC = { play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>', pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>' };
+const GLOG_SPEEDS = [30, 60, 120, 240];   // 何倍の速さで流すか（1時間半の便なら ×60 で約1分半）
+let GLOG_SPEED = 60, GLOG_3D = false;
+const GLOG_RNG = 1000;   // スライダーの目盛り（時刻の割合）
 function glogPlayHTML(r){
   const n = (r.p || []).length; if(n < 2) return "";
   return `<div class="glogplay"><button type="button" id="glogPlayB" data-glog="play" aria-label="道すじを再生">${GLOG_PLAY_IC.play}</button>
-    <input type="range" id="glogRng" min="0" max="${n - 1}" value="0" step="1" aria-label="見直す時刻">
-    <button type="button" class="glogfol" id="glogFolB" data-glog="follow" aria-pressed="${GLOG_FOLLOW}">${GLOG_FOLLOW ? "追いかける" : "全体"}</button></div>
+    <input type="range" id="glogRng" min="0" max="${GLOG_RNG}" value="0" step="1" aria-label="見直す時刻">
+    <button type="button" class="glogfol" id="glogFolB" data-glog="follow" aria-pressed="${GLOG_FOLLOW}"${GLOG_3D ? " hidden" : ""}>${GLOG_FOLLOW ? "追いかける" : "全体"}</button></div>
+    <div class="glogopt"><div class="glogseg" role="group" aria-label="見え方"><button type="button" data-glog="v2" aria-pressed="${!GLOG_3D}">地図</button><button type="button" data-glog="v3" aria-pressed="${GLOG_3D}">3D（後ろから）</button></div>
+      <button type="button" class="glogspd" id="glogSpdB" data-glog="speed" aria-label="再生の速さ ${GLOG_SPEED}倍">×${GLOG_SPEED}</button></div>
     <div class="glognow" id="glogNow" aria-live="off"><div>時刻<b>—</b></div><div>高さ<b>—</b></div><div>速さ<b>—</b></div></div>`;
 }
-// i 番目の点の時刻・高さ（ft）・速さ（km/h）・そこまでの道のり（km）
-function glogAt(r, i){
-  const P = r.p; i = Math.max(0, Math.min(P.length - 1, i | 0));
-  let d = 0; for(let j = 1; j <= i; j++) d += km({ lat:P[j - 1][1], lon:P[j - 1][2] }, { lat:P[j][1], lon:P[j][2] });
-  let a = null; for(let j = i; j >= 0 && a == null; j--) a = P[j][3];
-  let v = P[i][4];
-  if(v == null){ const j = i ? i - 1 : 1, p = P[Math.min(i, j)], q = P[Math.max(i, j)], dt = (q[0] - p[0]) / 1000; if(dt > 0) v = km({ lat:p[1], lon:p[2] }, { lat:q[1], lon:q[2] }) * 1000 / dt; }
-  // 進む向き：少し前（0.3km より離れた点）から今の点へ。はじめの点では少し先へ
-  let h = null; const here = { lat:P[i][1], lon:P[i][2] };
-  for(let j = i - 1; j >= 0 && j >= i - 30 && h == null; j--){ const o = { lat:P[j][1], lon:P[j][2] }; if(km(o, here) > 0.3) h = gpsBrg(o, here); }
-  for(let j = i + 1; j < P.length && j <= i + 30 && h == null; j++){ const o = { lat:P[j][1], lon:P[j][2] }; if(km(here, o) > 0.3) h = gpsBrg(here, o); }
-  return { t:P[i][0], lat:P[i][1], lon:P[i][2], ft:a != null ? a * 3.28084 : null, kmh:v != null ? v * 3.6 : null, d, w:P[i][5] === "w", h:h == null ? 0 : h };
+/* 道すじを時刻の関数にする（記録はそのまま。見せ方だけ）
+   点は東・北の m に直し、点と点のあいだは前後の速さの向きを使った3次の曲線（エルミート）でつなぐ。60秒より空いた所（位置が届かなかった間）は「推定」
+   補う曲線が膨らみすぎないよう、向きの長さは2点の間のまっすぐの長さの1.3倍まで。高さは前後の高さの間から大きく外れないように */
+const GLOG_GAP_S = 60, GLOG_PATHS = new Map();
+function glogPath(r){
+  const key = r.id + ":" + r.p.length; if(GLOG_PATHS.has(key)) return GLOG_PATHS.get(key);
+  const P = r.p.filter(q => Number.isFinite(q[1]) && Number.isFinite(q[2])).slice().sort((a, b) => a[0] - b[0]).filter((q, i, a) => !i || q[0] > a[i - 1][0]);
+  if(P.length < 2){ GLOG_PATHS.set(key, null); return null; }
+  const n = P.length, lat0 = P[0][1], lon0 = P[0][2], kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+  const T = P.map(q => q[0] / 1000), X = P.map(q => (q[2] - lon0) * kx), Y = P.map(q => (q[1] - lat0) * ky);
+  // 高さ：分からない点は前後の分かる点から
+  const A = P.map(q => q[3]); { const k = A.map((a, i) => a != null ? i : -1).filter(i => i >= 0);
+    if(!k.length) A.fill(0); else for(let i = 0; i < n; i++) if(A[i] == null){ let j = k.findIndex(x => x > i); if(j < 0) A[i] = A[k[k.length - 1]]; else if(j === 0) A[i] = A[k[0]]; else { const a = k[j - 1], b = k[j]; A[i] = A[a] + (A[b] - A[a]) * (T[i] - T[a]) / (T[b] - T[a]); } } }
+  const gap = i => T[i + 1] - T[i] > GLOG_GAP_S;   // i → i+1 が届かなかった間
+  // 点の速さ（m/s の向き）：前後30秒の、届かなかった間をまたがない点から
+  const VX = [], VY = [], VZ = [];
+  for(let i = 0; i < n; i++){ let a = i, b = i;
+    while(a > 0 && !gap(a - 1) && T[i] - T[a - 1] <= 30) a--;
+    while(b < n - 1 && !gap(b) && T[b + 1] - T[i] <= 30) b++;
+    if(b === a){ VX[i] = VY[i] = VZ[i] = 0; continue; }
+    const dt = T[b] - T[a]; VX[i] = (X[b] - X[a]) / dt; VY[i] = (Y[b] - Y[a]) / dt; VZ[i] = (A[b] - A[a]) / dt; }
+  // 止まっている所の向き：近くの動いていた点から
+  const H = VX.map((vx, i) => Math.hypot(vx, VY[i]) > 3 ? Math.atan2(vx, VY[i]) : null);
+  for(let i = 1; i < n; i++) if(H[i] == null) H[i] = H[i - 1];
+  for(let i = n - 2; i >= 0; i--) if(H[i] == null) H[i] = H[i + 1];
+  if(H[0] == null) H.fill(0);
+  const D = [0]; for(let i = 1; i < n; i++) D[i] = D[i - 1] + Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
+  const gaps = []; for(let i = 0; i < n - 1; i++) if(gap(i)) gaps.push([T[i], T[i + 1]]);
+  const seg = t => { let lo = 0, hi = n - 1; if(t <= T[0]) return 0; if(t >= T[n - 1]) return n - 2; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(T[m] <= t) lo = m; else hi = m; } return lo; };
+  const clampM = (mx, my, c) => { const l = Math.hypot(mx, my), mx2 = c * 1.3; return l > mx2 && l > 0 ? [mx * mx2 / l, my * mx2 / l] : [mx, my]; };
+  // t（秒）の位置：{ x, y, alt, vx, vy, vz, lat, lon, h（度）, v（m/s）, est, d（そこまでの m） }
+  const raw = t => {
+    t = Math.max(T[0], Math.min(T[n - 1], t)); const i = seg(t), dt = T[i + 1] - T[i], u = dt > 0 ? (t - T[i]) / dt : 0, g = gap(i);
+    let m0 = [VX[i] * dt, VY[i] * dt], m1 = [VX[i + 1] * dt, VY[i + 1] * dt], a0 = VZ[i] * dt, a1 = VZ[i + 1] * dt;
+    const c = Math.hypot(X[i + 1] - X[i], Y[i + 1] - Y[i]);
+    if(g){ m0 = clampM(m0[0], m0[1], c); m1 = clampM(m1[0], m1[1], c); const dA = Math.abs(A[i + 1] - A[i]) + 150; a0 = Math.max(-dA, Math.min(dA, a0)); a1 = Math.max(-dA, Math.min(dA, a1)); }
+    const u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+    const d00 = 6 * u2 - 6 * u, d10 = 3 * u2 - 4 * u + 1, d01 = -6 * u2 + 6 * u, d11 = 3 * u2 - 2 * u;
+    const x = h00 * X[i] + h10 * m0[0] + h01 * X[i + 1] + h11 * m1[0], y = h00 * Y[i] + h10 * m0[1] + h01 * Y[i + 1] + h11 * m1[1];
+    let alt = h00 * A[i] + h10 * a0 + h01 * A[i + 1] + h11 * a1;
+    if(g){ const lo = Math.min(A[i], A[i + 1]) - 300, hi = Math.max(A[i], A[i + 1]) + 300; alt = Math.max(lo, Math.min(hi, alt)); }
+    const s = dt > 0 ? 1 / dt : 0, vx = (d00 * X[i] + d10 * m0[0] + d01 * X[i + 1] + d11 * m1[0]) * s, vy = (d00 * Y[i] + d10 * m0[1] + d01 * Y[i + 1] + d11 * m1[1]) * s;
+    const vz = (d00 * A[i] + d10 * a0 + d01 * A[i + 1] + d11 * a1) * s, v = Math.hypot(vx, vy);
+    let h = v > 3 ? Math.atan2(vx, vy) : H[i] + (((H[i + 1] - H[i] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) * u;
+    return { t, x, y, alt, vx, vy, vz, v, h, lat:lat0 + y / ky, lon:lon0 + x / kx, est:g, d:D[i] + (D[i + 1] - D[i]) * u, i };
+  };
+  // 傾き（旋回で翼を傾ける・上り下りで機首を上下）は前後2秒の向きの変わり方から
+  const at = t => { const a = raw(t);
+    if(a.v > 40){ const b = raw(t - 2), c = raw(t + 2); let dh = c.h - b.h; dh = ((dh + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+      a.bank = Math.max(-.45, Math.min(.45, Math.atan(a.v * dh / 4 / 9.8))); a.pitch = Math.max(-.2, Math.min(.25, Math.atan2(a.vz, a.v))); }
+    else { a.bank = 0; a.pitch = 0; }
+    a.deg = ((a.h * 180 / Math.PI) % 360 + 360) % 360; return a; };
+  // 地図に引く点：届いた間は記録の点そのまま、届かなかった間は15秒おきに曲線から
+  const runs = []; let cur = [[P[0][1], P[0][2]]];
+  for(let i = 0; i < n - 1; i++){
+    if(gap(i)){ runs.push({ est:false, ll:cur }); const ll = [[P[i][1], P[i][2]]]; for(let t = T[i] + 15; t < T[i + 1]; t += 15){ const a = raw(t); ll.push([a.lat, a.lon]); } ll.push([P[i + 1][1], P[i + 1][2]]); runs.push({ est:true, ll }); cur = [[P[i + 1][1], P[i + 1][2]]]; }
+    else cur.push([P[i + 1][1], P[i + 1][2]]);
+  }
+  runs.push({ est:false, ll:cur });
+  const o = { t0:T[0], t1:T[n - 1], at, raw, gaps, runs:runs.filter(x => x.ll.length > 1), lat0, lon0, kx, ky, n };
+  GLOG_PATHS.set(key, o); return o;
 }
-function glogPlaySet(i){
-  const v = GPS && GPS.view, id = v && v.startsWith("log:") ? v.slice(4) : null, r = id && glogList().find(x => x.id === id); if(!r || r.p.length < 2) return;
-  if(!GLOG_PLAY || GLOG_PLAY.id !== id) GLOG_PLAY = { id, i:0, timer:null };
-  i = Math.max(0, Math.min(r.p.length - 1, i | 0)); GLOG_PLAY.i = i;
-  const a = glogAt(r, i), rng = $("glogRng"); if(rng && +rng.value !== i) rng.value = i;
-  const nw = $("glogNow");
-  if(nw) nw.innerHTML = `<div>時刻<b>${glogHM(a.t)}</b></div><div>高さ${a.w ? "（Wi‑Fi）" : ""}<b>${a.ft != null ? fmtKm(a.ft) + " ft" : "—"}</b></div><div>速さ<b>${a.kmh != null ? fmtKm(a.kmh) + " km/h" : "—"}</b></div>`;
-  if(rng) rng.setAttribute("aria-valuetext", `${glogHM(a.t)}、${fmtKm(a.d)}キロ地点${a.ft != null ? `、高さ ${fmtKm(a.ft)}フィート` : ""}`);
-  const c = $("glogCurS"), sv = $("glogSvg");
-  if(c){ const d = c.dataset, x = +d.ox + (a.lon * +d.k - +d.x0) * +d.s, y = +d.oy + (-a.lat - +d.y0) * +d.s, z = GLOG_FOLLOW ? GLOG_ZOOM : 1;
-    c.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(a.h)}) scale(${(1.3 / z).toFixed(3)}) translate(-12 -12)`); c.style.display = "";
-    if(sv){ const W = +d.w, H = +d.h; sv.setAttribute("viewBox", z > 1 ? `${(x - W / z / 2).toFixed(1)} ${(y - H / z / 2).toFixed(1)} ${(W / z).toFixed(1)} ${(H / z).toFixed(1)}` : `0 0 ${W} ${H}`); } }
-  if(GLOG_MAP && window.L){ try{
-    const ll = [a.lat, a.lon], html = `<svg viewBox="0 0 24 24" width="34" height="34" style="display:block;transform:rotate(${Math.round(a.h)}deg)">${GLOG_PLANE}</svg>`;
-    if(!GLOG_MAP._soraCur || !GLOG_MAP.hasLayer(GLOG_MAP._soraCur)) GLOG_MAP._soraCur = L.marker(ll, { icon:L.divIcon({ className:"glogpl", html, iconSize:[34, 34], iconAnchor:[17, 17] }), interactive:false, keyboard:false }).addTo(GLOG_MAP);
-    else { GLOG_MAP._soraCur.setLatLng(ll); const el = GLOG_MAP._soraCur.getElement(), g = el && el.firstChild; if(g) g.style.transform = `rotate(${Math.round(a.h)}deg)`; }
-    if(GLOG_FOLLOW){ if(!GLOG_MAP._soraFol){ GLOG_MAP._soraFol = true; GLOG_MAP.setView(ll, Math.max(GLOG_MAP.getZoom(), 8), { animate:false }); } else GLOG_MAP.panTo(ll, { animate:false }); }
-  }catch(e){} }
-  document.querySelectorAll("#gpsBody .glogcur").forEach(l => { const t0 = +l.dataset.t0, t1 = +l.dataset.t1, x = a.t < t0 || a.t > t1 ? -9 : 8 + (a.t - t0) / Math.max(t1 - t0, 1) * (320 - 16); l.setAttribute("x1", x.toFixed(1)); l.setAttribute("x2", x.toFixed(1)); });
+// いま見ているログ
+function glogCur(){ const v = GPS && GPS.view, id = v && v.startsWith("log:") ? v.slice(4) : null, r = id && glogList().find(x => x.id === id); return r && r.p.length >= 2 ? r : null; }
+let GLOG_NOW_T = 0;
+function glogPlaySet(t, fromTick){
+  const r = glogCur(); if(!r) return; const pa = glogPath(r); if(!pa) return;
+  if(!GLOG_PLAY || GLOG_PLAY.id !== r.id) GLOG_PLAY = { id:r.id, t:pa.t0, raf:0, on:false };
+  t = Math.max(pa.t0, Math.min(pa.t1, t)); GLOG_PLAY.t = t;
+  const a = pa.at(t), rng = $("glogRng"), f = Math.round((t - pa.t0) / Math.max(pa.t1 - pa.t0, 1) * GLOG_RNG);
+  if(rng && +rng.value !== f && !(fromTick === "input")) rng.value = f;
+  if(GLOG_3D) glog3Pose(a, fromTick === true);
+  // 字と2Dの地図は 1秒に10回まで（3D のときは地図は動かさない）
+  const now = performance.now(); if(fromTick === true && now - GLOG_NOW_T < 100) return; GLOG_NOW_T = now;
+  const ft = a.alt * 3.28084, kmh = a.v * 3.6, nw = $("glogNow"), ms = t * 1000;
+  if(nw) nw.innerHTML = `<div>時刻<b>${glogHM(ms)}</b></div><div>高さ${a.est ? "（推定）" : ""}<b>${fmtKm(ft)} ft</b></div><div>速さ${a.est ? "（推定）" : ""}<b>${fmtKm(kmh)} km/h</b></div>`;
+  if(rng) rng.setAttribute("aria-valuetext", `${glogHM(ms)}、${fmtKm(a.d / 1000)}キロ地点、高さ ${fmtKm(ft)}フィート${a.est ? "（位置が届かなかった間の推定）" : ""}`);
+  const es = $("glog3Est"); if(es) es.hidden = !a.est;
+  if(!GLOG_3D){
+    const c = $("glogCurS"), sv = $("glogSvg");
+    if(c){ const d = c.dataset, x = +d.ox + (a.lon * +d.k - +d.x0) * +d.s, y = +d.oy + (-a.lat - +d.y0) * +d.s, z = GLOG_FOLLOW ? GLOG_ZOOM : 1;
+      c.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.round(a.deg)}) scale(${(1.3 / z).toFixed(3)}) translate(-12 -12)`); c.style.display = "";
+      if(sv){ const W = +d.w, H = +d.h; sv.setAttribute("viewBox", z > 1 ? `${(x - W / z / 2).toFixed(1)} ${(y - H / z / 2).toFixed(1)} ${(W / z).toFixed(1)} ${(H / z).toFixed(1)}` : `0 0 ${W} ${H}`); } }
+    if(GLOG_MAP && window.L){ try{
+      const ll = [a.lat, a.lon], html = `<svg viewBox="0 0 24 24" width="34" height="34" style="display:block;transform:rotate(${Math.round(a.deg)}deg)">${GLOG_PLANE}</svg>`;
+      if(!GLOG_MAP._soraCur || !GLOG_MAP.hasLayer(GLOG_MAP._soraCur)) GLOG_MAP._soraCur = L.marker(ll, { icon:L.divIcon({ className:"glogpl", html, iconSize:[34, 34], iconAnchor:[17, 17] }), interactive:false, keyboard:false }).addTo(GLOG_MAP);
+      else { GLOG_MAP._soraCur.setLatLng(ll); const el = GLOG_MAP._soraCur.getElement(), g = el && el.firstChild; if(g) g.style.transform = `rotate(${Math.round(a.deg)}deg)`; }
+      if(GLOG_FOLLOW){ if(!GLOG_MAP._soraFol){ GLOG_MAP._soraFol = true; GLOG_MAP.setView(ll, Math.max(GLOG_MAP.getZoom(), 8), { animate:false }); } else GLOG_MAP.panTo(ll, { animate:false }); }
+    }catch(e){} }
+  }
+  document.querySelectorAll("#gpsBody .glogcur").forEach(l => { const t0 = +l.dataset.t0, t1 = +l.dataset.t1, x = ms < t0 || ms > t1 ? -9 : 8 + (ms - t0) / Math.max(t1 - t0, 1) * (320 - 16); l.setAttribute("x1", x.toFixed(1)); l.setAttribute("x2", x.toFixed(1)); });
 }
 function glogFollowToggle(){
   GLOG_FOLLOW = !GLOG_FOLLOW; const b = $("glogFolB"); if(b){ b.textContent = GLOG_FOLLOW ? "追いかける" : "全体"; b.setAttribute("aria-pressed", String(GLOG_FOLLOW)); }
-  if(!GLOG_FOLLOW && GLOG_MAP && window.L){ GLOG_MAP._soraFol = false; try{ const id = GLOG_PLAY && GLOG_PLAY.id, r = id && glogList().find(x => x.id === id); if(r) GLOG_MAP.fitBounds(L.latLngBounds(r.p.map(q => [q[1], q[2]])), { padding:[18, 18], maxZoom:15 }); }catch(e){} }
-  if(GLOG_PLAY) glogPlaySet(GLOG_PLAY.i);
+  if(!GLOG_FOLLOW && GLOG_MAP && window.L){ GLOG_MAP._soraFol = false; try{ const r = glogCur(); if(r) GLOG_MAP.fitBounds(L.latLngBounds(r.p.map(q => [q[1], q[2]])), { padding:[18, 18], maxZoom:15 }); }catch(e){} }
+  if(GLOG_PLAY) glogPlaySet(GLOG_PLAY.t);
 }
-function glogPlayStop(){ if(GLOG_PLAY && GLOG_PLAY.timer){ clearInterval(GLOG_PLAY.timer); GLOG_PLAY.timer = null; } const b = $("glogPlayB"); if(b){ b.innerHTML = GLOG_PLAY_IC.play; b.setAttribute("aria-label", "道すじを再生"); } }
+function glogPlayStop(){ if(GLOG_PLAY){ GLOG_PLAY.on = false; if(GLOG_PLAY.raf) cancelAnimationFrame(GLOG_PLAY.raf); GLOG_PLAY.raf = 0; } const b = $("glogPlayB"); if(b){ b.innerHTML = GLOG_PLAY_IC.play; b.setAttribute("aria-label", "道すじを再生"); } }
+// 動画のように：画面の1コマごとに、経った時間 × 速さ だけ進める
+function glogTick(ts){
+  const P = GLOG_PLAY; if(!P || !P.on) return; P.raf = 0;
+  const r = glogCur(); if(!$("dGps").open || !r || r.id !== P.id || !$("glogRng")){ glogPlayStop(); return; }
+  const pa = glogPath(r), dt = P.last ? Math.min(.1, (ts - P.last) / 1000) : 0; P.last = ts;
+  const t = Math.min(pa.t1, P.t + dt * GLOG_SPEED); glogPlaySet(t, true);
+  if(t >= pa.t1){ glogPlaySet(t); glogPlayStop(); return; }
+  P.raf = requestAnimationFrame(glogTick);
+}
 function glogPlayToggle(){
-  if(GLOG_PLAY && GLOG_PLAY.timer) return glogPlayStop();
-  const v = GPS && GPS.view, id = v && v.startsWith("log:") ? v.slice(4) : null, r = id && glogList().find(x => x.id === id); if(!r || r.p.length < 2) return;
-  if(!GLOG_PLAY || GLOG_PLAY.id !== id) GLOG_PLAY = { id, i:0, timer:null };
-  const n = r.p.length, step = Math.max(1, Math.round(n / 400));   // 50ms ごと・全体で約20秒
-  if(GLOG_PLAY.i >= n - 1) GLOG_PLAY.i = 0;
-  try{ track("gps", "log_play"); }catch(e){}
+  if(GLOG_PLAY && GLOG_PLAY.on) return glogPlayStop();
+  const r = glogCur(); if(!r) return; const pa = glogPath(r); if(!pa) return;
+  if(!GLOG_PLAY || GLOG_PLAY.id !== r.id) GLOG_PLAY = { id:r.id, t:pa.t0, raf:0, on:false };
+  if(GLOG_PLAY.t >= pa.t1 - .5) GLOG_PLAY.t = pa.t0;
+  try{ track("gps", GLOG_3D ? "log_play3d" : "log_play"); }catch(e){}
   const b = $("glogPlayB"); if(b){ b.innerHTML = GLOG_PLAY_IC.pause; b.setAttribute("aria-label", "再生を止める"); }
-  GLOG_PLAY.timer = setInterval(() => {
-    if(!$("dGps").open || !GPS || GPS.view !== "log:" + id || !$("glogRng")){ glogPlayStop(); return; }
-    const i = Math.min(n - 1, GLOG_PLAY.i + step); glogPlaySet(i); if(i >= n - 1) glogPlayStop();
-  }, 50);
-  glogPlaySet(GLOG_PLAY.i);
+  GLOG_PLAY.on = true; GLOG_PLAY.last = 0; glogPlaySet(GLOG_PLAY.t); GLOG_PLAY.raf = requestAnimationFrame(glogTick);
 }
-document.addEventListener("input", e => { if(e.target && e.target.id === "glogRng"){ glogPlayStop(); glogPlaySet(+e.target.value); } });
+function glogSpeedNext(){ GLOG_SPEED = GLOG_SPEEDS[(GLOG_SPEEDS.indexOf(GLOG_SPEED) + 1) % GLOG_SPEEDS.length]; const b = $("glogSpdB"); if(b){ b.textContent = "×" + GLOG_SPEED; b.setAttribute("aria-label", `再生の速さ ${GLOG_SPEED}倍`); } }
+document.addEventListener("input", e => { if(e.target && e.target.id === "glogRng"){ glogPlayStop(); const r = glogCur(), pa = r && glogPath(r); if(pa) glogPlaySet(pa.t0 + (pa.t1 - pa.t0) * (+e.target.value / GLOG_RNG), "input"); } });
+// 地図 ⇔ 3D
+function glogView3(on){
+  GLOG_3D = !!on; const r = glogCur();
+  document.querySelectorAll('#gpsBody [data-glog="v2"],#gpsBody [data-glog="v3"]').forEach(b => b.setAttribute("aria-pressed", String((b.dataset.glog === "v3") === GLOG_3D)));
+  const lf = $("glogLeaf"), at = $("glogAttr"), g3 = $("glog3"), fb = $("glogFolB");
+  if(lf) lf.hidden = GLOG_3D; if(g3) g3.hidden = !GLOG_3D; if(fb) fb.hidden = GLOG_3D; if(at && GLOG_3D) at.hidden = true;
+  if(GLOG_3D){ try{ track("gps", "log_3d"); }catch(e){} glog3Mount(r); }
+  else { glog3Free(); if(GLOG_MAP){ try{ GLOG_MAP.invalidateSize(); }catch(e){} if(at) at.hidden = false; } }
+  if(GLOG_PLAY) glogPlaySet(GLOG_PLAY.t);
+}
+
+/* ---- 見直しの3D（12/23）：機体の後ろ上から追いかける。地面は日本の輪郭（電波なしでも）、電波があれば国土地理院の写真を重ねる ----
+   機体は機種の3D（軽い lo）。フライトの記録に機材が入っていればその機種と会社の塗装、分からなければ 737-800 の白で、そう書く。
+   古い iPhone でも重くならないよう：描くのは動いている間だけ・解像度は 1.5 倍まで・地面の絵は 2048 まで */
+let GLOG3 = null;
+function glog3HTML(){
+  return `<div class="glog3" id="glog3"${GLOG_3D ? "" : " hidden"}><canvas id="glog3Cv" role="img" aria-label="機体の後ろから見た3D。指で回せます"></canvas>
+    <div class="glog3ld" id="glog3Load"><b>3D を用意しています…</b></div>
+    <span class="glog3est" id="glog3Est" hidden>推定：位置が届かなかった間</span><small class="glog3inf" id="glog3Inf"></small></div>`;
+}
+const glog3Air = no => { const m = String(no || "").toUpperCase().match(/^([A-Z0-9]{2})\s*\d/); const c = m && m[1];
+  return !c ? "" : /^(JL|NU|JH|RC|HC|XM)$/.test(c) ? "JAL" : /^(NH|EH|NQ)$/.test(c) ? "ANA" : c === "BC" ? "SKY" : c === "6J" ? "SOLA" : c === "HD" ? "AIRDO" : c === "MM" ? "PEACH" : c === "ZG" ? "ZIPAIR" : ""; };
+// 乗った便（ログの始まりの前後4時間）の機材から機種・登録記号・会社
+async function glog3Pick(r){
+  let type = null, reg = null, cs = "", no = String(r.label || "").split(" ")[0];
+  try{
+    const fs = (typeof recMerged === "function" ? recMerged().flights : (S && S.flights)) || [], ms = v => typeof v === "number" ? v : Date.parse(v);
+    const f = fs.filter(f => f && Math.abs(ms(f.dep) - r.start) < 4 * 36e5).sort((a, b) => Math.abs(ms(a.dep) - r.start) - Math.abs(ms(b.dep) - r.start))[0];
+    if(f){ if(!no) no = f.no || "";
+      const k = typeof factKey === "function" ? factKey(f) : null;
+      if(k && !FACTS.has(k) && typeof loadFacts === "function") await Promise.race([loadFacts().catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
+      const x = k && FACTS.get(k); if(x){ type = x.type || x.aircraft || null; reg = x.reg || x.registration || null; cs = String(x.callsign || ""); } }
+  }catch(e){}
+  const c3 = cs.slice(0, 3).toUpperCase(), a = P3_AIR.find(x => x.cs.test(c3)), code = p3Code(type);
+  return { code:code || "B738", known:!!code, air:a ? a.k : glog3Air(no), reg:reg || null, cs3:c3 };
+}
+// 地面の絵：海の色・日本の輪郭（＋あとから写真）。道すじは空の線だけ（地面の絵は粗いので、影を引くと太くぼやける）
+function glog3Ground(B, pa, max){
+  const wM = (B.lon2 - B.lon1) * pa.kx, hM = (B.lat2 - B.lat1) * pa.ky, c = document.createElement("canvas");
+  if(wM >= hM){ c.width = max; c.height = Math.max(64, Math.round(max * hM / wM)); } else { c.height = max; c.width = Math.max(64, Math.round(max * wM / hM)); }
+  const W = c.width, H = c.height, g = c.getContext("2d"), PX = lon => (lon - B.lon1) / (B.lon2 - B.lon1) * W, PY = lat => (B.lat2 - lat) / (B.lat2 - B.lat1) * H;
+  const base = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#7FAEDB"; g.fillRect(0, 0, W, H);
+    // JP_OUTLINE の座標（proj）は経度・緯度の1次式なので、そのまま絵の座標へ
+    const ax = W / (B.lon2 - B.lon1) / 13.448, dy = H / (B.lat2 - B.lat1) / 17.6;
+    g.setTransform(ax, 0, 0, dy, (122.5 - 20 / 13.448 - B.lon1) * ax * 13.448, (B.lat2 - 46.2 - 14 / 17.6) * dy * 17.6);
+    g.fillStyle = "#BFD3A0"; g.strokeStyle = "#6E8B5E"; g.lineWidth = 1.2 / ax; const jp = new Path2D(JP_OUTLINE); g.fill(jp); g.stroke(jp); g.setTransform(1, 0, 0, 1, 0, 0); };
+  base();
+  // 写真のタイル（国土地理院のシームレス空中写真）。読めたものだけ重ねる
+  const photo = async () => {
+    if(navigator.onLine === false) return false;
+    let z = Math.max(5, Math.min(11, Math.floor(Math.log2(W / 256 * 360 / (B.lon2 - B.lon1)))));
+    const tx = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z), ty = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return Math.floor((.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 2 ** z); };
+    while(z > 5 && (tx(B.lon2, z) - tx(B.lon1, z) + 1) * (ty(B.lat1, z) - ty(B.lat2, z) + 1) > 64) z--;
+    const lonOf = (x, z) => x / 2 ** z * 360 - 180, latOf = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
+    const jobs = [];
+    for(let x = tx(B.lon1, z); x <= tx(B.lon2, z); x++) for(let y = ty(B.lat2, z); y <= ty(B.lat1, z); y++)
+      jobs.push(new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok({ im, x, y }); im.onerror = () => ok(null); im.src = `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`; }));
+    const got = (await Promise.all(jobs)).filter(Boolean); if(!got.length) return false;
+    base(); for(const { im, x, y } of got){ const x0 = PX(lonOf(x, z)), x1 = PX(lonOf(x + 1, z)), y0 = PY(latOf(y, z)), y1 = PY(latOf(y + 1, z)); g.drawImage(im, x0, y0, x1 - x0 + .5, y1 - y0 + .5); }
+    return true;
+  };
+  return { c, photo };
+}
+async function glog3Mount(r){
+  const cv = $("glog3Cv"), load = $("glog3Load"); if(!cv || !r) return;
+  if(GLOG3 && GLOG3.cv === cv && GLOG3.id === r.id) return;
+  glog3Free(); const pa = glogPath(r); if(!pa) return;
+  const G = GLOG3 = { id:r.id, cv, dead:false, raf:0, az:0, el:0, zoom:1, off:null, lastT:0 };
+  if(load){ load.hidden = false; load.innerHTML = "<b>3D を用意しています…</b>"; }
+  let T, d, pick;
+  try{ T = await p3Three(); pick = await glog3Pick(r); d = await p3Raw(pick.code, "lo"); }
+  catch(e){ if(GLOG3 === G && load) load.innerHTML = `<b>3D を読み込めませんでした</b><small>電波のよい所でもう一度</small><button type="button" class="p3pill" data-glog="v3retry">もう一度</button>`; return; }
+  if(GLOG3 !== G || G.dead || !document.body.contains(cv)) return;
+  try{
+    const rr = new T.WebGLRenderer({ canvas:cv, antialias:true });
+    rr.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1)); rr.outputColorSpace = T.SRGBColorSpace; rr.toneMapping = T.ACESFilmicToneMapping; rr.toneMappingExposure = 1.05;
+    const SKY = 0xC4DCF0, sc = new T.Scene(); sc.background = new T.Color(SKY); sc.fog = new T.Fog(SKY, 20000, 200000);
+    const lt = p3Lights(T, sc), cam = new T.PerspectiveCamera(50, 1, 5, 600000);
+    // 地面（道すじの外側に 60km 以上の余白）
+    const span = Math.max((pa.runs.flatMap(x => x.ll).reduce((m, p) => Math.max(m, Math.abs(p[0] - pa.lat0) * pa.ky, Math.abs(p[1] - pa.lon0) * pa.kx), 0)), 1);
+    const lls = pa.runs.flatMap(x => x.ll), padM = Math.max(60000, span * .25);
+    const B = { lat1:Math.min(...lls.map(p => p[0])) - padM / pa.ky, lat2:Math.max(...lls.map(p => p[0])) + padM / pa.ky, lon1:Math.min(...lls.map(p => p[1])) - padM / pa.kx, lon2:Math.max(...lls.map(p => p[1])) + padM / pa.kx };
+    const gd = glog3Ground(B, pa, Math.min(2048, rr.capabilities.maxTextureSize)), tex = new T.CanvasTexture(gd.c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = Math.min(8, rr.capabilities.getMaxAnisotropy());
+    const gx0 = (B.lon1 - pa.lon0) * pa.kx, gx1 = (B.lon2 - pa.lon0) * pa.kx, gy0 = (B.lat1 - pa.lat0) * pa.ky, gy1 = (B.lat2 - pa.lat0) * pa.ky;
+    const gm = new T.Mesh(new T.PlaneGeometry(gx1 - gx0, gy1 - gy0), new T.MeshBasicMaterial({ map:tex })); gm.rotation.x = -Math.PI / 2; gm.position.set((gx0 + gx1) / 2, 0, -(gy0 + gy1) / 2);
+    const sea = new T.Mesh(new T.PlaneGeometry(4e6, 4e6), new T.MeshBasicMaterial({ color:0x7FAEDB, depthWrite:false })); sea.rotation.x = -Math.PI / 2; sea.position.set(gm.position.x, -3, gm.position.z); sea.renderOrder = -1;   // 外の海は先に描いて、地面と重なってもちらつかない
+    sc.add(sea, gm);
+    // 空の道すじ（届いた間は実線・推定は点線）
+    let seg = null; const lines = [], flush = () => { if(seg && seg.pts.length > 1){ const geo = new T.BufferGeometry().setFromPoints(seg.pts);
+      const ln = new T.Line(geo, seg.est ? new T.LineDashedMaterial({ color:0xA3166B, dashSize:900, gapSize:700, transparent:true, opacity:.85 }) : new T.LineBasicMaterial({ color:0xA3166B, transparent:true, opacity:.85 }));
+      if(seg.est) ln.computeLineDistances(); lines.push(ln); sc.add(ln); } };
+    for(let t = pa.t0; ; t = Math.min(pa.t1, t + 8)){ const a = pa.raw(t), p = new T.Vector3(a.x, Math.max(0, a.alt) + 3, -a.y);
+      if(!seg || seg.est !== a.est){ const last = seg && seg.pts[seg.pts.length - 1]; flush(); seg = { est:a.est, pts:last ? [last] : [] }; }
+      seg.pts.push(p); if(t >= pa.t1) break; }
+    flush();
+    // 機体
+    const model = p3Model(T, d), pl = new T.Group(); pl.add(model); sc.add(pl);
+    const U = model.userData, V = { T, r:rr, sc, model, code:pick.code, hemi:lt.hemi, sun:lt.sun, dead:false, go:() => G.go() };
+    try{ p3Paint(V, pick.air, pick.reg, pick.cs3); }catch(e){}
+    Object.assign(G, { T, rr, sc, cam, pl, U, V, tex, gd, pa, len:Math.max(U.len, 20) });
+    G.draw = () => { G.raf = 0; if(G.dead) return; const w = cv.clientWidth, h = cv.clientHeight; if(!w || !h) return;
+      const ps = rr.getPixelRatio(); if(cv.width !== Math.round(w * ps) || cv.height !== Math.round(h * ps)) rr.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); rr.render(sc, cam); };
+    G.go = () => { if(!G.raf && !G.dead) G.raf = requestAnimationFrame(G.draw); };
+    // 指で回す・2本指／ホイールで寄る
+    const pts = new Map(); let pinch = 0;
+    cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if(pts.size === 2){ const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    cv.addEventListener("pointermove", e => { const p = pts.get(e.pointerId); if(!p) return;
+      if(pts.size === 1){ G.az -= (e.clientX - p[0]) * .01; G.el = Math.max(-.12, Math.min(1.2, G.el + (e.clientY - p[1]) * .006)); }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if(pts.size === 2){ const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if(pinch) G.zoom = Math.max(.4, Math.min(3, G.zoom * dd / pinch)); pinch = dd; }
+      if(G.a) glog3Pose(G.a, false); });
+    const up = e => { pts.delete(e.pointerId); pinch = 0; };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", e => { e.preventDefault(); G.zoom = Math.max(.4, Math.min(3, G.zoom * (e.deltaY < 0 ? 1.1 : .9))); if(G.a) glog3Pose(G.a, false); }, { passive:false });
+    if(typeof ResizeObserver === "function"){ G.ro = new ResizeObserver(() => G.go()); G.ro.observe(cv); }
+    p3Env(V);
+    const inf = $("glog3Inf"); if(inf) inf.textContent = `${typeName(pick.code)}${pick.known ? (pick.reg ? `・${pick.reg}` : "") : "（機種が分からないので、この形で表示）"}・地面：日本の輪郭`;
+    gd.photo().then(ok => { if(!ok || G.dead) return; tex.needsUpdate = true; G.go(); if(inf) inf.textContent = inf.textContent.replace("地面：日本の輪郭", "地面の写真：国土地理院"); }).catch(() => {});
+    if(load) load.hidden = true;
+    const P = GLOG_PLAY && GLOG_PLAY.id === r.id ? GLOG_PLAY.t : pa.t0; glog3Pose(pa.at(P), false);
+  }catch(e){ if(load){ load.hidden = false; load.innerHTML = "<b>この端末では3Dを出せませんでした</b>"; } }
+}
+const glog3Q = {};
+function glog3Pose(a, smooth){
+  const G = GLOG3; if(!G || G.dead || !G.pl) return; const T = G.T; G.a = a;
+  const onGround = a.alt < 30, y = Math.max(0, a.alt);
+  G.pl.position.set(a.x, y, -a.y);
+  G.pl.rotation.set(onGround ? 0 : a.bank, Math.PI / 2 - a.h, onGround ? 0 : a.pitch, "YZX");
+  // カメラ：機体の後ろ上。指で回した分だけ横・上へ。機体に対する位置を少しずつ寄せる（向きが変わってもカクッとしない）
+  const dist = G.len * 2.6 / G.zoom, e = .26 + G.el, az = a.h + Math.PI + G.az;
+  const want = glog3Q.w || (glog3Q.w = new T.Vector3()); want.set(Math.sin(az) * Math.cos(e) * dist, Math.sin(e) * dist + G.U.h * .5, -Math.cos(az) * Math.cos(e) * dist);
+  const now = performance.now(), dt = G.lastT ? Math.min(.2, (now - G.lastT) / 1000) : 1; G.lastT = now;
+  if(!G.off || !smooth) G.off = want.clone(); else G.off.lerp(want, 1 - Math.exp(-dt * 4));
+  const tg = glog3Q.t || (glog3Q.t = new T.Vector3()); tg.set(a.x, y + G.U.h * .45, -a.y);
+  G.cam.position.copy(tg).add(G.off); if(G.cam.position.y < 2) G.cam.position.y = 2; G.cam.lookAt(tg);
+  G.sc.fog.near = 20000 + y * 2; G.sc.fog.far = 120000 + y * 16;
+  G.go();
+}
+function glog3Free(){
+  const G = GLOG3; GLOG3 = null; if(!G) return; G.dead = true; if(G.V) G.V.dead = true;
+  try{ if(G.raf) cancelAnimationFrame(G.raf); G.ro && G.ro.disconnect(); G.tex && G.tex.dispose(); G.V && G.V.liv && G.V.liv.dispose(); G.V && G.V.envRT && G.V.envRT.dispose(); if(G.rr){ G.rr.dispose(); G.rr.forceContextLoss(); } }catch(e){}
+  if(G.cv && G.cv.parentNode){ const c = G.cv.cloneNode(false); G.cv.replaceWith(c); }   // 手放した描き場所は使い回せないので、新しい canvas に替える
+}
 
 /* 共有の画像（1080×1350）：日本の輪郭の上に道すじ・便名・日付・時間・距離・最高の高さと速さ・高さのグラフ。
    地図のタイルは使わない（電波なしでも作れる・タイルの画像は書き出せないことがある）。位置は画像に描くだけで、どこにも送らない */
@@ -14540,21 +14892,23 @@ function glogGapHTML(r){
 }
 function gpsHTML(){
   const v = (GPS && GPS.view) || "live";
-  return `<div class="sph" aria-hidden="true"><span class="grab"></span></div>` + (v === "logs" ? gpsLogsHTML() : v.startsWith("log:") ? gpsLogHTML(v.slice(4)) : gpsLiveHTML());
+  return v === "logs" ? gpsLogsHTML() : v.startsWith("log:") ? gpsLogHTML(v.slice(4)) : gpsLiveHTML();
 }
 function gpsRender(){ const b = $("gpsBody"); if(b && $("dGps").open || b && !b.innerHTML){ b.innerHTML = gpsHTML(); glogMapAfter(); } glogCardRender(); }
-function glogMapAfter(){ const v = GPS && GPS.view;
-  if(v && v.startsWith("log:")){ const id = v.slice(4); if(GLOG_PLAY && GLOG_PLAY.id !== id){ glogPlayStop(); GLOG_PLAY = null; } if(GLOG_PLAY) glogPlaySet(GLOG_PLAY.i); glogMapInit(id); }
-  else { glogPlayStop(); GLOG_PLAY = null; if(GLOG_MAP){ try{ GLOG_MAP.remove(); }catch(e){} GLOG_MAP = null; } } }
+function glogMapAfter(){ const v = GPS && GPS.view; $("gpsBack").hidden = !(v && v.startsWith("log:"));   // 上の並び（‹ 一覧・×）は描き直さない
+  if(v && v.startsWith("log:")){ const id = v.slice(4); if(GLOG_PLAY && GLOG_PLAY.id !== id){ glogPlayStop(); GLOG_PLAY = null; } if(GLOG_PLAY) glogPlaySet(GLOG_PLAY.t); glogMapInit(id); if(GLOG_3D) glog3Mount(glogCur()); else glog3Free(); }
+  else { glogPlayStop(); GLOG_PLAY = null; glog3Free(); if(GLOG_MAP){ try{ GLOG_MAP.remove(); }catch(e){} GLOG_MAP = null; } } }
 /* ---------- 機内 Wi‑Fi の飛行データで GPS を補う（12/20 本人「いいよー」。JAL 国内線の機内 Wi‑Fi で、ポータルに高度・速度が出ていた） ----------
    JAL の機内 Wi‑Fi（www.jal-wifi.com）は Panasonic の仕組みで、ページは裏で下の URL から飛行機の値（JSON）を読んでいる。
    機内で GPS が届かない（20秒より古い）間だけ、iPhone のアプリから同じ URL を読んで、速さ・高さ・位置を出し、記録中ならログに入れる（点に "w" の印）。
    公開の API ではない（予告なく変わることがある）参考の値。読むのは端末の中だけで、送らない。読むのは 15秒に1回まで。つながらなければ間をあけて（最長 2分）
    HTTP なので iOS の Info.plist でこのドメインだけ許す（NSAppTransportSecurity）。ブラウザ版は https のページから http を読めないので使わない
    12/20 記録中は iPhone のアプリの中（FlightLog）が読む：画面が消えると web の側の時計（setInterval）は止まり、CTS→HND で 8分・12分 位置が途切れたため
+   12/23 JAL の 737（JAL497・JA302J）は別の会社（Intelsat。もとの Gogo）の機内 Wi‑Fi で、上の URL では読めなかった → 下の IFI_URL も順に試し、読めた方を使う（ifiParse）
    値の形（Panasonic の inflight.js と同じ読み方）：高さ ft・対地速度 kt は先頭1字が符号（"8" ならマイナス）。緯度・経度は 符号1字＋度4桁＋分2桁＋0.1分 */
 const IFW_URL = "http://services.inflightpanasonic.aero/inflight/services/flightdata/v1/flightdata";
-const IFW = { cur:null, busy:false, next:0, fails:0, tail:null, no:null };
+const IFI_URL = "https://wifi.inflightinternet.com/abp/v2/statusTray";
+const IFW = { cur:null, busy:false, next:0, fails:0, tail:null, no:null, at:0, seen:null };
 function ifwSigned(v){ if(typeof v === "number") return Number.isFinite(v) ? v : null; v = String(v == null ? "" : v).trim(); if(!/^\d{2,}$/.test(v)) return null; const n = parseInt(v.slice(1), 10); return Number.isFinite(n) ? (v[0] === "8" ? -n : n) : null; }
 function ifwCoord(v, max){
   let d = null;
@@ -14567,6 +14921,7 @@ function ifwCoord(v, max){
 // JSON から：{ t, lat, lon, alt(m), v(m/s), h(度) }。位置が読めなければ null
 function ifwParse(o){
   if(typeof o === "string"){ try{ o = JSON.parse(o); }catch(e){ return null; } }
+  if(o && typeof o === "object" && (o.Response || o.src === "intelsat")) return ifiParse(o);
   if(o && typeof o === "object" && !("td_id_fltdata_present_position_latitude" in o) && o.data && typeof o.data === "object") o = o.data;
   if(!o || typeof o !== "object") return null;
   const lat = ifwCoord(o.td_id_fltdata_present_position_latitude, 90), lon = ifwCoord(o.td_id_fltdata_present_position_longitude, 180);
@@ -14576,10 +14931,61 @@ function ifwParse(o){
     h:Number.isFinite(hd) && hd >= 0 && hd <= 360 ? hd % 360 : null, acc:null, altAcc:null, src:"wifi",
     tail:String(o.td_id_airframe_tail_number || "").trim() || null, no:String(o.td_id_fltdata_flight_number || "").trim() || null };
 }
+/* Intelsat（JAL の 737 など）。{ Response:{ flightInfo, systemInfo, … } } か、FlightLog が必要な値だけ平らにした { src:"intelsat", … }。
+   ページのコードにあったのは緯度・経度・utcTime・機体番号・便名。高さと速さは、同じ仕組みを使う海外の会社の便の応答（公開されている4社の例）から：
+   ・aboveSeaLevel … 海からの高さ ft（文字）。altitude と aboveGndLevel は「真下の地面からの高さ」なので使わない（山の上で低く出る）
+   ・hspeed（systemInfo.horizontalVelocity と同じ値） … mph。kt ではない（24点の位置の動きと比べて確かめた）
+   JAL の便で同じかは未確認。無い値・0 は「分からない」にして、0 とは記録しない。応答にある IP アドレスや MAC アドレスは読まない */
+function ifiParse(o){
+  const R = o.Response, x = R ? Object.assign({}, R.systemInfo, R.flightInfo) : o;
+  const num = v => { if(typeof v !== "number" && (typeof v !== "string" || !v.trim())) return null; v = Number(v); return Number.isFinite(v) ? v : null; };
+  const lat = num(x.latitude), lon = num(x.longitude);
+  if(lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) return null;
+  const ft = num(x.aboveSeaLevel), mph = num(x.hspeed) || num(x.horizontalVelocity), u = Date.parse(x.utcTime);
+  return { t:Date.now(), lat, lon, alt:ft && ft > -2000 && ft < 60000 ? ft * 0.3048 : null, v:mph && mph > 0 && mph < 1000 ? mph * 0.44704 : null, h:null, acc:null, altAcc:null, src:"wifi",
+    ifi:true, u:Number.isFinite(u) ? u : null, tail:String(x.tailNumber || "").trim() || null, no:String(x.flightNumberInfo || "").trim() || null };
+}
+/* 新しい値か（Intelsat だけ。Panasonic は時刻が無いのでそのまま通す）。飛行機の側の更新が止まると、古い位置が返り続ける
+   ・utcTime が前と同じか戻った、または飛んでいるのに位置が1つも動いていない → 使わない
+   ・utcTime が iPhone の時計から 60秒以内なら、その時刻の点にする。もっとずれているときは、前に読んだときから同じ速さで進んでいれば使う */
+function ifwFresh(w){
+  if(!w.ifi) return true;
+  const L = IFW.seen, same = !!L && L.lat === w.lat && L.lon === w.lon; IFW.seen = { u:w.u, lat:w.lat, lon:w.lon, rx:w.t };
+  if(same && (w.u == null || w.v == null || w.v > 50)) return false;
+  if(w.u == null) return true;
+  if(L && L.u != null && w.u <= L.u) return false;
+  const lag = w.t - w.u;
+  if(lag >= -5000 && lag <= 60000){ if(lag > 0) w.t = w.u; return true; }
+  if(!L || L.u == null) return false;
+  const r = (w.u - L.u) / (w.t - L.rx); return r > 0.5 && r < 1.5;
+}
+// 読み取りの控え（記録中だけ。ログの wx に会社ごとに1つ）：読めた回数・使った回数・はじめの値・項目の名前・エラー。地上では実物を試せないので、次に乗ったあとで形を確かめるため
+const IFI_KEEP = ["latitude", "longitude", "altitude", "hspeed", "utcTime", "tailNumber", "flightNumberInfo", "aboveSeaLevel", "aboveGndLevel", "horizontalVelocity", "flightPhase", "systemType"];
+function ifwNote(raw, w, used){
+  if(!GLOG_R || !raw || typeof raw !== "object") return;
+  const ifi = raw.src ? raw.src === "intelsat" : !!raw.Response, X = GLOG_R.wx || (GLOG_R.wx = {}), k = ifi ? "intelsat" : "panasonic", e = X[k] || (X[k] = { n:0, use:0 });
+  if(raw.err) e.err = String(raw.err).slice(0, 40);
+  if(Array.isArray(raw.keys)) e.keys = raw.keys.slice(0, 150).map(q => String(q).slice(0, 60));
+  if(w){ e.n++; if(used) e.use++; }
+  if(w && ifi && !e.first){ const R = raw.Response, x = R ? Object.assign({}, R.systemInfo, R.flightInfo) : raw; e.first = {}; IFI_KEEP.forEach(q => { if(q in x) e.first[q] = x[q]; }); }
+}
+function ifwNoteHTML(r){
+  const X = r.wx; if(!X) return "";
+  const one = (k, name) => { const e = X[k]; if(!e) return ""; return `<p><b>${name}</b><br>読めた ${e.n}回・記録に使えた ${e.use}回${e.err ? `・読めなかったわけ：${esc(e.err)}` : ""}</p>${e.first ? `<p>はじめの値：${esc(Object.entries(e.first).map(([q, v]) => `${q}=${v}`).join("、"))}</p>` : ""}${e.keys ? `<p>入っていた項目：${esc(e.keys.join("、"))}</p>` : ""}`; };
+  return `<details class="ifwnote"><summary>機内 Wi‑Fi の読み取りの記録</summary>${one("intelsat", "Intelsat（JAL の 737 など）")}${one("panasonic", "Panasonic")}</details>`;
+}
+// 前に読めた方から順に試す
 async function ifwFetch(){
   const C = window.Capacitor, H = C && ((C.Plugins && C.Plugins.CapacitorHttp) || capPlugin("CapacitorHttp")); if(!H || typeof H.request !== "function") return null;
-  const r = await H.request({ url:IFW_URL + "?t=" + Date.now(), method:"GET", connectTimeout:4000, readTimeout:4000, headers:{ Accept:"application/json" } });
-  return r && r.status === 200 ? ifwParse(r.data) : null;
+  const U = [IFW_URL, IFI_URL];
+  for(let i = 0; i < U.length; i++){
+    try{
+      const r = await H.request({ url:U[IFW.at] + "?t=" + Date.now(), method:"GET", connectTimeout:4000, readTimeout:4000, headers:{ Accept:"application/json" } });
+      const w = r && r.status === 200 ? ifwParse(r.data) : null; if(w) return w;
+    }catch(e){}
+    IFW.at = (IFW.at + 1) % U.length;
+  }
+  return null;
 }
 // 12/20 CTS→HND で位置が2回（8分・12分）途切れた：ずれの大きい（150m より大きい）GPS の値はログに入らないのに、届いているとみなして Wi‑Fi を読んでいなかった → 古いのと同じに扱う
 const ifwGpsOld = () => !GPS || !GPS.cur || GPS.cur.src === "wifi" || Date.now() - GPS.cur.t > 20000 || (GPS.cur.acc != null && GPS.cur.acc > 150);
@@ -14593,6 +14999,7 @@ async function ifwTick(){
   try{ w = await ifwFetch(); }catch(e){ w = null; }
   IFW.busy = false;
   if(!w){ IFW.fails++; IFW.next = Date.now() + Math.min(120000, 15000 * Math.pow(2, Math.min(IFW.fails, 3))); return; }
+  if(!ifwFresh(w)){ IFW.next = Date.now() + 15000; return; }   // つながっているが、値が古いまま
   if(!IFW.fails && !IFW.cur){ try{ track("gps", "wifi"); }catch(e){} }
   IFW.fails = 0; IFW.next = Date.now() + 15000;
   if(!ifwGpsOld()){ ifwHead(w); IFW.cur = w; return; }
@@ -14633,15 +15040,18 @@ document.addEventListener("click", e => {
   if(k === "stop") return glogStop();
   if(k === "play") return glogPlayToggle();
   if(k === "follow") return glogFollowToggle();
+  if(k === "speed") return glogSpeedNext();
+  if(k === "v2" || k === "v3") return glogView3(k === "v3");
+  if(k === "v3retry"){ glog3Free(); return glog3Mount(glogCur()); }
   if(k === "share") return glogShare(id);
   if(k !== "del") GPS.delAsk = null;
   if(k === "logs"){ GPS.view = "logs"; }
   else if(k === "live"){ GPS.view = "live"; GPS.msg = ""; if(GPS_W == null) gpsStart(); }
   else if(k === "open"){ GPS.view = "log:" + id; }
   else if(k === "del"){ if(GPS.delAsk !== id){ GPS.delAsk = id; } else { glogSaveList(glogList().filter(x => x.id !== id)); GPS.delAsk = null; GPS.view = "logs"; } }
-  $("gpsBody").innerHTML = gpsHTML(); $("gpsBody").scrollTop = 0; glogMapAfter(); glogCardRender();
+  $("gpsBody").innerHTML = gpsHTML(); if(k !== "del" || GPS.delAsk == null) $("dGps").scrollTop = 0; glogMapAfter(); glogCardRender();
 });
-$("dGps").addEventListener("close", () => { glogPlayStop(); if(!GLOG_R) gpsStop(); });   // 記録中は閉じても GPS を止めない
+$("dGps").addEventListener("close", () => { glogPlayStop(); glog3Free(); if(!GLOG_R) gpsStop(); });   // 記録中は閉じても GPS を止めない
 /* ---------- 電波がないときの保留（サーバー版のみ） ---------- */
 const QMAX_MS = 24 * 36e5;
 const qKey = () => "soramemo.queue." + (user ? user.id : "anon");
@@ -21517,16 +21927,23 @@ document.addEventListener("change", e => {
   renderStatus();
 });
 
-/* ---------- onboarding ---------- */
-let obIdx = 0;
-function obShow(i){ obIdx = i; document.querySelectorAll(".ob-step").forEach((el,k)=>el.classList.toggle("on", k===i));
-  document.querySelectorAll(".ob-dots i").forEach((el,k)=>el.classList.toggle("on", k===i));
-  $("obNext").textContent = i === 2 ? "はじめる" : "次へ";
-  $("obSkip").hidden = i === 2; $("obNext").parentElement.classList.toggle("one", i === 2); }   // 3枚目は「はじめる」1つ（11/24 見回り sweep-all-a の8番）
-function obDone(){ try{ localStorage.setItem("soramemo.onboarded","1"); }catch(e){} $("dGuide").close(); }   // 案B（11/26）：ログインの画面は続けて出さない（印を残すときに登録する）
-$("obNext").onclick = () => { if(obIdx < 2) obShow(obIdx+1); else { track("guide", "done"); obDone(); } };
-$("obSkip").onclick = () => { track("guide", "skip"); obDone(); };
-$("openGuide").onclick = () => { $("dSettings").close(); obShow(0); $("dGuide").showModal(); };
+/* ---------- 使い方（12/23 本人「3つの説明だけ」） ----------
+   1 ホームの「はじめの3つ」  2 画面をはじめて開いたときの一言  3 この「使い方」1ページ（マイページの目次・ホームのログインしていないとき） */
+function guideOpen(at){
+  track("guide", at || "open"); if($("dSettings").open) $("dSettings").close();
+  const d = $("dGuide"), st = $("gdStamp"); st.open = at === "stamp"; if(!d.open) d.showModal();
+  d.scrollTop = 0; if(at === "stamp") st.scrollIntoView({ block:"center" });
+}
+document.addEventListener("click", e => {
+  if(e.target.closest("[data-guide-open]")) return guideOpen();
+  const b = e.target.closest("[data-guide]"); if(!b) return;
+  const k = b.dataset.guide; track("guide", "go_" + k); $("dGuide").close();
+  if(k === "flight" || k === "plan") f3Go(k);
+  else if(k === "stamp"){ if(currentView() !== "home") goTab("home"); if(!demo) $("toggleDemo").click(); }
+  else if(k === "pins") pinListOpen();
+  else if(k === "fb") fbOpen("mypage");
+  else goTab(k);
+});
 
 /* ---------- share images ---------- */
 const XCOL = { mil:"#2B4A73", glider:"#1F7FB6", field:"#3D7A4E", secret:"#6B3FA0", heli:"#7A5A24" };   // 共有画像の印の色（自衛隊は濃紺、滑空場は空色、飛行場は緑）
@@ -22144,10 +22561,10 @@ async function auVerify(){
 }
 async function auFinish(){
   auSetPending(""); authClose();
-  try{ localStorage.setItem("soramemo.onboarded", "1"); localStorage.setItem("soramemo.welcome", user ? user.id : "1"); }catch(e){}
+  try{ localStorage.setItem("soramemo.onboarded", "1"); localStorage.setItem("soramemo.welcome", user ? user.id : "1"); localStorage.removeItem(OB_TRY_KEY); }catch(e){}   // 登録の前に「試せます」を × で閉じていても、登録を終えたら「はじめの3つ」を出す
   track("signup", "done:" + (PROFILE && PROFILE.persona || "unanswered"));
   if(currentView() !== "home") goTab("home");
-  renderWelcome(); renderPersonaCard(); updateAuthUI();
+  renderWelcome(); renderPersonaCard(); updateAuthUI(); obHomeRender();
   // 「これを隠しますか？」（前のはじめての流れで使い方を答えていた人だけ・1回だけ）
   let ask = ""; try{ ask = localStorage.getItem("soramemo.hideAsk") || ""; localStorage.removeItem("soramemo.hideAsk"); }catch(_){}
   if(ask && PERSONA === "all"){ if(HS[ask]) setTimeout(() => showHideSuggest(ask), 400); }
@@ -22224,15 +22641,18 @@ function renderWelcome(){
   const box = $("welcomeCard"); if(!box) return;
   let w = ""; try{ w = localStorage.getItem("soramemo.welcome") || ""; }catch(e){}
   if(!w || !SERVER || !user || demo || (w !== "1" && w !== user.id)){ box.hidden = true; return; }
-  const nm = myName(), P = PROFILE && PROFILE.persona;
+  const nm = myName(), P = PROFILE && PROFILE.persona, f3 = $("first3"), mini = !!f3 && !f3.hidden;   // 「はじめの3つ」が出ているあいだは1行だけ（押し方は3つ目にある）。1つ終わったら消す
+  if(mini && f3.dataset.n !== "0"){ box.hidden = true; return; }
+  box.classList.toggle("mini", mini);
   const tip = P === "spot" ? "運用のタブで、いま使っている滑走路と、これから来る機体が見られます。空港の範囲の中で半券を切ると、印も押せます。"
     : P === "shugyo" ? "修行のタブで、今年のポイントの進みが見られます。空港の範囲の中で半券を切ると、最初の印が押せます。"
     : "空港の範囲の中で搭乗券の半券を切ると、最初の印が押せます。";
   const done = S.checkins.length > 0;   // もう印を押した人（登録してすぐ押した人）には、押し方を書かない
-  box.innerHTML = `<div><b>ようこそ${nm ? "、" + esc(nm) + "さん" : ""}</b>${done ? "" : `<small>${tip}</small>`}<button class="wname" type="button" id="welcomeName">名前を変える</button></div><button class="x" type="button" id="welcomeX" aria-label="閉じる">×</button>`;
+  box.innerHTML = `<div><b>ようこそ${nm ? "、" + esc(nm) + "さん" : ""}</b>${done || mini ? "" : `<small>${tip}</small>`}<button class="wname" type="button" id="welcomeName">名前を変える</button></div><button class="x" type="button" id="welcomeX" aria-label="閉じる">×</button>`;
+  if(mini && box.hidden) F3_FIT = true;   // 1行ふえたぶん、シートの高さを合わせ直す
   box.hidden = false;
 }
-document.addEventListener("click", e => { if(e.target.closest("#welcomeX")){ try{ localStorage.removeItem("soramemo.welcome"); }catch(_){} $("welcomeCard").hidden = true; track("welcome", "close"); } });
+document.addEventListener("click", e => { if(e.target.closest("#welcomeX")){ try{ localStorage.removeItem("soramemo.welcome"); }catch(_){} $("welcomeCard").hidden = true; F3_FIT = !$("first3").hidden; obHomeRender(); track("welcome", "close"); } });
 document.addEventListener("click", e => { if(e.target.closest("#welcomeName")) authOpen("rename", "name"); });
 $("nameEdit").onclick = () => authOpen("rename", "name");
 $("pwEdit").onclick = () => authOpen("pwset");
@@ -22341,8 +22761,47 @@ function authFirst(){
 $("dAuth").addEventListener("close", () => { if(AU.first && !$("dAuth").open){ AU.first = false; onbDone(); } });
 /* ---------- ホーム：ログインしていない人の「試せます」と、次のフライト（O6） ---------- */
 function obTryOn(){ try{ return localStorage.getItem(OB_TRY_KEY) !== "0"; }catch(e){ return true; } }
+/* ---------- はじめの3つ（ログインしていない人と、登録して30日までの人。3つ終わるか × で消える） ---------- */
+let F3_FIT = false;   // 高さを合わせ直すか
+const F3_DAYS = 30, F3_PLAN_KEY = "soramemo.f3plan";
+const F3_ROWS = [["flight", "前に乗った便を1つ残す", "日付と便名で、地図に線が引かれます"], ["plan", "次に乗る日を入れる", "ホームに、あと何日かが出ます"], ["stamp", "空港で印をもらう", "着いたら、上の半券を右へ引くだけ"]];
+function f3New(){ if(demo || !SERVER) return false; if(!user) return true; const t = Date.parse(user.created_at || ""); return t > Date.now() - F3_DAYS * 864e5; }
+function f3Done(){
+  let plan = false;
+  try{ if(obPlanOk(obGet().plan) || ridePlan()) localStorage.setItem(F3_PLAN_KEY, "1"); plan = localStorage.getItem(F3_PLAN_KEY) === "1"; }catch(e){}   // 日が過ぎても終わったまま
+  return { flight:!!(S.manual.length || S.flights.length), plan, stamp:!!S.checkins.length };
+}
+function f3Render(){
+  const box = $("first3"); if(!box) return;
+  let on = MODE === "rally" && obTryOn() && f3New(); const d = f3Done(), n = F3_ROWS.filter(([k]) => d[k]).length;
+  if(on && n === F3_ROWS.length){ on = false; try{ localStorage.setItem(OB_TRY_KEY, "0"); }catch(e){} track("first3", "all"); }
+  const next = (F3_ROWS.find(([k]) => !d[k]) || [])[0], html = !on ? "" : `<div class="hd"><b>はじめの3つ</b><span>${n} / 3</span><button type="button" id="obTryX" aria-label="はじめの3つを閉じる">×</button></div>`
+    + F3_ROWS.map(([k, t, sub], i) => `<button type="button" class="rw${d[k] ? " ok" : ""}${k === next ? " nx" : ""}" data-f3="${k}"${d[k] ? ' disabled' : ""}><span class="k" aria-hidden="true">${d[k] ? "✓" : i + 1}</span><span class="t"><b>${t}${d[k] ? '<span class="srt">（終わりました）</span>' : ""}</b>${d[k] ? "" : `<small>${sub}</small>`}</span>${d[k] ? "" : '<i aria-hidden="true">›</i>'}</button>`).join("");
+  if(box.dataset.k !== html){ box.dataset.k = html; box.dataset.n = n; box.innerHTML = html; box.hidden = !on; F3_FIT = true; renderWelcome(); }
+  if(F3_FIT && currentView() === "home" && $("homeSheet").sheetGo){ F3_FIT = false; $("homeSheet").sheetGo($("homeSheet").dataset.snap || "half"); }   // ほかの画面を見ているあいだは高さを測れないので、ホームに戻ったときに合わせる
+}
+function f3Go(k){
+  if(k === "plan") return obnOpen("o4");
+  if(k === "stamp") return guideOpen("stamp");
+  goTab("log"); $("flAdd").click();
+  setTimeout(() => { const x = document.querySelector("#lsBook .onehint:not([hidden])") || document.querySelector("#lsBook .manual"); if(x) x.scrollIntoView({ block:"start" }); window.scrollBy(0, -90); }, 60);
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-f3]"); if(b){ track("first3", b.dataset.f3); f3Go(b.dataset.f3); } });
+/* ---------- 一言：画面をはじめて開いたときに1回だけ（はじめの3つと同じ人に） ----------
+   自動のテスト（webdriver）では、テストが F3_HINT を立てたときだけ出す（はじめての案内 A3_GUIDE と同じ） */
+const HINT_KEY = "soramemo.hint";
+function hintHide(v){ document.querySelectorAll(".onehint").forEach(x => { if(x.dataset.hint !== v) x.hidden = true; }); }
+function hintShow(k){
+  hintHide(k); const el = document.querySelector(`.onehint[data-hint="${k}"]`); if(!el || !f3New() || (navigator.webdriver && !window.F3_HINT)) return;
+  let seen = []; try{ seen = JSON.parse(localStorage.getItem(HINT_KEY) || "[]"); }catch(e){} if(!Array.isArray(seen)) seen = [];
+  if(seen.includes(k)) return;
+  try{ localStorage.setItem(HINT_KEY, JSON.stringify([...seen, k])); }catch(e){ return; }   // 覚えられない端末では、毎回出てしまうので出さない
+  el.hidden = false;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-hint-ok]"); if(b){ const x = b.closest(".onehint"); x.hidden = true; track("hint", "ok_" + x.dataset.hint); } });
 function obHomeRender(){
   const t = $("obTry"), g = $("gateNorm"); if(t) t.hidden = !obTryOn(); if(g) g.hidden = obTryOn();   // 「試せます」を閉じたら、今までの案内（ログイン・デモ）
+  f3Render();
   if($("homeSheet").sheetGo && !$("homeGate").hidden) $("homeSheet").sheetGo($("homeSheet").dataset.snap || "half");
   const box = $("obPlanCard"); if(!box) return;
   const p = obGet().plan, rp = (() => { try{ return ridePlan(); }catch(e){ return null; } })();
@@ -22354,7 +22813,7 @@ function obHomeRender(){
 }
 document.addEventListener("click", async e => {
   if(e.target.closest("[data-gate-demo]")){ track("gate", "demo_try"); if(!demo) $("toggleDemo").click(); return; }
-  if(e.target.closest("#obTryX")){ try{ localStorage.setItem(OB_TRY_KEY, "0"); }catch(_){} obHomeRender(); track("ob_try", "close"); return; }
+  if(e.target.closest("#obTryX")){ try{ localStorage.setItem(OB_TRY_KEY, "0"); localStorage.removeItem("soramemo.welcome"); }catch(_){} obHomeRender(); track("first3", "close"); return; }
   if(e.target.closest("#obTryGo")){ track("ob_try", "hnd"); OPS_PICKED = true; if(OPS_AP !== "HND") await setOpsAirport("HND"); goTab("ops"); return; }
   if(e.target.closest("[data-obplan-off]")){ const o = obGet(); o.plan = null; obPut(o); obHomeRender(); track("ob_plan", "off"); return; }
   if(e.target.closest("#memoEdit")){ $("dSettings").close(); obnOpen("o3"); }
@@ -22395,6 +22854,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if(e.key === "Enter" && e.target.id === "obRegEmail"){ e.preventDefault(); const b = document.querySelector('[data-obreg="send"]'); if(b) b.click(); } });
 // 登録・ログインを終えたら：15分以内なら位置を測り直して押す（判定はサーバーがやり直す）
 function obPendRun(){
+  if(mfPendRun()) return true;
   const p = OB_PEND; OB_PEND = null;
   if(!p || !user || demo || Date.now() - p.at > OB_PEND_MIN * 60e3) return false;
   track("obreg", "stamp"); if(currentView() !== "home") goTab("home");
@@ -22402,7 +22862,8 @@ function obPendRun(){
   return true;
 }
 // 登録の画面を途中で閉じたとき（ログインしないまま）：印は押されていないと伝える
-$("dAuth").addEventListener("close", () => { if(OB_PEND && !user && AU.flow !== "onb"){ OB_PEND = null; say("登録を終えていないため、印は押されていません。", true); try{ ckNote(); }catch(e){} } });
+$("dAuth").addEventListener("close", () => { if(MF_PEND && !user){ MF_PEND = 0; $("mMsg").textContent = "登録を終えていないため、まだ残っていません。"; }
+  if(OB_PEND && !user && AU.flow !== "onb"){ OB_PEND = null; say("登録を終えていないため、印は押されていません。", true); try{ ckNote(); }catch(e){} } });
 obHomeRender();
 
 /* ---------- 不具合・意見を送る（11/27 本人の指示・画面案 design/gemini-1126 の F1〜F4・データ data/feedback） ----------
@@ -22837,7 +23298,10 @@ async function openAircraft(reg, o = {}){
 async function acLoadPred(reg){
   const d = await rpcPost("plane_outlook", { p_reg:reg });
   if(d && (predHasNext(d) || d.missed)) return d;
-  const x = await loadPrediction(reg); return predHasNext(x) || !(d && d.known) ? x || d : d;   // 移行の前・記録がまだのときは今の予想
+  const x = await loadPrediction(reg); if(!(d && d.known)) return x || d;   // 移行の前・記録がまだのときは今の予想
+  // 運航情報は遅れて届く。機体の位置の記録のほうが新しい便なら、前の便を「最後の便」と出さない（12/23 JA14XJ：JL917 のあと JL916 で飛んでいた）
+  const k = predHasNext(x) && x.known, t = k && Date.parse(k.first || k.std || ""), same = k && predKey(k.flight || k.callsign) === predKey(d.known.callsign);
+  return k && (same || t > Date.parse(d.known.first)) ? x : d;
 }
 // 機種と会社：開いた便の記録 → これまでの便 → 予想の順に、3D のある機種の記号をさがす
 function acType(){ const w = AC.wk && AC.wk.legs || [], c = [AC.type, (w.find(l => l.type) || {}).type, AC.pred && AC.pred.type]; return c.find(t => p3Code(t)) || c.find(Boolean) || ""; }

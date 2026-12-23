@@ -19,7 +19,7 @@ MEASURE = r"""(() => {
   const lum = c => { const m = c.match(/[\d.]+/g).map(Number); const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return [.2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]), m[3] == null ? 1 : m[3]]; };
   const bgOf = el => { for(let e = el; e; e = e.parentElement){ const c = getComputedStyle(e).backgroundColor; if(c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c) && lum(c)[1] > .5) return c; } return "rgb(255,255,255)"; };
   const ratio = (a, b) => { const x = lum(a)[0], y = lum(b)[0]; return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-  const roots = [".topzone", "#bpass", "#homeStrip", "#homeGate", "#homeMap .hm-ap", "#homeMap .hm-mel", "#homeEdge"].map(s => document.querySelector(s)).filter(Boolean);
+  const roots = [".topzone", "#bpass", "#homeStrip", "#first3", "#homeGate", "#homeMap .hm-ap", "#homeMap .hm-mel", "#homeEdge"].map(s => document.querySelector(s)).filter(Boolean);
   const small = [], low = [], tiny = [];
   for(const r of roots){
     const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
@@ -27,10 +27,10 @@ MEASURE = r"""(() => {
       if(!bx.width || cs.visibility === "hidden" || el.closest("[hidden]") || el.closest(".bt")) continue;
       const fs = parseFloat(cs.fontSize); if(fs < 13 && !(fs >= 12 && /^[\/\d.,km%]+$/.test(t.replace(/\s/g, "")))) small.push(t + ":" + fs);
       if(!el.closest(".hm-ap,.hm-mel,.flap") && ratio(cs.color, bgOf(el)) < 4.5) low.push(t + ":" + ratio(cs.color, bgOf(el)).toFixed(2)); } }
-  for(const b of document.querySelectorAll(".topzone button, #bpass button, #homeStrip button, #homeGate button, #homeMap .leaflet-control-zoom a")){
+  for(const b of document.querySelectorAll(".topzone button, #bpass button, #homeStrip button, #first3 button, #homeGate button, #homeMap .leaflet-control-zoom a")){
     const r = b.getBoundingClientRect(); if(!r.width || b.closest("[hidden]")) continue;
     if(r.height < 38 || (r.height < 44 && !b.closest("#modeSw"))) tiny.push((b.id || b.textContent.trim()) + ":" + Math.round(r.width) + "x" + Math.round(r.height)); }
-  const nav = document.querySelector("nav.tabs .in").getBoundingClientRect().top, last = ["#homeGate", "#homeStrip", "#bpass"].map(s => document.querySelector(s)).find(e => e && !e.hidden);
+  const nav = document.querySelector("nav.tabs .in").getBoundingClientRect().top, last = ["#homeGate", "#first3", "#homeStrip", "#bpass"].map(s => document.querySelector(s)).find(e => e && !e.hidden);
   return { small, low, tiny, under: last.getBoundingClientRect().bottom > nav, sheetTop: document.getElementById("homeSheet").getBoundingClientRect().top };
 })()"""
 async def page(b, geo, login=False, init='', shots=False):

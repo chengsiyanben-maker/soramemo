@@ -25,6 +25,7 @@ async def main():
         b = await p.chromium.launch()
         # 1. 新しい人：ログイン・登録の1画面 → コード → 同意 → ホーム（登録かログインかを選ばせない・名前と使い方と位置は聞かない）
         c, pg, errs = await page(b, f"window.__profiles = {NEW}; window.__viewPrefs = []; window.__userCreatedAt = new Date().toISOString();", onboarded=False, shots=True)
+        await pg.evaluate("['checkins', 'flights', 'manual_flights'].forEach(k => { if(__fake.db[k]) __fake.db[k].length = 0; })")   # 新しい人なので記録はない（記録があると「はじめの3つ」が進んで、ようこその1行は消える）
         t = await pg.inner_text('#dAuth') if await step(pg) == 'way' else ''
         check('はじめて開くと、登録・ログインの画面（登録しないで見る道とデモもある）', 'はじめに登録すると、記録がずっと残ります' in t and '登録しないで見る' in t and (await pg.inner_text('#dAuth [data-au=demo]')).strip() == 'デモで試す' and '${' not in t, t[:80])
         await pg.click('#dAuth [data-au=close]'); await pg.wait_for_timeout(150)
