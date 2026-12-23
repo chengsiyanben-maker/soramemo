@@ -225,16 +225,6 @@ dialog::backdrop{background:rgba(15,22,38,.55)}
 .stampbig{width:220px;height:220px;margin:6px auto 4px;display:block}
 @keyframes press{0%{transform:scale(1.8) rotate(-16deg);opacity:0}55%{opacity:1;transform:scale(.94) rotate(1deg)}100%{transform:scale(1) rotate(0);opacity:1}}
 /* onboarding */
-.ob-step{display:none;text-align:center}
-.ob-step.on{display:block}
-.ob-step svg{width:150px;height:150px;margin:4px auto 6px;display:block}
-.ob-step h3{margin:6px 0 6px}
-.ob-step p{text-align:left}
-.ob-dots{display:flex;gap:8px;justify-content:center;margin:14px 0 4px}
-.ob-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
-.ob-dots i.on{background:var(--shu)}
-.ob-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.ob-nav.one{grid-template-columns:1fr}#obSkip[hidden]{display:none}
 .btn1{padding:12px 16px;border:none;border-radius:10px;background:var(--shu);color:var(--on-shu);font-weight:700}
 /* stamp press */
 .stampwrap{position:relative;width:220px;height:220px;margin:6px auto 4px}
@@ -4723,18 +4713,60 @@ dialog.fbsheet .fbdone p{margin:8px 0 0;font-size:15px;line-height:1.7;color:#5F
 .auth .obmy .obchip.on{background:var(--a-strong);color:#fff;box-shadow:none}
 .auth .obsel{margin-top:10px}
 /* ホーム：ログインしていない人の「試せます」（O6）と次のフライト */
-#v-home .hgate:has(.obtry:not([hidden])){padding:0;background:none;box-shadow:none}
+#v-home .hgate:has(.obtry:not([hidden])){margin-top:2px;padding:0;background:none;box-shadow:none}
 #v-home .hgate .gnorm{display:block}
 #v-home .hgate .gnorm[hidden]{display:none}
-#v-home .hgate .obtry{position:relative;display:block;padding:14px 44px 14px 16px;border-radius:22px;background:var(--h3-hero);color:#fff;box-shadow:var(--h3-shadow)}
+#v-home .hgate .obtry{display:flex;justify-content:center;gap:0}
 #v-home .hgate .obtry[hidden]{display:none}
-#v-home .hgate .obtry b{display:block;font-size:15px;line-height:1.4}
-#v-home .hgate .obtry small{display:block;margin-top:4px;font-size:13px;line-height:1.55;color:rgba(255,255,255,.78)}
-#v-home .hgate .obtry .trow{display:flex;gap:8px;margin-top:10px}
-#v-home .hgate .obtry .tgo{flex:none;display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 16px;height:44px;background:#fff;color:var(--h3-hero)}
-#v-home .hgate .obtry .tdm{flex:none;width:auto;padding:0 14px;height:44px;background:rgba(255,255,255,.12);color:#fff;font-weight:700}
-@media (max-height:700px){#v-home .hgate .obtry small{display:none}}
-#v-home .hgate .obtry .x{position:absolute;top:6px;right:6px;flex:none;width:44px;height:44px;padding:0;background:transparent;color:rgba(255,255,255,.8);font-size:22px;font-weight:400}
+#v-home .hgate .obtry button{flex:none;width:auto;padding:0 12px;background:none;color:var(--h3-sub);font-size:13px;font-weight:700}
+/* はじめの3つ（12/23 本人「3つの説明だけ」）：使い方の説明の代わり。終わったものに ✓。低い画面と空港にいるときは次の1つだけ */
+#v-home .f3{order:1;margin-top:8px;padding:0 16px;border-radius:22px;background:var(--h3-hero);color:#fff;box-shadow:var(--h3-shadow);font-family:var(--gothic)}
+#v-home .f3[hidden]{display:none}
+#v-home .f3 .hd{display:flex;align-items:center;margin-right:-14px;height:44px}
+#v-home .f3 .hd b{flex:1;font-size:15px}
+#v-home .f3 .hd span{font-size:13px;color:rgba(255,255,255,.78);font-variant-numeric:tabular-nums}
+#v-home .f3 .hd button{width:44px;height:44px;border:0;background:none;color:rgba(255,255,255,.8);font-size:20px}
+#v-home .f3 .rw{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:4px 0;border:0;border-top:1px solid rgba(255,255,255,.14);background:none;color:#fff;font-family:inherit;text-align:left}
+#v-home .f3 .rw .k{flex:none;width:26px;height:26px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.5);border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}
+#v-home .f3 .rw .t{flex:1;min-width:0}
+#v-home .f3 .rw .t b{display:block;font-size:15px;line-height:1.35}
+#v-home .f3 .rw .t small{display:block;font-size:13px;line-height:1.4;color:rgba(255,255,255,.76)}
+#v-home .f3 .rw i{flex:none;font-style:normal;font-size:18px;color:rgba(255,255,255,.6)}
+#v-home .f3 .rw.ok .k{background:#E9C46A;border-color:#E9C46A;color:#0F1B2D}
+#v-home .f3 .rw.ok .t b{color:rgba(255,255,255,.7)}
+#v-home .f3 .rw.ok{min-height:36px}
+#v-home .welcome-card.mini{align-items:center;margin:0 0 8px;padding:0 4px 0 14px;gap:8px;min-height:44px}
+#v-home .welcome-card.mini>div{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+#v-home .welcome-card.mini b{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-home .welcome-card.mini .wname{flex:none;margin:0;min-height:44px}
+@media (max-height:830px){#v-home .welcome-card.mini:not([hidden])~.f3 .rw:not(.nx){display:none}}
+#v-home .hstrip:has(~.f3[data-n="0"]:not([hidden])){display:none}   /* 登録したばかりで何も残していない人：0 が3つ並ぶだけなので、1つ終わるまで数字の帯は出さない */
+#v-home .bpass[data-lay="row"]~.f3 .rw:not(.nx){display:none}
+@media (max-height:800px){#v-home .f3 .rw:not(.nx){display:none}}
+/* 画面をはじめて開いたときの一言 */
+.onehint{display:flex;align-items:center;gap:4px;margin:4px 0 12px;padding:8px 4px 8px 14px;border-radius:16px;background:#FFF6DC;color:#3B2F0B;font-family:var(--gothic)}
+.fblg .lgrow i.bdot{width:22px;height:0;background:none;border-top:2px dotted var(--fb-line,#1F2A44);border-radius:0}
+#bookMain .onehint{margin-right:34px}
+.onehint[hidden],#v-ops[data-hub="page"] .onehint{display:none}
+.onehint p{flex:1;margin:0;font-size:13px;line-height:1.55}
+.onehint b{display:block;font-size:14px}
+.onehint button{flex:none;height:44px;padding:0 12px;border:0;background:none;color:inherit;font:700 13px var(--gothic)}
+/* 使い方（マイページ・ホームの「使い方」） */
+#dGuide .spctop .mp-back,#dGuide .spctop .sp{min-width:76px;min-height:44px}
+#dGuide h4{margin:20px 4px 8px;font-size:13px;color:var(--s-mute)}
+#dGuide .gd{margin:0;padding:0 16px;border-radius:22px;background:var(--s-card);list-style:none}
+#dGuide .gd>li{display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 0;border-top:1px solid var(--s-line)}
+#dGuide .gd>:first-child{border-top:0}
+#dGuide .gd .t{flex:1;min-width:0}
+#dGuide .gd b{display:block;font-size:15px;line-height:1.4}
+#dGuide .gd small{display:block;font-size:13px;line-height:1.5;color:var(--s-mute)}
+#dGuide .gd li button{flex:none;height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--s-ink);color:var(--s-card);font:700 13px var(--gothic)}
+#dGuide details{border-top:1px solid var(--s-line)}
+#dGuide summary{display:flex;align-items:center;min-height:56px;font-size:15px;font-weight:700;cursor:pointer;list-style:none}
+#dGuide summary::-webkit-details-marker{display:none}
+#dGuide summary::after{content:"›";margin-left:auto;color:var(--s-mute);transform:rotate(90deg)}
+#dGuide details[open] summary::after{transform:rotate(-90deg)}
+#dGuide details ul{margin:0;padding:0 0 14px 18px;font-size:14px;line-height:1.7}
 #v-home .obplan{position:relative;display:flex;align-items:center;gap:12px;margin-top:10px;padding:14px 48px 14px 16px;border-radius:22px;background:var(--h3-card);box-shadow:var(--h3-shadow);font-family:var(--gothic)}
 #v-home .obplan[hidden]{display:none}
 #v-home .obplan .l small{display:block;font-size:13px;color:var(--h3-sub)}
@@ -5040,9 +5072,9 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
       <button class="up" type="button" id="hsUp" aria-label="引き上げて最近の印を見る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
     </div>
     <div class="allin-card" id="allinCard" hidden role="status"></div>   <!-- はじめの1枚：半券と今日の数字の下（高さ667でも数字が見えるように） -->
+    <div class="f3" id="first3" role="group" aria-label="はじめの3つ" hidden></div>
     <div class="hgate" id="homeGate" hidden>
-      <div class="obtry" id="obTry"><button class="x" type="button" id="obTryX" aria-label="閉じる">×</button><b>いま空港にいなくても試せます</b><small>登録はいりません。羽田の今日の便や、いまいる特別塗装機をのぞいてみませんか</small>
-        <div class="trow"><button type="button" class="tgo" id="obTryGo">羽田のいまを見てみる <i aria-hidden="true">›</i></button><button type="button" class="tdm" data-gate-demo>デモで試す</button></div></div>
+      <div class="obtry" id="obTry"><button type="button" id="obTryGo">羽田のいまを見る</button><button type="button" data-gate-demo>デモで試す</button><button type="button" data-guide-open>使い方</button></div>
       <div class="gnorm" id="gateNorm"><p>登録しなくても使えます。印を残すときに登録します。</p>
       <div><button type="button" class="go" id="gateLogin">ログイン</button><button type="button" id="gateDemo">デモで試す</button></div></div>
     </div>
@@ -5106,6 +5138,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
   <section class="view" id="v-book" aria-label="図鑑">
     <div id="bookMain">
       <div class="zk-ttl"><h2>図鑑</h2><button class="zk-pill" type="button" data-zkseg="index"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>索引</button><button class="zk-pill" type="button" data-zkseg="others">ほかの図鑑・実績</button></div>
+      <div class="onehint" data-hint="book" role="note" hidden><p><b>右のツメで、地方を選べます</b>まだの空港も、押すと中が見られます。</p><button type="button" data-hint-ok>わかった</button></div>
       <div class="nvnet" id="nvNetBook" hidden role="status"></div>
       <div class="viewsw" id="bookViews" role="tablist" aria-label="図鑑の見方"></div>
       <div id="zkNotice"></div>
@@ -5189,6 +5222,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
           <button class="lbtn dark" id="flAdd" aria-label="過去のフライトを日誌に追加" title="過去のフライトを日誌に追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
       </div>
+      <div class="onehint" data-hint="log" role="note" hidden><p><b>右上の ＋ で、前に乗った便を足せます</b>乗った日付と便名で探せます。</p><button type="button" data-hint-ok>わかった</button></div>
       <div class="nvnet" id="nvNetLog" hidden role="status"></div>
       <div class="glogcard" id="glogCard"></div>   <!-- フライトログ（12/20 本人「電波が立っている状態でも記録を始めたい。フライトのタブに追加して」） -->
       <div class="viewsw" id="logViews" role="tablist" aria-label="フライトの見方"></div>
@@ -5203,7 +5237,8 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <button class="fbback" id="fbBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>フライト</button>
     <h2>過去のフライトを日誌に残す</h2>
     <section class="fsug" id="fsugBook" hidden aria-label="今日の便から記録"></section>
-    <p class="hint">現地でチェックインしていないフライトも記録できます。印や路線の数には入らず、日誌にだけ残ります。</p>
+    <p class="hint">現地でチェックインしていないフライトも記録できます。印や路線の数には入らず、日誌と地図に残ります。</p>
+    <div class="onehint" data-hint="mf" role="note" hidden><p><b>日付と便名から入れると早いです</b>JAL・ANA の便は、出発と到着を補います。</p><button type="button" data-hint-ok>わかった</button></div>
     <div class="manual">
       <div class="row">
         <select id="mFrom" aria-label="出発空港"></select>
@@ -5254,13 +5289,14 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="lo" data-lo="stats:status"><button class="stsg" id="stSg" type="button" data-sg-open="main" aria-label="修行の画面を開く"></button></div>
     <div class="lo" data-lo="stats:thatday"><button class="strow" type="button" data-thatday><span class="t"><b>あの日の空</b><small>乗った日・1年前の今日の、空の道すじと運用</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
   </section>
-  <section class="view" id="v-sg" aria-label="修行"><div class="sgd sgtab"><div class="dlg" id="sgTabBody"></div></div></section>
+  <section class="view" id="v-sg" aria-label="修行"><div class="onehint" data-hint="sg" role="note" hidden><p><b>乗った便から、ポイントが出ます</b>「路線を入れて計算する」なら、乗る前にも確かめられます。</p><button type="button" data-hint-ok>わかった</button></div><div class="sgd sgtab"><div class="dlg" id="sgTabBody"></div></div></section>
   <section class="view" id="v-ops" aria-label="いまの空港">
   <h2 id="opsTitle" class="srt">羽田の今の運用</h2>
   <div class="opsbar"><button class="opshback" id="opsHubBack" type="button" aria-label="いまの空港の一覧に戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>いまの空港</button><div class="opsside" id="opsSide" role="group" aria-label="空港を見るか機体を見るか"><button type="button" data-ops-side="ap" aria-pressed="true">空港</button><button type="button" data-ops-side="plane" aria-pressed="false">機体</button></div><button class="opsapbtn" id="opsApBtn" type="button" aria-haspopup="dialog" aria-label="運用を見る空港を選ぶ（いまは羽田）"><span class="c">HND</span><b>羽田</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <form class="opsplq" id="opsPlForm" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="opsPlQ" type="search" placeholder="登録記号・便名" aria-label="登録記号か便名で機体を探す" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" enterkeyhint="search"></form>
     <button class="opsplback" id="opsPlBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>戻る</button><button class="opsplreg" id="opsPlReg" type="button" aria-label="別の機体を探す"><b></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><span class="sp"></span>
     <button class="opsic" id="opsInfoBtn" type="button" aria-label="この画面について・出典"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button><button class="opsic" id="opsShare" type="button" aria-label="共有"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
+  <div class="onehint" data-hint="ops" role="note" hidden><p><b>大きな字は、いまの風の向きです</b>横の番号が、使っていそうな滑走路です。</p><button type="button" data-hint-ok>わかった</button></div>
   <div class="nvnet" id="nvNetOps" hidden role="status"></div>
   <p class="msg" id="opsMsg" role="status" aria-live="polite"></p>
   <p class="srt" id="opsWx">気象通報を読み込んでいます…</p>
@@ -5342,25 +5378,33 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
 <dialog id="dFb" class="psheet fbsheet" aria-labelledby="fbT"><div class="dlg" id="fbBody"></div></dialog>   <!-- 不具合・意見を送る（design/gemini-1126 F2〜F4） -->
 <dialog id="dAuth" class="auth" aria-label="ログイン・登録"><main class="phone"><div id="auStep"></div><div id="auCap" class="captcha"></div><div id="auFoot"></div></main></dialog>
 <dialog id="dObReg" class="psheet obreg" aria-labelledby="obRegT"><div class="dlg" id="obRegBody"></div></dialog>   <!-- 案B：はじめての印のときに登録（design/onboarding b1） -->
-<dialog id="dGuide" aria-label="使い方"><div class="dlg">
-  <div class="ob-step on">
-    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--shu)" stroke-width="4"/><circle cx="60" cy="60" r="43" fill="none" stroke="var(--shu)" stroke-width="1.2"/><text x="60" y="72" text-anchor="middle" style="font-family:var(--gothic)" font-weight="800" font-size="32" fill="var(--shu)">HND</text></svg>
-    <h3>空港で印を押す</h3>
-    <p>空港に着いたら「チェックイン」。国内86の空港に印があります。大きな6空港はターミナルにも印があります。</p>
+<dialog id="dGuide" class="spfull" aria-labelledby="gdT"><div class="dlg">   <!-- 使い方（12/23 本人「3つの説明だけ」）。前は3枚の案内だった -->
+  <div class="spctop"><button class="mp-back" data-close type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>戻る</button><h3 id="gdT">使い方</h3><span class="sp" aria-hidden="true"></span></div>
+  <h4>はじめの3つ</h4>
+  <ul class="gd">
+    <li><span class="t"><b>前に乗った便を残す</b><small>日付と便名を入れます。空港に行かなくてもできます</small></span><button type="button" data-guide="flight" aria-label="前に乗った便を残す：やってみる">やってみる</button></li>
+    <li><span class="t"><b>次に乗る日を入れる</b><small>ホームに、あと何日かが出ます</small></span><button type="button" data-guide="plan" aria-label="次に乗る日を入れる：やってみる">やってみる</button></li>
+    <li><span class="t"><b>空港で印をもらう</b><small>着いたら、ホームの半券を右へ引いて切ります</small></span><button type="button" data-guide="stamp" aria-label="空港で印をもらう：デモで試す">デモで試す</button></li>
+  </ul>
+  <h4>なれてきたら</h4>
+  <ul class="gd">
+    <li><span class="t"><b>いまの空港</b><small>使っている滑走路と、これから来る飛行機</small></span><button type="button" data-guide="ops" aria-label="いまの空港：見る">見る</button></li>
+    <li><span class="t"><b>知らせ</b><small>空港をピン止めすると、遅れや特別塗装機が分かります</small></span><button type="button" data-guide="pins" aria-label="知らせ：見る">見る</button></li>
+    <li><span class="t"><b>修行の計算</b><small>JAL・ANA のポイントを、乗る前に確かめられます</small></span><button type="button" data-guide="sg" aria-label="修行の計算：見る">見る</button></li>
+  </ul>
+  <h4>困ったとき</h4>
+  <div class="gd">
+    <details id="gdStamp"><summary>印のもらい方・もらえないとき</summary><ul>
+      <li>空港の判定範囲（1〜2km）の中で、ホームの半券を右へ引いて切ります。</li>
+      <li>位置を使ってよいか聞かれたら、許可してください。オフのままだと、いる空港が分かりません。</li>
+      <li>建物の奥では位置がずれることがあります。窓の近くでもう一度お試しください。</li>
+      <li>電波がないときは端末に残り、つながったときに送ります（24時間以内）。</li>
+      <li>印を残すには登録（無料）がいります。</li></ul></details>
+    <details><summary>フライトの記録のしくみ</summary><ul>
+      <li>出発の空港と到着の空港で、24時間以内にそれぞれ印をもらうと、その間のフライトが残ります。</li>
+      <li>あとから足した便は、日誌と地図に入ります。印や路線の数には入りません。</li></ul></details>
+    <ul class="gd" style="padding:0"><li><span class="t"><b>不具合・意見を送る</b><small>困ったことや、ほしい機能</small></span><button type="button" data-guide="fb" aria-label="不具合・意見を送る：書く">書く</button></li></ul>
   </div>
-  <div class="ob-step">
-    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="24" cy="88" r="7" fill="var(--shu)"/><circle cx="96" cy="30" r="7" fill="var(--shu)"/><path d="M24 88Q40 34 96 30" fill="none" stroke="var(--shu)" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/><path d="M62 40l14-5-5 12-3-4z" fill="var(--ink)"/></svg>
-    <h3>出発と到着でフライトに</h3>
-    <p>出発の空港と到着の空港でチェックインすると、その間のフライトが記録されます。24時間以内なら、乗り継ぎでも大丈夫です。</p>
-  </div>
-  <div class="ob-step">
-    <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="22" y="18" width="76" height="86" rx="6" fill="none" stroke="var(--ink)" stroke-width="3"/><circle cx="45" cy="46" r="12" fill="none" stroke="var(--shu)" stroke-width="3"/><circle cx="75" cy="46" r="12" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="3 4"/><circle cx="45" cy="78" r="12" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="3 4"/><circle cx="75" cy="78" r="12" fill="none" stroke="var(--gold)" stroke-width="3"/></svg>
-    <h3>図鑑と地図を埋めていく</h3>
-    <p>集めた印は図鑑に、飛んだ路線は地図に残ります。離島の空港は金色の印です。位置情報は空港の判定にだけ使います。</p>
-    <p>いまの空港（滑走路・便）や修行も、ログインしなくても見られます。</p>
-  </div>
-  <div class="ob-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-  <div class="ob-nav"><button class="btn2" id="obSkip">とばす</button><button class="btn1" id="obNext" autofocus>次へ</button></div>
 </div></dialog>
 <dialog id="dShare" class="sh6" aria-labelledby="shareTitle"><div class="dlg">
   <div class="shtop"><button class="shback" id="shareClose" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>戻る</button><h3 id="shareTitle">画像で保存・共有</h3></div>
@@ -5505,8 +5549,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="set-row" id="installRow"><div>ホーム画面に追加<small>アプリのように、ホーム画面から開けるようにします。iPhone・Android・パソコンで使えます。</small></div><button class="btn2" data-install="go">追加する</button></div>
     <div class="set-row" id="anaRow"><div>使われ方とエラーを送る<small>アプリの改善のため、開いた画面や使った機能、エラーを送ります。利用者のIDや位置は含みません。</small></div><button class="btn2" id="anaToggle" aria-pressed="true">送る（オン）</button></div>
     <div class="set-row" id="dataRow"><div>データの使い方<small>統計に使うか、案内や調査に協力するかを選べます。</small></div><button class="btn2" id="openData">選ぶ</button></div>
-    <div class="set-row"><div>使い方<small>はじめに出る案内をもう一度見ます。</small></div><button class="btn2" id="openGuide">見る</button></div>
-    <div class="set-row"><div>行ったことがある空港（メモ）<small>印とは別に、図鑑に淡く出します。この端末に残ります。</small></div><button class="btn2" id="memoEdit">直す</button></div>
+        <div class="set-row"><div>行ったことがある空港（メモ）<small>印とは別に、図鑑に淡く出します。この端末に残ります。</small></div><button class="btn2" id="memoEdit">直す</button></div>
     <div class="set-row"><div>次のフライトの予定・身近な空港<small>ホームに、出発までの日数が出ます。この端末に残ります。</small></div><button class="btn2" id="planEdit">直す</button></div>
   </section>
   <button class="btn2 close" id="closeSettings">閉じる</button>
@@ -9411,6 +9454,7 @@ function homeState(){
   gate.hidden = !guest; strip.hidden = guest;
   $("mpLabel").textContent = guest ? "ログイン" : "マイページ";
   $("openSettings").setAttribute("aria-label", guest ? "ログイン・登録" : "マイページ");
+  try{ f3Render(); }catch(e){}   // 起動の途中は、下の定義がまだのことがある
   if((layoutChanged || was !== st) && $("homeSheet").sheetGo) $("homeSheet").sheetGo($("homeSheet").dataset.snap || "half");
 }
 // 空港にいるときの半券（11/26 本人「B」・design/home-airport 案B）：範囲の中なら、黒いカードの下に横長の半券（つまみを右へ引く）。
@@ -10275,7 +10319,7 @@ function setLogSeg(s){
   LOG_SEG = s === "book" ? "book" : "list";
   $("lsList").hidden = LOG_SEG !== "list"; $("lsBook").hidden = LOG_SEG !== "book";
 }
-$("flAdd").onclick = () => { setLogSeg("book"); trackScreen("log_book"); window.scrollTo(0, 0); const ap = fsugAirport();
+$("flAdd").onclick = () => { setLogSeg("book"); hintShow("mf"); trackScreen("log_book"); window.scrollTo(0, 0); const ap = fsugAirport();
   if(ap){ fsugRenderBook(ap); return; }   // 今日の便の候補があれば、それを上に（手で入れる欄はその下）
   $("fsugBook").hidden = true; const m = $("mFrom"); if(m){ m.scrollIntoView({ block:"center" }); m.focus({ preventScroll:true }); } };
 $("fbBack").onclick = () => { setLogSeg("list"); window.scrollTo(0, 0); };
@@ -10383,6 +10427,8 @@ function fbDiaryHTML(es){
 // 年のまとめ：便・路線・距離・空の上の4つ、月ごとの便の数、距離がいちばん長かった月、よく乗った路線
 function fbRoutes(es){ const m = new Map(); for(const e of es){ if(e.kind === "book") continue; const k = fbRtKey(e); if(!m.has(k)) m.set(k, { k, fly:[], car:[] }); m.get(k)[e.kind === "car" ? "car" : "fly"].push(e); }
   return [...m.values()].sort((a, b) => (b.fly.length + b.car.length) - (a.fly.length + a.car.length) || b.fly.length - a.fly.length); }
+// 手で記録した便だけの区間（12/23 はじめの3つ）：地図に細い点線で出す。路線の数・太さ・区間の一覧には入れない
+function fbBookRts(es){ const have = new Set(fbRoutes(es).map(r => r.k)); return [...new Set(es.filter(e => e.kind === "book").map(fbRtKey))].filter(k => !have.has(k)); }
 const fbRtName = k => { const [a, b] = k.split("-").map(Number); return `${esc(godShort(BY[a]))} ⇄ ${esc(godShort(BY[b]))}`; };
 function fbYearHTML(es){
   const st = fbSum(es), fl = es.filter(e => e.kind !== "car"), months = Array.from({ length:12 }, () => ({ n:0, km:0 }));
@@ -10414,8 +10460,8 @@ function fbMapHTML(es){
       ${sel.fly.length ? `<p class="fbnote">区間 ${fmtKm(mi.mi)} マイル${mi.official ? "" : "（地図上の距離から）"}</p>` : ""}
       <ul class="fbrows">${[...sel.fly, ...sel.car].sort((x, y) => y.t - x.t).map(fbRowHTML).join("")}</ul></div>`; }
   return `<div class="fbmapc"><div class="fbleaf" id="fbLeaf" aria-hidden="true"></div><svg id="map" class="fbsvg" viewBox="0 0 400 420" role="img" aria-label="${FB_Y}年に飛んだ線と空港の地図"></svg><span class="mcred">地図：国土地理院${rts.some(r => r.fly.length && fbTrackOf(r)) ? `・航跡：${ADSB_A}（ODbL）` : ""}</span></div>
-    <div class="fbcard fblg"><div class="lgrow"><small>太さ＝回数</small>${[2, 4, 6].map(n => `<span><i style="height:${fbW(n)}px"></i>${n}回</span>`).join("")}${hasCar ? `<span><i class="dash"></i>車など</span>` : ""}</div>
-      <div class="lgbot">${top ? `<div><small>いちばん太い線</small><b>${fbRtName(top.k)}（${top.fly.length}回）</b></div>` : `<div><small>この年に飛んだ線はまだありません</small></div>`}<button class="fbpill" id="shareMap" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>画像で共有</button></div></div>
+    <div class="fbcard fblg"><div class="lgrow"><small>太さ＝回数</small>${[2, 4, 6].map(n => `<span><i style="height:${fbW(n)}px"></i>${n}回</span>`).join("")}${hasCar ? `<span><i class="dash"></i>車など</span>` : ""}${fbBookRts(es).length ? `<span><i class="bdot" aria-hidden="true"></i>手で記録</span>` : ""}</div>
+      <div class="lgbot">${top ? `<div><small>いちばん太い線</small><b>${fbRtName(top.k)}（${top.fly.length}回）</b></div>` : `<div><small>${fbBookRts(es).length ? "チェックインでできた線は、まだありません" : "この年に飛んだ線はまだありません"}</small></div>`}<button class="fbpill" id="shareMap" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>画像で共有</button></div></div>
     ${selHTML}
     ${flyRts.length ? `<h3 class="fbh">乗った区間<small>${flyRts.length}区間・太い順</small></h3>
       <div class="fbcard"><ul class="fbrts">${flyRts.map(fbRtRow).join("")}</ul></div>` : ""}
@@ -10431,6 +10477,8 @@ function fbMapSVG(es){
   const parts = [`<path d="${JP_OUTLINE}" fill="var(--chart-land)" stroke="var(--chart-coast)" stroke-width=".8" stroke-linejoin="round"/>`];
   const arc = (a, b) => { const [x1, y1] = proj(a), [x2, y2] = proj(b), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, L2 = Math.hypot(dx, dy) || 1, k = Math.min(40, L2 * .18);
     return `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${(mx - dy / L2 * k).toFixed(1)} ${(my + dx / L2 * k).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+  for(const k of fbBookRts(es)){ const [a, b] = k.split("-").map(Number); parts.push(`<path d="${arc(BY[a], BY[b])}" fill="none" stroke="${FB_RT ? "var(--fb-fade)" : "var(--fb-line)"}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4" data-book="1"/>`);
+    for(const id of [a, b]) if(!v.has(id)){ const [x, y] = proj(BY[id]); parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--chart-bg)" stroke="var(--fb-line)" stroke-width="1.2"><title>${esc(BY[id].name)}</title></circle>`); } }
   for(const r of [...rts].reverse()){ const [a, b] = r.k.split("-").map(Number), on = !FB_RT || FB_RT === r.k;
     if(r.car.length) parts.push(`<path d="${arc(BY[a], BY[b])}" fill="none" stroke="${on ? "var(--fb-line)" : "var(--fb-fade)"}" stroke-width="${fbW(r.car.length) * .7}" stroke-linecap="round" stroke-dasharray="3 4"/>`);
     const tk = r.fly.length ? fbTrackOf(r) : null, tkd = tk ? tk.map((p, i) => { const [x, y] = proj({ lat:p[0], lon:p[1] }); return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; }).join("") : "";
@@ -10454,9 +10502,14 @@ async function renderFlightMap(){
   box.closest(".fbmapc").classList.add("leaf");
   const es = FB_ES.filter(e => fbYOf(e) === FB_Y), rts = fbRoutes(es), pts = [];
   const line = $("v-log") ? getComputedStyle($("v-log")).getPropertyValue("--fb-line").trim() || "#1F2A44" : "#1F2A44", fade = $("v-log") ? getComputedStyle($("v-log")).getPropertyValue("--fb-fade").trim() || "#C9CED6" : "#C9CED6";
-  for(const r of [...rts].reverse()){ const [a0, b0] = r.k.split("-").map(Number), a = BY[a0], b = BY[b0], on = !FB_RT || FB_RT === r.k;
-    const dx = b.lon - a.lon, dy = b.lat - a.lat, L2 = Math.hypot(dx, dy) || 1, k = Math.min(1.2, L2 * .18), cx = (a.lon + b.lon) / 2 - dy / L2 * k, cy = (a.lat + b.lat) / 2 + dx / L2 * k, ll = [];
+  const curve = (a, b) => { const dx = b.lon - a.lon, dy = b.lat - a.lat, L2 = Math.hypot(dx, dy) || 1, k = Math.min(1.2, L2 * .18), cx = (a.lon + b.lon) / 2 - dy / L2 * k, cy = (a.lat + b.lat) / 2 + dx / L2 * k, ll = [];
     for(let t = 0; t <= 1.0001; t += .05) ll.push([(1 - t) ** 2 * a.lat + 2 * (1 - t) * t * cy + t * t * b.lat, (1 - t) ** 2 * a.lon + 2 * (1 - t) * t * cx + t * t * b.lon]);
+    return ll; };
+  for(const k of fbBookRts(es)){ const [a, b] = k.split("-").map(id => BY[+id]);
+    L.polyline(curve(a, b), { color:FB_RT ? fade : line, weight:2, dashArray:"1 6", lineCap:"round", interactive:false }).addTo(FB_MAP);
+    for(const x of [a, b]) L.circleMarker([x.lat, x.lon], { radius:3.5, color:line, weight:1.5, fillColor:"#FFFFFF", fillOpacity:1 }).bindTooltip(godShort(x), { direction:"top", offset:[0, -4] }).addTo(FB_MAP);
+    pts.push([a.lat, a.lon], [b.lat, b.lon]); }
+  for(const r of [...rts].reverse()){ const [a0, b0] = r.k.split("-").map(Number), a = BY[a0], b = BY[b0], on = !FB_RT || FB_RT === r.k, ll = curve(a, b);
     if(r.car.length) L.polyline(ll, { color:on ? line : fade, weight:fbW(r.car.length), dashArray:"4 6", lineCap:"round", interactive:false }).addTo(FB_MAP);
     const tk = r.fly.length ? fbTrackOf(r) : null;   // 航跡がある区間は実際に飛んだ線
     if(r.fly.length) L.polyline(tk || ll, { color:on ? line : fade, weight:fbW(r.fly.length), lineCap:"round", lineJoin:"round", interactive:false }).addTo(FB_MAP);
@@ -11014,6 +11067,13 @@ $("fCar").onchange = () => { if(!editing) return; setCar(editing, $("fCar").chec
 document.addEventListener("click", e => { const el = e.target.closest("[data-flight]"); if(el) openFlight(el.dataset.flight); });
 document.addEventListener("keydown", e => { if((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".flight.tap")){ e.preventDefault(); openFlight(e.target.dataset.flight); } });
 
+let MF_PEND = 0;   // ログインしていない人が「日誌に追加」を押した時刻。登録・ログインを終えたら足す（15分以内）
+function mfPendRun(){
+  const t = MF_PEND; MF_PEND = 0; if(!t || !user || demo || Date.now() - t > OB_PEND_MIN * 60e3) return false;
+  $("mAdd").click(); return true;
+}
+// はじめての1便を残したら、地図に引かれた線を見せる
+function mfFirst(d){ track("first3", "flight_done"); goTab("log"); setLogSeg("list"); FB_Y = +d.slice(0, 4); FB_RT = null; VIEW.log = "map"; renderLog(); window.scrollTo(0, 0); toast("1便目を残しました"); }
 $("mAdd").onclick = async () => {
   const f=+$("mFrom").value, t=+$("mTo").value, d=$("mDate").value, m=$("mMsg");
   if(!f || !t || !d){ m.textContent="出発空港、到着空港、搭乗日をすべて選んでください。"; m.className="msg err"; return; }
@@ -11023,11 +11083,12 @@ $("mAdd").onclick = async () => {
     m.textContent = "この便は、もう日誌にあります。同じ日にこの区間をもう1回乗ったときは、両方の便に便名を入れると別の便として足せます。"; m.className = "msg err"; return; }
   const done = () => { m.textContent=`${BY[f].name} → ${BY[t].name} を日誌に追加しました。`; m.className="msg"; };
   if(SERVER && !demo){
-    if(!user){ m.textContent="ログインしてください。"; m.className="msg err"; return; }
+    if(!user){ MF_PEND = Date.now(); m.textContent = "登録（無料）すると、この便が残ります。"; m.className = "msg"; track("first3", "flight_login"); authOpen("login", "way"); return; }   // 入れた内容は欄に残っているので、登録のあとそのまま足す
+    const first = !S.manual.length && !S.flights.length;
     const row = {from_airport:f, to_airport:t, flown_on:d, airline:$("mAirline").value || null, fare: $("mFare").hidden ? null : ($("mFare").value || null), price:priceOf($("mPrice").value)}, no = mNoValue();
     const { error } = await mfInsert(row, no, "mAdd");   // 押し直しても1行（data/idem）・便名つき（移行202）
     if(error){ m.textContent="保存できませんでした。もう一度試してください。"; m.className="msg err"; return; }
-    formCidDone("mAdd"); await reload(); return done();
+    formCidDone("mAdd"); await reload(); done(); if(first && f3New()) mfFirst(d); return;
   }
   S.manual.push({from:f,to:t,d,airline:$("mAirline").value || null, fare: $("mFare").hidden ? null : ($("mFare").value || null), price:priceOf($("mPrice").value), no:mNoValue()}); save(); render(); done();
 };
@@ -11130,6 +11191,7 @@ function goTab(v, seg){
   if(v === "ops" && !wasOps) openOps(); else if(v !== "ops" && wasOps) stopTraffic();
   if(seg) setBookSeg(seg);
   renderVisible(); if(NATIVE) nvNetRender();
+  try{ hintShow(v); if(v === "home") f3Render(); }catch(e){}
   window.scrollTo(0,0);
 }
 function setMode(m, go = true){
@@ -12372,7 +12434,7 @@ function sheetTop(view, snap){
   if(snap === "peek") return peek;
   if(view === "home"){   // ホームは下から決める：数字の帯（ログインしていないときは案内）の下端をタブ帯の上 8px に置く。半券は親指の届く所
     const sh = $("homeSheet"), tb = document.querySelector("nav.tabs .in") || document.querySelector("nav.tabs");
-    const last = [$("homeGate"), $("homeStrip"), $("bpass")].find(x => x && !x.hidden && x.offsetHeight);
+    const last = [$("homeGate"), $("first3"), $("homeStrip"), $("bpass")].find(x => x && !x.hidden && x.offsetHeight);
     const navTop = tb && tb.offsetHeight ? tb.getBoundingClientRect().top : vh - nav;
     const bd = sh && sh.querySelector(".sbody"), off = sh && last ? last.getBoundingClientRect().bottom - sh.getBoundingClientRect().top + (bd ? bd.scrollTop : 0) : 260;   // 中を送っていても同じ位置になるように
     const nl = $("nearList"), nlh = nl && last !== $("bpass") && nl.offsetHeight ? nl.getBoundingClientRect().height + 8 : 0;   // 引き上げた位置だけ出る近くの一覧の分は数えない（最初の位置はいつも同じ高さ）
@@ -12715,7 +12777,7 @@ function mpIdxHTML(){
     acct:mail ? mail : demo ? "デモモード（記録は別）" : SERVER ? "ログインしていません" : "この端末の記録",
     adv:"デモ・判定のしくみ・ホーム画面に追加 ほか"
   };
-  return Object.keys(MP_PAGES).map(k => `<li><button type="button" data-mp-page="${k}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${MP_IC[k]}</svg></span><span class="t"><b>${MP_PAGES[k]}</b><small>${esc(sub[k])}</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`).join("")
+  return `<li><button type="button" data-guide-open><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8"/><path d="M12 16.6h.01"/></svg></span><span class="t"><b>使い方</b><small>はじめの3つ・困ったとき</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>` + Object.keys(MP_PAGES).map(k => `<li><button type="button" data-mp-page="${k}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${MP_IC[k]}</svg></span><span class="t"><b>${MP_PAGES[k]}</b><small>${esc(sub[k])}</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`).join("")
     + `<li><button type="button" data-fb-open="mypage"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="t"><b>意見を送る</b><small>不具合・ほしい機能・空港データの直し</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`;   // 11/27 不具合・意見を送る（F1）
 }
 // ログインしていないときの右上は「ログイン」。押すとログインの画面（そこから「あとで」「デモで試す」も選べる）
@@ -21865,16 +21927,23 @@ document.addEventListener("change", e => {
   renderStatus();
 });
 
-/* ---------- onboarding ---------- */
-let obIdx = 0;
-function obShow(i){ obIdx = i; document.querySelectorAll(".ob-step").forEach((el,k)=>el.classList.toggle("on", k===i));
-  document.querySelectorAll(".ob-dots i").forEach((el,k)=>el.classList.toggle("on", k===i));
-  $("obNext").textContent = i === 2 ? "はじめる" : "次へ";
-  $("obSkip").hidden = i === 2; $("obNext").parentElement.classList.toggle("one", i === 2); }   // 3枚目は「はじめる」1つ（11/24 見回り sweep-all-a の8番）
-function obDone(){ try{ localStorage.setItem("soramemo.onboarded","1"); }catch(e){} $("dGuide").close(); }   // 案B（11/26）：ログインの画面は続けて出さない（印を残すときに登録する）
-$("obNext").onclick = () => { if(obIdx < 2) obShow(obIdx+1); else { track("guide", "done"); obDone(); } };
-$("obSkip").onclick = () => { track("guide", "skip"); obDone(); };
-$("openGuide").onclick = () => { $("dSettings").close(); obShow(0); $("dGuide").showModal(); };
+/* ---------- 使い方（12/23 本人「3つの説明だけ」） ----------
+   1 ホームの「はじめの3つ」  2 画面をはじめて開いたときの一言  3 この「使い方」1ページ（マイページの目次・ホームのログインしていないとき） */
+function guideOpen(at){
+  track("guide", at || "open"); if($("dSettings").open) $("dSettings").close();
+  const d = $("dGuide"), st = $("gdStamp"); st.open = at === "stamp"; if(!d.open) d.showModal();
+  d.scrollTop = 0; if(at === "stamp") st.scrollIntoView({ block:"center" });
+}
+document.addEventListener("click", e => {
+  if(e.target.closest("[data-guide-open]")) return guideOpen();
+  const b = e.target.closest("[data-guide]"); if(!b) return;
+  const k = b.dataset.guide; track("guide", "go_" + k); $("dGuide").close();
+  if(k === "flight" || k === "plan") f3Go(k);
+  else if(k === "stamp"){ if(currentView() !== "home") goTab("home"); if(!demo) $("toggleDemo").click(); }
+  else if(k === "pins") pinListOpen();
+  else if(k === "fb") fbOpen("mypage");
+  else goTab(k);
+});
 
 /* ---------- share images ---------- */
 const XCOL = { mil:"#2B4A73", glider:"#1F7FB6", field:"#3D7A4E", secret:"#6B3FA0", heli:"#7A5A24" };   // 共有画像の印の色（自衛隊は濃紺、滑空場は空色、飛行場は緑）
@@ -22492,10 +22561,10 @@ async function auVerify(){
 }
 async function auFinish(){
   auSetPending(""); authClose();
-  try{ localStorage.setItem("soramemo.onboarded", "1"); localStorage.setItem("soramemo.welcome", user ? user.id : "1"); }catch(e){}
+  try{ localStorage.setItem("soramemo.onboarded", "1"); localStorage.setItem("soramemo.welcome", user ? user.id : "1"); localStorage.removeItem(OB_TRY_KEY); }catch(e){}   // 登録の前に「試せます」を × で閉じていても、登録を終えたら「はじめの3つ」を出す
   track("signup", "done:" + (PROFILE && PROFILE.persona || "unanswered"));
   if(currentView() !== "home") goTab("home");
-  renderWelcome(); renderPersonaCard(); updateAuthUI();
+  renderWelcome(); renderPersonaCard(); updateAuthUI(); obHomeRender();
   // 「これを隠しますか？」（前のはじめての流れで使い方を答えていた人だけ・1回だけ）
   let ask = ""; try{ ask = localStorage.getItem("soramemo.hideAsk") || ""; localStorage.removeItem("soramemo.hideAsk"); }catch(_){}
   if(ask && PERSONA === "all"){ if(HS[ask]) setTimeout(() => showHideSuggest(ask), 400); }
@@ -22572,15 +22641,18 @@ function renderWelcome(){
   const box = $("welcomeCard"); if(!box) return;
   let w = ""; try{ w = localStorage.getItem("soramemo.welcome") || ""; }catch(e){}
   if(!w || !SERVER || !user || demo || (w !== "1" && w !== user.id)){ box.hidden = true; return; }
-  const nm = myName(), P = PROFILE && PROFILE.persona;
+  const nm = myName(), P = PROFILE && PROFILE.persona, f3 = $("first3"), mini = !!f3 && !f3.hidden;   // 「はじめの3つ」が出ているあいだは1行だけ（押し方は3つ目にある）。1つ終わったら消す
+  if(mini && f3.dataset.n !== "0"){ box.hidden = true; return; }
+  box.classList.toggle("mini", mini);
   const tip = P === "spot" ? "運用のタブで、いま使っている滑走路と、これから来る機体が見られます。空港の範囲の中で半券を切ると、印も押せます。"
     : P === "shugyo" ? "修行のタブで、今年のポイントの進みが見られます。空港の範囲の中で半券を切ると、最初の印が押せます。"
     : "空港の範囲の中で搭乗券の半券を切ると、最初の印が押せます。";
   const done = S.checkins.length > 0;   // もう印を押した人（登録してすぐ押した人）には、押し方を書かない
-  box.innerHTML = `<div><b>ようこそ${nm ? "、" + esc(nm) + "さん" : ""}</b>${done ? "" : `<small>${tip}</small>`}<button class="wname" type="button" id="welcomeName">名前を変える</button></div><button class="x" type="button" id="welcomeX" aria-label="閉じる">×</button>`;
+  box.innerHTML = `<div><b>ようこそ${nm ? "、" + esc(nm) + "さん" : ""}</b>${done || mini ? "" : `<small>${tip}</small>`}<button class="wname" type="button" id="welcomeName">名前を変える</button></div><button class="x" type="button" id="welcomeX" aria-label="閉じる">×</button>`;
+  if(mini && box.hidden) F3_FIT = true;   // 1行ふえたぶん、シートの高さを合わせ直す
   box.hidden = false;
 }
-document.addEventListener("click", e => { if(e.target.closest("#welcomeX")){ try{ localStorage.removeItem("soramemo.welcome"); }catch(_){} $("welcomeCard").hidden = true; track("welcome", "close"); } });
+document.addEventListener("click", e => { if(e.target.closest("#welcomeX")){ try{ localStorage.removeItem("soramemo.welcome"); }catch(_){} $("welcomeCard").hidden = true; F3_FIT = !$("first3").hidden; obHomeRender(); track("welcome", "close"); } });
 document.addEventListener("click", e => { if(e.target.closest("#welcomeName")) authOpen("rename", "name"); });
 $("nameEdit").onclick = () => authOpen("rename", "name");
 $("pwEdit").onclick = () => authOpen("pwset");
@@ -22689,8 +22761,47 @@ function authFirst(){
 $("dAuth").addEventListener("close", () => { if(AU.first && !$("dAuth").open){ AU.first = false; onbDone(); } });
 /* ---------- ホーム：ログインしていない人の「試せます」と、次のフライト（O6） ---------- */
 function obTryOn(){ try{ return localStorage.getItem(OB_TRY_KEY) !== "0"; }catch(e){ return true; } }
+/* ---------- はじめの3つ（ログインしていない人と、登録して30日までの人。3つ終わるか × で消える） ---------- */
+let F3_FIT = false;   // 高さを合わせ直すか
+const F3_DAYS = 30, F3_PLAN_KEY = "soramemo.f3plan";
+const F3_ROWS = [["flight", "前に乗った便を1つ残す", "日付と便名で、地図に線が引かれます"], ["plan", "次に乗る日を入れる", "ホームに、あと何日かが出ます"], ["stamp", "空港で印をもらう", "着いたら、上の半券を右へ引くだけ"]];
+function f3New(){ if(demo || !SERVER) return false; if(!user) return true; const t = Date.parse(user.created_at || ""); return t > Date.now() - F3_DAYS * 864e5; }
+function f3Done(){
+  let plan = false;
+  try{ if(obPlanOk(obGet().plan) || ridePlan()) localStorage.setItem(F3_PLAN_KEY, "1"); plan = localStorage.getItem(F3_PLAN_KEY) === "1"; }catch(e){}   // 日が過ぎても終わったまま
+  return { flight:!!(S.manual.length || S.flights.length), plan, stamp:!!S.checkins.length };
+}
+function f3Render(){
+  const box = $("first3"); if(!box) return;
+  let on = MODE === "rally" && obTryOn() && f3New(); const d = f3Done(), n = F3_ROWS.filter(([k]) => d[k]).length;
+  if(on && n === F3_ROWS.length){ on = false; try{ localStorage.setItem(OB_TRY_KEY, "0"); }catch(e){} track("first3", "all"); }
+  const next = (F3_ROWS.find(([k]) => !d[k]) || [])[0], html = !on ? "" : `<div class="hd"><b>はじめの3つ</b><span>${n} / 3</span><button type="button" id="obTryX" aria-label="はじめの3つを閉じる">×</button></div>`
+    + F3_ROWS.map(([k, t, sub], i) => `<button type="button" class="rw${d[k] ? " ok" : ""}${k === next ? " nx" : ""}" data-f3="${k}"${d[k] ? ' disabled' : ""}><span class="k" aria-hidden="true">${d[k] ? "✓" : i + 1}</span><span class="t"><b>${t}${d[k] ? '<span class="srt">（終わりました）</span>' : ""}</b>${d[k] ? "" : `<small>${sub}</small>`}</span>${d[k] ? "" : '<i aria-hidden="true">›</i>'}</button>`).join("");
+  if(box.dataset.k !== html){ box.dataset.k = html; box.dataset.n = n; box.innerHTML = html; box.hidden = !on; F3_FIT = true; renderWelcome(); }
+  if(F3_FIT && currentView() === "home" && $("homeSheet").sheetGo){ F3_FIT = false; $("homeSheet").sheetGo($("homeSheet").dataset.snap || "half"); }   // ほかの画面を見ているあいだは高さを測れないので、ホームに戻ったときに合わせる
+}
+function f3Go(k){
+  if(k === "plan") return obnOpen("o4");
+  if(k === "stamp") return guideOpen("stamp");
+  goTab("log"); $("flAdd").click();
+  setTimeout(() => { const x = document.querySelector("#lsBook .onehint:not([hidden])") || document.querySelector("#lsBook .manual"); if(x) x.scrollIntoView({ block:"start" }); window.scrollBy(0, -90); }, 60);
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-f3]"); if(b){ track("first3", b.dataset.f3); f3Go(b.dataset.f3); } });
+/* ---------- 一言：画面をはじめて開いたときに1回だけ（はじめの3つと同じ人に） ----------
+   自動のテスト（webdriver）では、テストが F3_HINT を立てたときだけ出す（はじめての案内 A3_GUIDE と同じ） */
+const HINT_KEY = "soramemo.hint";
+function hintHide(v){ document.querySelectorAll(".onehint").forEach(x => { if(x.dataset.hint !== v) x.hidden = true; }); }
+function hintShow(k){
+  hintHide(k); const el = document.querySelector(`.onehint[data-hint="${k}"]`); if(!el || !f3New() || (navigator.webdriver && !window.F3_HINT)) return;
+  let seen = []; try{ seen = JSON.parse(localStorage.getItem(HINT_KEY) || "[]"); }catch(e){} if(!Array.isArray(seen)) seen = [];
+  if(seen.includes(k)) return;
+  try{ localStorage.setItem(HINT_KEY, JSON.stringify([...seen, k])); }catch(e){ return; }   // 覚えられない端末では、毎回出てしまうので出さない
+  el.hidden = false;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-hint-ok]"); if(b){ const x = b.closest(".onehint"); x.hidden = true; track("hint", "ok_" + x.dataset.hint); } });
 function obHomeRender(){
   const t = $("obTry"), g = $("gateNorm"); if(t) t.hidden = !obTryOn(); if(g) g.hidden = obTryOn();   // 「試せます」を閉じたら、今までの案内（ログイン・デモ）
+  f3Render();
   if($("homeSheet").sheetGo && !$("homeGate").hidden) $("homeSheet").sheetGo($("homeSheet").dataset.snap || "half");
   const box = $("obPlanCard"); if(!box) return;
   const p = obGet().plan, rp = (() => { try{ return ridePlan(); }catch(e){ return null; } })();
@@ -22702,7 +22813,7 @@ function obHomeRender(){
 }
 document.addEventListener("click", async e => {
   if(e.target.closest("[data-gate-demo]")){ track("gate", "demo_try"); if(!demo) $("toggleDemo").click(); return; }
-  if(e.target.closest("#obTryX")){ try{ localStorage.setItem(OB_TRY_KEY, "0"); }catch(_){} obHomeRender(); track("ob_try", "close"); return; }
+  if(e.target.closest("#obTryX")){ try{ localStorage.setItem(OB_TRY_KEY, "0"); localStorage.removeItem("soramemo.welcome"); }catch(_){} obHomeRender(); track("first3", "close"); return; }
   if(e.target.closest("#obTryGo")){ track("ob_try", "hnd"); OPS_PICKED = true; if(OPS_AP !== "HND") await setOpsAirport("HND"); goTab("ops"); return; }
   if(e.target.closest("[data-obplan-off]")){ const o = obGet(); o.plan = null; obPut(o); obHomeRender(); track("ob_plan", "off"); return; }
   if(e.target.closest("#memoEdit")){ $("dSettings").close(); obnOpen("o3"); }
@@ -22743,6 +22854,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if(e.key === "Enter" && e.target.id === "obRegEmail"){ e.preventDefault(); const b = document.querySelector('[data-obreg="send"]'); if(b) b.click(); } });
 // 登録・ログインを終えたら：15分以内なら位置を測り直して押す（判定はサーバーがやり直す）
 function obPendRun(){
+  if(mfPendRun()) return true;
   const p = OB_PEND; OB_PEND = null;
   if(!p || !user || demo || Date.now() - p.at > OB_PEND_MIN * 60e3) return false;
   track("obreg", "stamp"); if(currentView() !== "home") goTab("home");
@@ -22750,7 +22862,8 @@ function obPendRun(){
   return true;
 }
 // 登録の画面を途中で閉じたとき（ログインしないまま）：印は押されていないと伝える
-$("dAuth").addEventListener("close", () => { if(OB_PEND && !user && AU.flow !== "onb"){ OB_PEND = null; say("登録を終えていないため、印は押されていません。", true); try{ ckNote(); }catch(e){} } });
+$("dAuth").addEventListener("close", () => { if(MF_PEND && !user){ MF_PEND = 0; $("mMsg").textContent = "登録を終えていないため、まだ残っていません。"; }
+  if(OB_PEND && !user && AU.flow !== "onb"){ OB_PEND = null; say("登録を終えていないため、印は押されていません。", true); try{ ckNote(); }catch(e){} } });
 obHomeRender();
 
 /* ---------- 不具合・意見を送る（11/27 本人の指示・画面案 design/gemini-1126 の F1〜F4・データ data/feedback） ----------
