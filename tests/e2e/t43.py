@@ -18,7 +18,7 @@ async def main():
         # ホームのログイン欄はなくしたので、右上の「ログイン」から開くログインの画面で確かめる
         await pg.click('#openSettings'); await pg.wait_for_timeout(300)
         print('部品の鍵（ログインの画面）:', await pg.evaluate('window.__tsOpts && window.__tsOpts.sitekey'))
-        await pg.fill('#auEmail', 'test@example.com'); await pg.click('#dAuth [data-au=login-send]'); await pg.wait_for_timeout(300)
+        await pg.click('#dAuth [data-au=to-code]'); await pg.fill('#auEmail', 'test@example.com'); await pg.click('#dAuth [data-au=login-send]'); await pg.wait_for_timeout(300)
         print('送った合図:', await pg.evaluate('window.__otp && window.__otp.options.captchaToken'), '| 使い捨て:', await pg.evaluate('window.__tsReset'))
         print('メッセージ:', await pg.evaluate('AU.step'), (await pg.inner_text('#auStep')).replace('\n',' ')[:60])
         print('防御設定の違反:', await pg.evaluate('window.__csp'))
