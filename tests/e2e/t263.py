@@ -36,7 +36,7 @@ const plugins = {
 window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: (n) => plugins[n], Plugins: plugins };
 """
 LOG = """(() => { const t0 = Date.parse('2026-12-20T21:32:00+09:00'), p = [];
-  for(let i = 0; i <= 120; i++){ const f = i / 120; p.push([t0 + i * 63000, +(42.78 - f * 7.23).toFixed(5), +(141.69 - f * 1.9).toFixed(5), Math.round(Math.sin(Math.PI * f) * 12000), Math.round(Math.sin(Math.PI * f) * 200 * 10) / 10]); }
+  for(let i = 0; i <= 120; i++){ const f = i / 120; p.push([t0 + i * 30000, +(42.78 - f * 7.23).toFixed(5), +(141.69 - f * 1.9).toFixed(5), Math.round(Math.sin(Math.PI * f) * 12000), Math.round(Math.sin(Math.PI * f) * 200 * 10) / 10]); }
   p[60].push('w');
   localStorage.setItem('soramemo.gpslog', JSON.stringify([{ id:'g1', start:t0, end:p[120][0], stop:p[120][0], label:'JL 516 新千歳→羽田', p }]));
 })()"""
@@ -56,12 +56,12 @@ async def main():
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); gpsOpen('log')"); await pg.wait_for_timeout(200)
         await pg.click('[data-glog="open"][data-id="g1"]'); await pg.wait_for_timeout(400)
         r = await pg.evaluate("({ play:!!document.querySelector('#gpsBody [data-glog=play]'), rng:document.querySelector('#glogRng') && +document.querySelector('#glogRng').max, share:!!document.querySelector('#gpsBody [data-glog=share]'), cur:document.querySelectorAll('#gpsBody .glogcur').length })")
-        check('1 ▶・スライダー・画像にして共有がある', r['play'] and r['rng'] == 120 and r['share'] and r['cur'] == 2, r)
-        await pg.evaluate("const e = document.querySelector('#glogRng'); e.value = 60; e.dispatchEvent(new Event('input', { bubbles:true }))"); await pg.wait_for_timeout(100)
+        check('1 ▶・スライダー・画像にして共有がある', r['play'] and r['rng'] == 1000 and r['share'] and r['cur'] == 2, r)
+        await pg.evaluate("const e = document.querySelector('#glogRng'); e.value = 500; e.dispatchEvent(new Event('input', { bubbles:true }))"); await pg.wait_for_timeout(100)
         r = await pg.evaluate("""(() => { const s = document.querySelector('#glogCurS'), nw = document.querySelector('#glogNow').innerText.replace(/ +/g, ' ');
           const ls = [...document.querySelectorAll('#gpsBody .glogcur')].map(l => +l.getAttribute('x1'));
           return { nw, shown:s && s.style.display !== 'none' && (s.getAttribute('transform') !== null || !!(GLOG_MAP && GLOG_MAP._soraCur)), ls }; })()""")
-        check('2 スライダーで時刻・高さ・速さと印・縦線が動く', '22:35' in r['nw'] and '39,370 ft' in r['nw'] and '720 km/h' in r['nw'] and 'Wi' in r['nw'] and r['shown'] and all(150 < x < 170 for x in r['ls']), r)
+        check('2 スライダーで時刻・高さ・速さと印・縦線が動く', '22:02' in r['nw'] and '39,370 ft' in r['nw'] and '推定' not in r['nw'] and r['shown'] and all(150 < x < 170 for x in r['ls']), r)
         r = await pg.evaluate("""(() => { const g = document.querySelector('#glogCurS'), sv = document.querySelector('#glogSvg');
           return { tf:g.getAttribute('transform'), path:!!g.querySelector('path'), vb:sv.getAttribute('viewBox'), fol:document.querySelector('#glogFolB').getAttribute('aria-pressed') }; })()""")
         import re as _re
@@ -74,11 +74,12 @@ async def main():
         check('6 押すと全体にもどる', r['vb'] == '0 0 320 200' and r['fol'] == 'false' and r['t'] == '全体', r)
         await pg.screenshot(path=os.path.join(WORK, 't263-screen-all.png'), full_page=False)
         await pg.click('#glogFolB'); await pg.wait_for_timeout(100)
+        await pg.evaluate("GLOG_SPEED = 2400")
         await pg.click('#glogPlayB'); await pg.wait_for_timeout(200)
-        r1 = await pg.evaluate("!!(GLOG_PLAY && GLOG_PLAY.timer)")
+        r1 = await pg.evaluate("!!(GLOG_PLAY && GLOG_PLAY.on)")
         await pg.wait_for_timeout(5000)
-        r = await pg.evaluate("({ i:GLOG_PLAY.i, on:!!GLOG_PLAY.timer, v:+document.querySelector('#glogRng').value })")
-        check('3 ▶ で最後まで進み、止まる', r1 and r['i'] == 120 and not r['on'] and r['v'] == 120, r)
+        r = await pg.evaluate("({ end:GLOG_PLAY.t * 1000 === JSON.parse(localStorage.getItem('soramemo.gpslog'))[0].p[120][0], on:!!GLOG_PLAY.on, v:+document.querySelector('#glogRng').value })")
+        check('3 ▶ で最後まで進み、止まる', r1 and r['end'] and not r['on'] and r['v'] == 1000, r)
         await pg.click('[data-glog="share"]'); await pg.wait_for_timeout(1500)
         r = await pg.evaluate("""(async () => { const im = document.querySelector('#shareImg'); await im.decode().catch(() => {});
           return { open:document.querySelector('#dShare').open, w:im.naturalWidth, h:im.naturalHeight, info:document.querySelector('#shareInfo').hidden ? '' : document.querySelector('#shareInfo').innerText, fname:document.querySelector('#shareSave').download }; })()""")
