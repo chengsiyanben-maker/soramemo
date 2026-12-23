@@ -26,14 +26,17 @@ async def main():
         # 1. 新しい人：ログイン・登録の1画面 → コード → 同意 → ホーム（登録かログインかを選ばせない・名前と使い方と位置は聞かない）
         c, pg, errs = await page(b, f"window.__profiles = {NEW}; window.__viewPrefs = []; window.__userCreatedAt = new Date().toISOString();", onboarded=False, shots=True)
         await pg.evaluate("['checkins', 'flights', 'manual_flights'].forEach(k => { if(__fake.db[k]) __fake.db[k].length = 0; })")   # 新しい人なので記録はない（記録があると「はじめの3つ」が進んで、ようこその1行は消える）
-        t = await pg.inner_text('#dAuth') if await step(pg) == 'login' else ''
+        t = await pg.inner_text('#dAuth') if await step(pg) == 'way' else ''
         check('はじめて開くと、登録・ログインの画面（登録しないで見る道とデモもある）', 'はじめに登録すると、記録がずっと残ります' in t and '登録しないで見る' in t and (await pg.inner_text('#dAuth [data-au=demo]')).strip() == 'デモで試す' and '${' not in t, t[:80])
         await pg.click('#dAuth [data-au=close]'); await pg.wait_for_timeout(150)
         check('「登録しないで見る」でホームへ', await pg.evaluate('!$("dAuth").open && currentView() === "home"'))
         await pg.click('#openSettings'); await pg.wait_for_timeout(120)
         t = await pg.inner_text('#dAuth')
-        check('ホームの「ログイン」でログイン・登録の画面（1つだけ・新規登録の別の入口はない）', await step(pg) == 'login' and 'ログイン・登録' in t and 'はじめての方も同じ' in t and '新規登録' not in t, t[:120]); await shot(pg, '01-login')
-        check('ログインの画面に「デモで試す」と、コード／パスワードの切り替え（はじめはコード）', await pg.get_attribute('#dAuth [data-au=to-code]', 'aria-pressed') == 'true' and await pg.is_visible('#dAuth [data-au=demo]') and await pg.is_visible('#dAuth [data-au=to-pw]'))
+        check('ホームの「ログイン」でログイン・登録の画面（1つだけ・新規登録の別の入口はない）', await step(pg) == 'way' and 'メールのコードで続ける' in t and '登録済みの方も同じ' in t and '新規登録' not in t, t[:120]); await shot(pg, '01-login')
+        check('方法のボタンが並ぶ：メールのコード・パスワード・デモ（入力欄はまだない）', await pg.is_visible('#dAuth [data-au=to-code]') and await pg.is_visible('#dAuth [data-au=to-pw]') and await pg.is_visible('#dAuth [data-au=demo]') and await pg.locator('#auEmail').count() == 0)
+        await pg.click('#dAuth [data-au=to-pw]'); await pg.wait_for_timeout(100); check('「パスワードで続ける」→ パスワードの画面', await step(pg) == 'pw')
+        await pg.click('#dAuth .back'); await pg.wait_for_timeout(100); check('← で方法の画面へ戻る', await step(pg) == 'way')
+        await pg.click('#dAuth [data-au=to-code]'); await pg.wait_for_timeout(100); check('「メールのコードで続ける」→ メールの画面・はじめての方も同じ', await step(pg) == 'login' and 'はじめての方も同じ' in await pg.inner_text('#dAuth')); await shot(pg, '02-email')
         await pg.fill('#auEmail', 'sora@example.jp')
         await pg.click('#dAuth [data-au=login-send]'); await pg.wait_for_timeout(200)
         o = await pg.evaluate('JSON.stringify(window.__otp)')
@@ -103,9 +106,9 @@ async def main():
         # ホームのメールのログイン欄はなくした（11/6）。右上の「ログイン」とシートの「ログイン・登録」から開く
         check('ホームにメールのログイン欄がない', await pg.locator('#loginBox, #sendLink, #email, #toSignup').count() == 0)
         await pg.click('#openSettings'); await pg.wait_for_timeout(200)
-        check('右上の「ログイン」でログインの画面', await step(pg) == 'login')
+        check('右上の「ログイン」でログインの画面', await step(pg) == 'way')
         await pg.evaluate('authClose()'); await pg.click('#obTryX'); await pg.wait_for_timeout(100); await pg.click('#gateLogin'); await pg.wait_for_timeout(200)
-        check('シートの「ログイン」（「試せます」を閉じたあと）でログインの画面', await step(pg) == 'login')
+        check('シートの「ログイン」（「試せます」を閉じたあと）でログインの画面', await step(pg) == 'way')
         check('入口：エラーなし', not errs, errs); await c.close()
 
         # 4. 同意しない人：同意しないとログアウトし、同意の記録は作らない
@@ -116,7 +119,7 @@ async def main():
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
         check('同意の画面は Esc で閉じない', await step(pg) == 'terms')
         await pg.click('#dAuth [data-au=disagree]'); await pg.wait_for_timeout(500)
-        check('同意しない → ログアウトしてログインの画面', await pg.evaluate('user === null') and await step(pg) == 'login' and 'ログアウト' in await pg.inner_text('#auMsg'))
+        check('同意しない → ログアウトしてログインの画面', await pg.evaluate('user === null') and await step(pg) == 'way' and 'ログアウト' in await pg.inner_text('#auMsg'))
         check('同意の記録はない', await pg.evaluate('!window.__agree && !__fake.db.user_profiles[0].agreed_at && !__fake.db.user_profiles[0].display_name'))
         await shot(pg, '11-disagree')
         check('同意しない：エラーなし', not errs, errs); await c.close()

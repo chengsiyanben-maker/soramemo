@@ -38,7 +38,7 @@ async def main():
         b = await p.chromium.launch()
         # 1. はじめて開く：そのままホーム
         c, pg, errs = await page(b, init=f"window.__profiles = {NEW}; window.__viewPrefs = []; {FRESH}")
-        check('はじめて開くと、登録・ログインの画面が1つだけ', await step(pg) == 'login:login' and await pg.locator('dialog[open]').count() == 1 and not await pg.evaluate("$('dGuide').open"), await step(pg))
+        check('はじめて開くと、登録・ログインの画面が1つだけ', await step(pg) == 'login:way' and await pg.locator('dialog[open]').count() == 1 and not await pg.evaluate("$('dGuide').open"), await step(pg))
         await lint(pg, 'はじめての登録')
         check('選ぶまでは「済み」にしない', await pg.evaluate("localStorage.getItem('soramemo.onboarded')") is None)
         await pg.click('#dAuth [data-au=close]'); await pg.wait_for_timeout(150)
@@ -115,7 +115,7 @@ async def main():
         # 5. ホームの「ログイン」「デモで試す」・マイページからメモと予定を直す
         c, pg, errs = await page(b, init="localStorage.setItem('soramemo.onboarded','1');", shots=False)
         await pg.click('#openSettings'); await pg.wait_for_timeout(200)
-        check('ホームの「ログイン」→ ログイン・登録の画面', await step(pg) == 'login:login')
+        check('ホームの「ログイン」→ ログイン・登録の画面', await step(pg) == 'login:way')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         check('Esc で閉じるとホーム', await step(pg) == 'closed')
         await pg.click('[data-gate-demo]'); await pg.wait_for_timeout(900)

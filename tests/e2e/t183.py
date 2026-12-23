@@ -100,11 +100,11 @@ async def main():
         cr = await pg.evaluate(CONTRAST, '#dAuth .pts li div, #dAuth .agree1, #dAuth .note')
         check('同意の画面の補足の字は 4.5:1 以上', cr and min(cr) >= 4.5, cr)
         # ログインの画面・名前・コード
-        for stp, sel in [('login', '#dAuth .note'), ('name', '#dAuth .note, #dAuth .prev small')]:
-            await pg.evaluate(f"(() => {{ AU.flow = '{'login' if stp == 'login' else 'signup'}'; AU.step = '{stp}'; authRender(); }})()"); await pg.wait_for_timeout(80)
+        for stp, sel in [('way', '#dAuth .note'), ('name', '#dAuth .note, #dAuth .prev small')]:
+            await pg.evaluate(f"(() => {{ AU.flow = '{'login' if stp == 'way' else 'signup'}'; AU.step = '{stp}'; authRender(); }})()"); await pg.wait_for_timeout(80)
             cr = await pg.evaluate(CONTRAST, sel)
             check(f'{stp} の補足の字は 4.5:1 以上', cr and min(cr) >= 4.5, cr)
-        await pg.evaluate("(() => { AU.flow = 'login'; AU.step = 'login'; authRender(); })()"); await pg.wait_for_timeout(80)
+        await pg.evaluate("(() => { AU.flow = 'login'; AU.step = 'way'; authRender(); })()"); await pg.wait_for_timeout(80)
         h = await pg.evaluate("document.querySelector('#dAuth [data-au=close]').getBoundingClientRect().height")
         check('ログインの「あとで」は高さ 44px 以上', h >= 44, h)
         await pg.evaluate("(() => { AU.flow = 'login'; AU.step = 'code'; AU.email = 'a@example.jp'; LOGIN_GUARD.set('sentAt', 0); authRender(); })()"); await pg.wait_for_timeout(80)
