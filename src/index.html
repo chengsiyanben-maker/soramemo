@@ -10076,13 +10076,15 @@ function loOrder(k){
 function loOrderDef(k){ const ids = LO_BLOCKS[k].filter(b => !b[3]).map(b => b[0]); return [...new Set([...((loP().order || {})[k] || []).filter(x => ids.includes(x)), ...ids])]; }
 // 並べ替えを戻したあと、全部乗せで中身のない入れ物を片付ける（何も変えていなければ全部乗せのまま＝loAllOn）
 function loTidy(){ if(!LAYOUT || PERSONA !== "all") return; for(const k of ["off", "order"]) if(LAYOUT[k] && typeof LAYOUT[k] === "object" && !Object.keys(LAYOUT[k]).length) delete LAYOUT[k]; if(!LAYOUT.off) delete LAYOUT.vA; if(!Object.keys(LAYOUT).length) LAYOUT = null; }
-// 下のタブ：ホームはいつも出す。2つ以上
+// 下のタブ：ホームはいつも1番目に出す。2つ以上
+//   撮影の構成や前に保存した並びは、いまの空港がホームより前のことがある。ここでそろえ、タブを選ぶの一覧・見本・本物のタブ帯を同じ順にする（12/23）
+const loTabsRaw = () => { const t = LAYOUT && Array.isArray(LAYOUT.tabs) ? [...new Set(LAYOUT.tabs.filter(v => TAB_ALL.includes(v)))] : []; return t.length ? t : PERSONAS[PERSONA].tabs; };
 function loTabs(){
-  const t = LAYOUT && Array.isArray(LAYOUT.tabs) ? [...new Set(LAYOUT.tabs.filter(v => TAB_ALL.includes(v)))] : null;
-  const base = t && t.length ? t : PERSONAS[PERSONA].tabs;
-  const out = base.includes("home") ? base : ["home", ...base];
-  return out.length >= 2 ? out : PERSONAS[PERSONA].tabs;
+  const homeFirst = l => ["home", ...l.filter(v => v !== "home")], out = homeFirst(loTabsRaw());
+  return out.length >= 2 ? out : homeFirst(PERSONAS[PERSONA].tabs);
 }
+// アプリを開いたときのはじめの画面：保存した並びの先頭（撮影の構成は、タブの場所がホームの次でも、いまの空港から開く）
+const loStart = () => loTabsRaw()[0];
 const loAps = () => LAYOUT && Array.isArray(LAYOUT.aps) && LAYOUT.aps.length ? LAYOUT.aps : null;
 const loCustom = () => !!LAYOUT;
 // 変えるときの入れ物を用意する（はじめの値は、いまの構成の見え方）
@@ -11082,7 +11084,7 @@ const PERSONAS = {
     off:{ home:["ride"], book:["map", "chron"], log:["year"], stats:["status"] },   // 気軽に：前は地図がいつも上にあったので、日誌と地図を出す
     note:"チェックインと図鑑だけの、いちばん軽い構成です。成績といまの空港はマイページから開けます。" },
   spot: { name:"撮影する人", short:"撮影", tabs:["ops", "home", "book", "log"], views:{ ops:"photo" }, off:{ stats:["status"] },
-    note:"1つの空港で長く撮る人向け。いまの空港をいちばん左に、ホームには運用・これから来る大きな機体・今日いた時間を出します。成績はマイページから開けます。" },
+    note:"1つの空港で長く撮る人向け。いまの空港をホームの次に置いて最初に開き、ホームには運用・これから来る大きな機体・今日いた時間を出します。成績はマイページから開けます。" },
   shugyo: { name:"修行する人", short:"修行", tabs:["home", "sg", "log", "stats"], views:{ log:"diary" },
     order:{ stats:["status", "airline", "fleet", "passport"] },
     note:"たくさん乗る人向け。修行のタブを置き、ホームにはポイントの進みと次に乗る便、成績には修行の入口を先に出します（修行の数字は修行のタブ）。図鑑と運用はマイページから開けます。" },
@@ -21732,7 +21734,7 @@ document.addEventListener("click", async e => {
 
 fillSelects(); showVlog();
 if(SERVER){ S = blank(); render(); updateAuthUI(); initServer(); } else { load(); render(); updateAuthUI(); }
-applyLayout(); renderPersonaSettings(); LAST_TAB.rally = loTabs()[0];   // 構成：タブの並びと、はじめに開くタブ
+applyLayout(); renderPersonaSettings(); LAST_TAB.rally = loStart();   // 構成：タブの並びと、はじめに開くタブ
 setGameOn(GAME_ON); setAnalytics(ANALYTICS_ON); $("anaRow").hidden = !SERVER; renderInstall();
 track("open", MODE); trackScreen("tab_" + currentView());
 /* ログインの回数制限（この端末の中）。連打やコードの総当たりを減らす。サーバー側の上限は Supabase の Auth 設定で別に決める */
