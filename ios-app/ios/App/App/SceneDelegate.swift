@@ -126,6 +126,8 @@ public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCont
 //   start({ fresh:true }) で前の残りを捨てて始める。stop() は読むのをやめるだけ（残りは次の take で渡す）。
 //   12/20 CTS→HND で位置が8分・12分 途切れた：画面が消えると web の側の機内 Wi‑Fi の読み取り（15秒おき）も止まっていた。
 //   start({ wifi:URL }) で、GPS の良い値が20秒来ない間はこちらで機内 Wi‑Fi の飛行データを読み、{ t, w:{…} } としてためる（読み解きは web の側の ifwParse）。
+//   12/23 JAL の 737 は別の会社（Intelsat）の機内 Wi‑Fi だった：start({ wifis:[URL, …] }) で順に試し、読めた方を次からも先に読む。
+//   Intelsat の応答には端末の IP アドレスや MAC アドレスも入るので、下の intelsatKeys の値と「項目の名前」だけを渡し、ほかは捨てる。
 @objc(FlightLogPlugin)
 public class FlightLogPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate {
     public let identifier = "FlightLogPlugin"
@@ -143,7 +145,14 @@ public class FlightLogPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
     private var savedAt = Date.distantPast
     private var running = false
     private var lastFix = Date.distantPast
-    private var wifiURL: URL?
+    private var wifiURLs: [URL] = []
+    private var wifiAt = 0
+    private var wifiErr: [String: String] = [:]      // 会社ごとの、最後に web の側へ知らせたエラー（同じものは繰り返さない）
+    private var wifiKeysSent = false
+    private static let intelsatKeys: Set<String> = [
+        "latitude", "longitude", "altitude", "hspeed", "utcTime", "tailNumber", "flightNumberInfo",
+        "aboveSeaLevel", "aboveGndLevel", "horizontalVelocity", "flightPhase", "systemType"
+    ]
     private var wifiTimer: Timer?
     private var wifiBusy = false
     private var wifiNext = Date.distantPast
@@ -184,55 +193,110 @@ public class FlightLogPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDele
             self.running = true
             m.stopUpdatingLocation()
             m.startUpdatingLocation()
-            self.wifiURL = call.getString("wifi").flatMap { URL(string: $0) }
+            let list = (call.getArray("wifis") ?? []).compactMap { $0 as? String }
+            self.wifiURLs = (list.isEmpty ? [call.getString("wifi")].compactMap { $0 } : list).compactMap { URL(string: $0) }
+            if self.wifiAt >= self.wifiURLs.count { self.wifiAt = 0 }
+            self.wifiErr = [:]
+            self.wifiKeysSent = false
             self.wifiFails = 0
             self.wifiNext = Date.distantPast
             self.wifiTimer?.invalidate()
             self.wifiTimer = nil
-            if self.wifiURL != nil {
+            if !self.wifiURLs.isEmpty {
                 let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.wifiTick() }
                 RunLoop.main.add(t, forMode: .common)
                 self.wifiTimer = t
             }
-            call.resolve(["wifi": self.wifiURL != nil])
+            call.resolve(["wifi": !self.wifiURLs.isEmpty])
         }
     }
 
-    // 機内 Wi‑Fi（JAL＝Panasonic）の飛行データ。GPS の良い値（ずれ 150m 以内）が20秒来ないときだけ、15秒に1回まで。つながらなければ間をあける（最長2分）
+    // 機内 Wi‑Fi（Panasonic・Intelsat）の飛行データ。GPS の良い値（ずれ 150m 以内）が20秒来ないときだけ、15秒に1回まで。
+    //   前に読めた方から順に試す。どれもつながらなければ間をあける（最長2分）
     private func wifiTick() {
-        guard running, !wifiBusy, let base = wifiURL, Date() >= wifiNext, Date().timeIntervalSince(lastFix) > 20 else { return }
+        guard running, !wifiBusy, !wifiURLs.isEmpty, Date() >= wifiNext, Date().timeIntervalSince(lastFix) > 20 else { return }
+        wifiBusy = true
+        wifiTry(left: wifiURLs.count)
+    }
+
+    private func wifiTry(left: Int) {
+        guard running, wifiAt < wifiURLs.count else { wifiBusy = false; return }
+        let base = wifiURLs[wifiAt]
+        let src = (base.host ?? "").hasSuffix("inflightinternet.com") ? "intelsat" : "panasonic"
         var c = URLComponents(url: base, resolvingAgainstBaseURL: false)
         c?.queryItems = [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970 * 1000)))]
-        guard let url = c?.url else { return }
-        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
+        var req = URLRequest(url: c?.url ?? base, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        wifiBusy = true
-        URLSession.shared.dataTask(with: req) { [weak self] data, res, _ in
-            let ok = (res as? HTTPURLResponse)?.statusCode == 200
-            let obj: Any? = ok ? data.flatMap { try? JSONSerialization.jsonObject(with: $0) } : nil
-            DispatchQueue.main.async { self?.wifiDone(obj) }
+        URLSession.shared.dataTask(with: req) { [weak self] data, res, error in
+            let code = (res as? HTTPURLResponse)?.statusCode ?? 0
+            let obj: Any? = code == 200 ? data.flatMap { try? JSONSerialization.jsonObject(with: $0) } : nil
+            let err = code == 0 ? "net \((error as NSError?)?.code ?? 0)" : (code != 200 ? "http \(code)" : "not json")
+            DispatchQueue.main.async { self?.wifiDone(obj, src: src, err: err, left: left) }
         }.resume()
     }
 
-    private func wifiDone(_ obj: Any?) {
+    private func wifiDone(_ obj: Any?, src: String, err: String, left: Int) {
+        guard running else { wifiBusy = false; return }
+        let w = src == "intelsat" ? intelsatPick(obj) : panasonicPick(obj)
+        let ok = w["td_id_fltdata_present_position_latitude"] != nil || w["latitude"] != nil
+        if ok {
+            wifiBusy = false
+            wifiFails = 0
+            wifiErr[src] = nil
+            wifiNext = Date().addingTimeInterval(15)
+            wifiPush(w)
+            return
+        }
+        // 読めなかったわけを web の側に渡す（ログの「機内 Wi‑Fi の読み取り」に出す）。位置の項目が無い応答なら、項目の名前も入っている
+        let why = obj == nil ? err : "no position"
+        if wifiErr[src] != why {
+            wifiErr[src] = why
+            var note: [String: Any] = ["src": src, "err": why]
+            if let k = w["keys"] { note["keys"] = k }
+            wifiPush(note)
+        }
+        wifiAt = (wifiAt + 1) % wifiURLs.count
+        if left > 1 { wifiTry(left: left - 1); return }
         wifiBusy = false
+        wifiFails += 1
+        wifiNext = Date().addingTimeInterval(min(120, 15 * pow(2, Double(min(wifiFails, 3)))))
+    }
+
+    private func wifiPush(_ w: [String: Any]) {
+        buf.append(["t": Date().timeIntervalSince1970 * 1000, "w": w])
+        if buf.count > FlightLogPlugin.maxPoints { buf.removeFirst(buf.count - FlightLogPlugin.maxPoints) }
+        if Date().timeIntervalSince(savedAt) > 15 { save() }
+        notifyListeners("pos", data: ["n": buf.count])
+    }
+
+    private func panasonicPick(_ obj: Any?) -> [String: Any] {
         var o = obj as? [String: Any]
         if let d = o, d["td_id_fltdata_present_position_latitude"] == nil, let inner = d["data"] as? [String: Any] { o = inner }
         var w: [String: Any] = [:]
         for (k, v) in o ?? [:] where k.hasPrefix("td_id_fltdata_") || k == "td_id_airframe_tail_number" {
             if v is String || v is NSNumber { w[k] = v }   // UserDefaults に入らない null などは外す
         }
-        guard running, w["td_id_fltdata_present_position_latitude"] != nil else {
-            wifiFails += 1
-            wifiNext = Date().addingTimeInterval(min(120, 15 * pow(2, Double(min(wifiFails, 3)))))
-            return
+        return w
+    }
+
+    // Response.flightInfo と Response.systemInfo から、決めた値だけを平らにして取り出す。はじめの1回だけ、入っていた項目の名前（値ではない）も付ける
+    private func intelsatPick(_ obj: Any?) -> [String: Any] {
+        guard let o = obj as? [String: Any] else { return [:] }
+        let r = o["Response"] as? [String: Any] ?? [:]
+        var w: [String: Any] = ["src": "intelsat"]
+        var keys: [String] = o["Response"] == nil ? o.keys.map { String($0) } : r.keys.map { String($0) }
+        for part in ["systemInfo", "flightInfo"] {
+            guard let d = r[part] as? [String: Any] else { continue }
+            for (k, v) in d {
+                keys.append("\(part).\(k)")
+                if FlightLogPlugin.intelsatKeys.contains(k), v is String || v is NSNumber { w[k] = v }
+            }
         }
-        wifiFails = 0
-        wifiNext = Date().addingTimeInterval(15)
-        buf.append(["t": Date().timeIntervalSince1970 * 1000, "w": w])
-        if buf.count > FlightLogPlugin.maxPoints { buf.removeFirst(buf.count - FlightLogPlugin.maxPoints) }
-        if Date().timeIntervalSince(savedAt) > 15 { save() }
-        notifyListeners("pos", data: ["n": buf.count])
+        if !wifiKeysSent {
+            wifiKeysSent = true
+            w["keys"] = Array(keys.sorted().prefix(150))
+        }
+        return w
     }
 
     @objc func stop(_ call: CAPPluginCall) {

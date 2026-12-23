@@ -81,7 +81,7 @@ async def main():
         await pg.evaluate("ifwTick()"); await pg.wait_for_timeout(200)
         await pg.evaluate("ifwTick()"); await pg.wait_for_timeout(200)
         r = await pg.evaluate("({ n:__cap.filter(x => x[0] === 'http').length, wait:IFW.next - Date.now(), txt:$('gpsBody').textContent })")
-        check('4 つながらないと すぐには読み直さない（15秒より長くあける）', r['n'] == 1 and r['wait'] > 15000, r['n'])
+        check('4 つながらないと すぐには読み直さない（2つの会社を1回ずつ試し、15秒より長くあける）', r['n'] == 2 and r['wait'] > 15000, r['n'])
         check('4 つながらないときは GPS の案内のまま', 'GPS を探しています' in r['txt'], '')
         check('ページのエラーなし', not errs, errs[:3])
         await b.close()
