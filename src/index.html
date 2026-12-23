@@ -4703,6 +4703,13 @@ dialog.fbsheet .fbdone p{margin:8px 0 0;font-size:15px;line-height:1.7;color:#5F
 #v-home .f3 .rw i{flex:none;font-style:normal;font-size:18px;color:rgba(255,255,255,.6)}
 #v-home .f3 .rw.ok .k{background:#E9C46A;border-color:#E9C46A;color:#0F1B2D}
 #v-home .f3 .rw.ok .t b{color:rgba(255,255,255,.7)}
+#v-home .f3 .rw.ok{min-height:36px}
+#v-home .welcome-card.mini{align-items:center;margin:0 0 8px;padding:0 4px 0 14px;gap:8px;min-height:44px}
+#v-home .welcome-card.mini>div{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+#v-home .welcome-card.mini b{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-home .welcome-card.mini .wname{flex:none;margin:0;min-height:44px}
+@media (max-height:830px){#v-home .welcome-card.mini:not([hidden])~.f3 .rw:not(.nx){display:none}}
+#v-home .hstrip:has(~.f3[data-n="0"]:not([hidden])){display:none}   /* 登録したばかりで何も残していない人：0 が3つ並ぶだけなので、1つ終わるまで数字の帯は出さない */
 #v-home .bpass[data-lay="row"]~.f3 .rw:not(.nx){display:none}
 @media (max-height:800px){#v-home .f3 .rw:not(.nx){display:none}}
 /* 画面をはじめて開いたときの一言 */
@@ -22147,10 +22154,10 @@ async function auVerify(){
 }
 async function auFinish(){
   auSetPending(""); authClose();
-  try{ localStorage.setItem("soramemo.onboarded", "1"); localStorage.setItem("soramemo.welcome", user ? user.id : "1"); }catch(e){}
+  try{ localStorage.setItem("soramemo.onboarded", "1"); localStorage.setItem("soramemo.welcome", user ? user.id : "1"); localStorage.removeItem(OB_TRY_KEY); }catch(e){}   // 登録の前に「試せます」を × で閉じていても、登録を終えたら「はじめの3つ」を出す
   track("signup", "done:" + (PROFILE && PROFILE.persona || "unanswered"));
   if(currentView() !== "home") goTab("home");
-  renderWelcome(); renderPersonaCard(); updateAuthUI();
+  renderWelcome(); renderPersonaCard(); updateAuthUI(); obHomeRender();
   // 「これを隠しますか？」（前のはじめての流れで使い方を答えていた人だけ・1回だけ）
   let ask = ""; try{ ask = localStorage.getItem("soramemo.hideAsk") || ""; localStorage.removeItem("soramemo.hideAsk"); }catch(_){}
   if(ask && PERSONA === "all"){ if(HS[ask]) setTimeout(() => showHideSuggest(ask), 400); }
@@ -22226,15 +22233,18 @@ function renderWelcome(){
   const box = $("welcomeCard"); if(!box) return;
   let w = ""; try{ w = localStorage.getItem("soramemo.welcome") || ""; }catch(e){}
   if(!w || !SERVER || !user || demo || (w !== "1" && w !== user.id)){ box.hidden = true; return; }
-  const nm = myName(), P = PROFILE && PROFILE.persona;
+  const nm = myName(), P = PROFILE && PROFILE.persona, f3 = $("first3"), mini = !!f3 && !f3.hidden;   // 「はじめの3つ」が出ているあいだは1行だけ（押し方は3つ目にある）。1つ終わったら消す
+  if(mini && f3.dataset.n !== "0"){ box.hidden = true; return; }
+  box.classList.toggle("mini", mini);
   const tip = P === "spot" ? "運用のタブで、いま使っている滑走路と、これから来る機体が見られます。空港の範囲の中で半券を切ると、印も押せます。"
     : P === "shugyo" ? "修行のタブで、今年のポイントの進みが見られます。空港の範囲の中で半券を切ると、最初の印が押せます。"
     : "空港の範囲の中で搭乗券の半券を切ると、最初の印が押せます。";
   const done = S.checkins.length > 0;   // もう印を押した人（登録してすぐ押した人）には、押し方を書かない
-  box.innerHTML = `<div><b>ようこそ${nm ? "、" + esc(nm) + "さん" : ""}</b>${done ? "" : `<small>${tip}</small>`}<button class="wname" type="button" id="welcomeName">名前を変える</button></div><button class="x" type="button" id="welcomeX" aria-label="閉じる">×</button>`;
+  box.innerHTML = `<div><b>ようこそ${nm ? "、" + esc(nm) + "さん" : ""}</b>${done || mini ? "" : `<small>${tip}</small>`}<button class="wname" type="button" id="welcomeName">名前を変える</button></div><button class="x" type="button" id="welcomeX" aria-label="閉じる">×</button>`;
+  if(mini && box.hidden) F3_FIT = true;   // 1行ふえたぶん、シートの高さを合わせ直す
   box.hidden = false;
 }
-document.addEventListener("click", e => { if(e.target.closest("#welcomeX")){ try{ localStorage.removeItem("soramemo.welcome"); }catch(_){} $("welcomeCard").hidden = true; track("welcome", "close"); } });
+document.addEventListener("click", e => { if(e.target.closest("#welcomeX")){ try{ localStorage.removeItem("soramemo.welcome"); }catch(_){} $("welcomeCard").hidden = true; F3_FIT = !$("first3").hidden; obHomeRender(); track("welcome", "close"); } });
 document.addEventListener("click", e => { if(e.target.closest("#welcomeName")) authOpen("rename", "name"); });
 $("nameEdit").onclick = () => authOpen("rename", "name");
 $("pwEdit").onclick = () => authOpen("pwset");
@@ -22350,7 +22360,7 @@ function f3Render(){
   if(on && n === F3_ROWS.length){ on = false; try{ localStorage.setItem(OB_TRY_KEY, "0"); }catch(e){} track("first3", "all"); }
   const next = (F3_ROWS.find(([k]) => !d[k]) || [])[0], html = !on ? "" : `<div class="hd"><b>はじめの3つ</b><span>${n} / 3</span><button type="button" id="obTryX" aria-label="はじめの3つを閉じる">×</button></div>`
     + F3_ROWS.map(([k, t, sub], i) => `<button type="button" class="rw${d[k] ? " ok" : ""}${k === next ? " nx" : ""}" data-f3="${k}"${d[k] ? ' disabled' : ""}><span class="k" aria-hidden="true">${d[k] ? "✓" : i + 1}</span><span class="t"><b>${t}${d[k] ? '<span class="srt">（終わりました）</span>' : ""}</b>${d[k] ? "" : `<small>${sub}</small>`}</span>${d[k] ? "" : '<i aria-hidden="true">›</i>'}</button>`).join("");
-  if(box.dataset.k !== html){ box.dataset.k = html; box.innerHTML = html; box.hidden = !on; F3_FIT = true; }
+  if(box.dataset.k !== html){ box.dataset.k = html; box.dataset.n = n; box.innerHTML = html; box.hidden = !on; F3_FIT = true; renderWelcome(); }
   if(F3_FIT && currentView() === "home" && $("homeSheet").sheetGo){ F3_FIT = false; $("homeSheet").sheetGo($("homeSheet").dataset.snap || "half"); }   // ほかの画面を見ているあいだは高さを測れないので、ホームに戻ったときに合わせる
 }
 function f3Go(k){
@@ -22386,7 +22396,7 @@ function obHomeRender(){
 }
 document.addEventListener("click", async e => {
   if(e.target.closest("[data-gate-demo]")){ track("gate", "demo_try"); if(!demo) $("toggleDemo").click(); return; }
-  if(e.target.closest("#obTryX")){ try{ localStorage.setItem(OB_TRY_KEY, "0"); }catch(_){} obHomeRender(); track("first3", "close"); return; }
+  if(e.target.closest("#obTryX")){ try{ localStorage.setItem(OB_TRY_KEY, "0"); localStorage.removeItem("soramemo.welcome"); }catch(_){} obHomeRender(); track("first3", "close"); return; }
   if(e.target.closest("#obTryGo")){ track("ob_try", "hnd"); OPS_PICKED = true; if(OPS_AP !== "HND") await setOpsAirport("HND"); goTab("ops"); return; }
   if(e.target.closest("[data-obplan-off]")){ const o = obGet(); o.plan = null; obPut(o); obHomeRender(); track("ob_plan", "off"); return; }
   if(e.target.closest("#memoEdit")){ $("dSettings").close(); obnOpen("o3"); }

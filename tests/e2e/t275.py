@@ -24,7 +24,7 @@ async def page(b, w=390, h=844, init='', geo=FAR):
     return c, pg, errs
 FIT = """(() => { const r = s => { const e = document.querySelector(s); return e && e.offsetHeight ? e.getBoundingClientRect() : null; }, nav = r('nav.tabs .in').top;
   const f = r('#first3'), p = r('#bpass'), t = r('#obTry');
-  return { nav, first3:f && f.bottom, obTry:t && t.bottom, passTop:p.top, rows:[...document.querySelectorAll('#first3 .rw')].filter(e => e.offsetHeight).length, small:[...document.querySelectorAll('#first3 .rw, #first3 button, #obTry button')].filter(e => e.offsetHeight && e.offsetHeight < 44).length, over:document.documentElement.scrollWidth > innerWidth }; })()"""
+  return { nav, first3:f && f.bottom, obTry:t && t.bottom, passTop:p.top, rows:[...document.querySelectorAll('#first3 .rw')].filter(e => e.offsetHeight).length, small:[...document.querySelectorAll('#first3 button:not(.ok), #obTry button')].filter(e => e.offsetHeight && e.offsetHeight < 44).length, over:document.documentElement.scrollWidth > innerWidth }; })()"""
 async def main():
     day = (datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=9))
     async with async_playwright() as p:
@@ -100,6 +100,24 @@ async def main():
         await pg.evaluate("openMyPage()"); await pg.wait_for_timeout(200); await pg.click('#mpIdx [data-guide-open]'); await pg.wait_for_timeout(200)
         check('マイページの目次から「使い方」が開く', await pg.is_visible('#dGuide') and not await pg.is_visible('#dSettings'))
         check('JS のエラーがない（登録）', not errs, errs[:3]); await c.close()
+        # 4b. 先に登録だけ済ませた人（12/23 本人「はじめにユーザー登録を済ませて」）：登録を終えたホームに 0 / 3 で出る。前に × で閉じていても出る
+        for w, h, n, shut in ((390, 844, 3, 1), (390, 844, 3, 0), (375, 812, 1, 0), (390, 664, 1, 0), (375, 667, 1, 1)):
+            c, pg, errs = await page(b, w, h, init=NEW + ("localStorage.setItem('soramemo.obTry', '0');" if shut else ''))
+            await pg.evaluate('__fake.db.checkins.length = 0; __fake.db.flights.length = 0; __fake.db.manual_flights.length = 0; Object.assign(__fake.db.user_profiles[0], {agreed_at:null, display_name:null, terms_version:null, privacy_version:null})')
+            await pg.evaluate("authOpen('login', 'login')") if not shut else await pg.click('#gateLogin'); await pg.wait_for_timeout(300)
+            await pg.fill('#auEmail', 'first@example.com'); await pg.click('[data-au="login-send"]'); await pg.wait_for_timeout(500)
+            await pg.fill('#auCode', '12345678'); await pg.wait_for_timeout(200)
+            if await pg.is_visible('[data-au="verify"]'): await pg.click('[data-au="verify"]')
+            await pg.wait_for_timeout(900)
+            if await pg.is_visible('[data-au="agree"]'): await pg.click('[data-au="agree"]')
+            await pg.wait_for_timeout(1500); await pg.screenshot(path=os.path.join(SHOTS, f'registered-{w}x{h}.png'))
+            f = await pg.evaluate(FIT); vis = await pg.is_visible('#first3')
+            check(f'{w}×{h}{"（前に × で閉じた人）" if shut else ""}：登録を終えたホームに 0 / 3・タブ帯に隠れない', vis and '0 / 3' in await pg.inner_text('#first3') and f['rows'] == n and f['first3'] <= f['nav'] and not f['small'] and not f['over'], f)
+            check(f'{w}×{h}：何も残していないあいだは、0 だけの帯は出ない・ようこそは1行', not await pg.is_visible('#homeStrip') and await pg.is_visible('#welcomeName') and await pg.evaluate("$('welcomeCard').offsetHeight") <= 48)
+            await pg.evaluate("S.checkins.push({a:IATA.HND.id, t:Date.now(), term:null}); render(); homeState()"); await pg.wait_for_timeout(500); f = await pg.evaluate(FIT)
+            check(f'{w}×{h}：1 / 3 でも帯が出て、タブ帯に隠れない', '1 / 3' in await pg.inner_text('#first3') and await pg.is_visible('#homeStrip') and f['first3'] <= f['nav'], f)
+            await pg.screenshot(path=os.path.join(SHOTS, f'registered1-{w}x{h}.png'))
+            check('JS のエラーがない（先に登録）', not errs, errs[:3]); await c.close()
         # 5. 前からの人には出ない・× で消える
         c, pg, errs = await page(b, init='window.F3_HINT = true; window.__startSession = true;')
         await pg.evaluate("goTab('book')"); await pg.wait_for_timeout(200)
