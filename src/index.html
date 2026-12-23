@@ -1833,13 +1833,12 @@ dialog.auth::backdrop{background:var(--a-bg)}
 .auth .ghost{display:block;width:100%;border:0;background:transparent;color:var(--a-sub);font-family:inherit;font-style:normal;font-size:15px;font-weight:700;padding:14px;text-align:center;cursor:pointer}
 .auth .linkish{border:0;background:none;padding:0;font-family:inherit;font-style:normal;color:var(--a-sub);text-decoration:underline;cursor:pointer}
 /* ログインの最初の画面：「デモで試す」は新規登録のすぐ下に、押せる大きさ（高さ 44px）で。高さ 700px 未満は上の余白を詰めて1画面に入れる（11/13 見回り #4） */
-.auth .au-lhero{margin-top:32px}.auth .au-lfield{margin-top:56px}
+.auth .au-lhero{margin-top:84px}
 .auth .au-demo{margin-top:4px;text-align:center}
 /* Apple でサインイン（12/10 1.0.1・iPhone のアプリの中だけ）：Apple の決まり（黒の地・白の字・Apple のマーク・メールと同じ大きさ以上） */
-.auth .au-way{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:999px;background:var(--a-chip,rgba(31,41,55,.08))}
-.auth .au-way button{min-height:44px;border:0;border-radius:999px;background:none;font-family:inherit;font-size:15px;font-weight:700;color:var(--a-sub);cursor:pointer}
-.auth .au-way button[aria-pressed="true"]{background:var(--a-card);color:var(--a-strong);box-shadow:0 2px 6px -2px rgba(15,23,42,.25)}
-.auth .au-lfield .au-pw{margin-top:10px}
+.auth .au-ways{display:grid;gap:12px}.auth .au-ways>button{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;min-height:56px;padding:12px 20px;font-size:16px}
+.auth .au-ways .cta svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.auth .au-shero{margin-top:28px}.auth .au-shero + .field{margin-top:28px}
 .auth .au-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.auth .au-two .cta{margin:0;padding-left:8px;padding-right:8px}
 .auth .cta.alt{background:var(--a-card);color:var(--a-strong);box-shadow:inset 0 0 0 1.5px var(--a-strong)}
 .auth .au-pw{position:relative}.auth .au-pw .input{padding-right:72px}.auth .au-pw .linkish{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:44px;min-width:56px;padding:0 10px}
@@ -1848,7 +1847,7 @@ dialog.auth::backdrop{background:var(--a-bg)}
 .auth .au-apple[disabled]{opacity:.35;cursor:default}
 .auth .au-demo button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;font-family:inherit;font-style:normal;font-size:15px;font-weight:600;color:var(--a-sub);cursor:pointer}
 .auth .au-demo button b{color:var(--a-strong);text-decoration:underline;text-underline-offset:3px}
-@media (max-height:700px){.auth .au-lhero{margin-top:-34px}.auth .au-lhero .logo svg{width:44px;height:44px}.auth .au-lhero h1{margin-top:6px!important;font-size:26px!important}.auth .au-lfield{margin-top:14px}}
+@media (max-height:700px){.auth .au-lhero{margin-top:24px}}
 .auth .amsg{font-size:13px;margin:12px 4px 0;color:var(--a-sub);min-height:0}
 .auth .amsg.err{color:var(--a-jal)}
 .auth .amsg:empty{display:none}
@@ -12132,7 +12131,7 @@ const tearAt = room => Math.max(TEAR_MIN, Math.min(TEAR_AT, Math.round(room / 2)
   // 押しただけのとき
   function tap(){
     const s = st();
-    if(s === "guest"){ track("tear", "guest"); authOpen("login", "login"); return; }
+    if(s === "guest"){ track("tear", "guest"); authOpen("login", "way"); return; }
     if(s === "paused"){ nudge(); return; }
     if(s === "out"){ track("tear", "out"); homeRecheck(); return; }
     const d = $("dCkConfirm"), n = HOME_NEAR;
@@ -12146,7 +12145,7 @@ const tearAt = room => Math.max(TEAR_MIN, Math.min(TEAR_AT, Math.round(room / 2)
 $("checkin").onclick = e => {   // キーボード（e.detail が 0）とほかの機能からの呼び出し。マウス・指は上の引く操作
   if(e.detail !== 0) return;
   const st = $("bpass").dataset.state;
-  if(st === "guest"){ authOpen("login", "login"); return; }
+  if(st === "guest"){ authOpen("login", "way"); return; }
   const before = S.checkins.length; ckNote("");
   checkin().then(() => { if(S.checkins.length <= before) ckNote(); });
 };
@@ -12175,7 +12174,7 @@ async function homeRecheck(){
 }
 $("recentBook").onclick = () => goTab("book");
 $("hsUp").onclick = () => $("homeSheet").sheetGo && $("homeSheet").sheetGo("full");
-$("gateLogin").onclick = () => { track("gate", "login"); authOpen("login", "login"); };
+$("gateLogin").onclick = () => { track("gate", "login"); authOpen("login", "way"); };
 $("gateDemo").onclick = () => { track("gate", "demo"); if(!demo) $("toggleDemo").click(); };
 // ホームの地図の下地：国土地理院のベクトル地図を、すっきりした配色で描く（陸は薄い灰色・海は水色・道路は白、高速道路は淡い黄色。
 // 地名は市区町村・空港・海や川・駅だけ）。WebGL が使えないときは、淡色地図（画像）にする
@@ -12477,7 +12476,7 @@ window.addEventListener("popstate", () => {
 }
 document.addEventListener("click", e => { if(e.target.closest("#demoEnd") && $("toggleDemo")) $("toggleDemo").click(); });   // デモの帯の「終了」
 document.querySelectorAll("#modeSw [data-mode]").forEach(b => b.onclick = () => {
-  if(b.dataset.mode === "game" && SERVER && !user && !demo){ track("mode", "game_guest"); authOpen("login", "login"); return; }   // ログインしていないときは、経営の画面ではなくログインの案内
+  if(b.dataset.mode === "game" && SERVER && !user && !demo){ track("mode", "game_guest"); authOpen("login", "way"); return; }   // ログインしていないときは、経営の画面ではなくログインの案内
   setMode(b.dataset.mode); track("mode", b.dataset.mode); });
 document.addEventListener("click", e => {
   const c = e.target.closest(".cell.got"); if(!c) return;
@@ -12631,7 +12630,7 @@ function mpIdxHTML(){
     + `<li><button type="button" data-fb-open="mypage"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="t"><b>意見を送る</b><small>不具合・ほしい機能・空港データの直し</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`;   // 11/27 不具合・意見を送る（F1）
 }
 // ログインしていないときの右上は「ログイン」。押すとログインの画面（そこから「あとで」「デモで試す」も選べる）
-$("openSettings").onclick = () => { if(SERVER && !user && !demo){ track("mp", "guest"); authOpen("login", "login"); return; } openMyPage(); };
+$("openSettings").onclick = () => { if(SERVER && !user && !demo){ track("mp", "guest"); authOpen("login", "way"); return; } openMyPage(); };
 // マイページのいちばん上のタイル：アカウント・称号・記録の保存先
 function renderMyPage(){
   const mail = SERVER && user ? (user.email || "") : "", tn = titleName();
@@ -21847,6 +21846,7 @@ $("dAuth").addEventListener("cancel", e => { if(AU.flow === "gate" || AU.flow ==
 function auTop(back){
   return `<div class="top">${back ? `<button class="back" type="button" data-au="${back}" aria-label="戻る">←</button>` : '<span style="width:40px"></span>'}<span></span><span style="width:40px"></span></div>`;
 }
+const AU_MAIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>', AU_KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg>';
 const auMsg = () => `<p class="amsg${AU.err ? " err" : ""}" id="auMsg" role="status" aria-live="polite">${esc(AU.msg)}</p>`;
 function auWait(){ const last = LOGIN_GUARD.get("sentAt") || 0; return Math.max(0, Math.ceil((60000 - (Date.now() - last)) / 1000)); }
 let AU_TICK = null;
@@ -21856,23 +21856,26 @@ function authRender(){
   const capOn = (s === "login" || s === "pw" || s === "code") && captchaOn();   // コードの画面にも置く（送り直しに使う）
   $("auCap").hidden = !capOn; if(capOn) initAuthCaptcha();
   if(F === "onb"){ obnRender(st, ft); $("dAuth").dataset.step = s; return; }   // はじめての流れ（案B）
-  if(s === "login" || s === "pw"){   // ログインと登録は同じ画面。メールのコードかパスワードかを、上の切り替えで選ぶ（12/23 本人）
-    const P = s === "pw", dis = AU.busy ? " disabled" : "";
+  if(s === "way"){   // ログインと登録は同じ画面。まず方法のボタンだけを並べる（12/23 本人「案A ボタンを並べる」）
+    const dis = AU.busy ? " disabled" : "";
     top = `<div class="top" style="justify-content:flex-end"><button class="skip" type="button" data-au="close">${AU.first ? "登録しないで見る" : "あとで"}</button></div>
       <div class="hero au-lhero" style="text-align:center">
         <div class="logo"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="var(--a-card)"/><circle cx="32" cy="32" r="20" fill="none" stroke="var(--c-apt)" stroke-width="2.5" stroke-dasharray="3 4"/><path d="M20 38 L44 24" stroke="var(--a-strong)" stroke-width="3" stroke-linecap="round"/><path d="M38 22 l7 1.5 -2.5 6.5" fill="none" stroke="var(--a-strong)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="38" r="3.5" fill="var(--a-jal)"/></svg></div>
-        <h1 style="margin-top:22px;font-size:32px">そらメモ</h1>
-        <p class="lead" style="margin-top:8px">${AU.first ? "はじめに登録すると、記録がずっと残ります。" : "空港にチェックインして、印を集める。"}</p>
-      </div>
-      <div class="field au-lfield">
-        <p class="label" id="auWayL">ログイン・登録の方法</p>
-        <div class="au-way" role="group" aria-labelledby="auWayL"><button type="button" data-au="to-code" aria-pressed="${!P}">メールのコード</button><button type="button" data-au="to-pw" aria-pressed="${P}">パスワード</button></div>
-        <input class="input" id="auEmail" type="email" placeholder="メールアドレス" aria-label="メールアドレス" autocomplete="${P ? "username" : "email"}" inputmode="email" value="${esc(AU.email)}">
-        ${P ? `<div class="au-pw"><input class="input" id="auPw" type="${AU.pwShow ? "text" : "password"}" aria-label="パスワード" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="パスワード" maxlength="72" value="${esc(AU.pw)}"><button class="linkish" type="button" data-au="pw-show" aria-pressed="${!!AU.pwShow}">${AU.pwShow ? "隠す" : "表示"}</button></div>
-        <p class="note">はじめての方は、8文字以上（英字と数字を両方）で決めて「新規登録」へ。</p>` : `<p class="note">届いたコードを入れるだけ。はじめての方も同じです。</p>`}${auMsg()}
-      </div><div class="spacer"></div>`;
-    foot = `${P ? `<div class="au-two"><button class="cta" type="button" data-au="pw-login"${dis}>ログイン</button><button class="cta alt" type="button" data-au="pw-signup"${dis}>新規登録</button></div>`
-      : `<button class="cta" type="button" data-au="login-send"${dis}>コードを送る</button>`}${appleBtn("Appleで続ける")}${P ? '<button class="ghost" type="button" data-au="pw-forgot">パスワードを忘れたとき</button>' : `<div class="au-demo"><button type="button" data-au="demo">${AU.first ? "" : "登録しないで"}<b>デモで試す</b></button></div>`}`;
+        <h1 style="margin-top:18px;font-size:34px">そらメモ</h1>
+        <p class="lead" style="margin-top:6px">${AU.first ? "はじめに登録すると、記録がずっと残ります。" : "空港にチェックインして、印を集める。"}</p>
+      </div><div class="spacer"></div>${auMsg()}`;
+    foot = `<div class="au-ways" role="group" aria-label="ログイン・登録の方法"><button class="cta" type="button" data-au="to-code"${dis}>${AU_MAIL}メールのコードで続ける</button><button class="cta alt" type="button" data-au="to-pw"${dis}>${AU_KEY}パスワードで続ける</button>${appleBtn("Appleで続ける")}</div>
+      <p class="note" style="text-align:center">はじめての方も、登録済みの方も同じです。</p><div class="au-demo"><button type="button" data-au="demo"><b>デモで試す</b></button></div>`;
+  } else if(s === "login"){
+    top = `${auTop("to-way")}<div class="hero au-shero"><h1>メールアドレスを<br>入れてください</h1><p class="lead">${OTP_LEN ? OTP_LEN + "けたの" : ""}コードを送ります。<br>はじめての方も同じです。</p></div>
+      <div class="field"><input class="input" id="auEmail" type="email" placeholder="メールアドレス" aria-label="メールアドレス" autocomplete="email" inputmode="email" enterkeyhint="send" value="${esc(AU.email)}">${auMsg()}</div><div class="spacer"></div>`;
+    foot = `<button class="cta" type="button" data-au="login-send"${AU.busy ? " disabled" : ""}>コードを送る</button>`;
+  } else if(s === "pw"){
+    const dis = AU.busy ? " disabled" : "";
+    top = `${auTop("to-way")}<div class="hero au-shero"><h1>メールアドレスと<br>パスワード</h1><p class="lead">はじめての方は、8文字以上（英字と数字を両方）で決めて「新規登録」へ。</p></div>
+      <div class="field"><input class="input" id="auEmail" type="email" placeholder="メールアドレス" aria-label="メールアドレス" autocomplete="username" inputmode="email" enterkeyhint="next" value="${esc(AU.email)}">
+        <div class="au-pw" style="margin-top:10px"><input class="input" id="auPw" type="${AU.pwShow ? "text" : "password"}" aria-label="パスワード" autocomplete="current-password" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="パスワード" maxlength="72" value="${esc(AU.pw)}"><button class="linkish" type="button" data-au="pw-show" aria-pressed="${!!AU.pwShow}">${AU.pwShow ? "隠す" : "表示"}</button></div>${auMsg()}</div><div class="spacer"></div>`;
+    foot = `<div class="au-two"><button class="cta" type="button" data-au="pw-login"${dis}>ログイン</button><button class="cta alt" type="button" data-au="pw-signup"${dis}>新規登録</button></div><button class="ghost" type="button" data-au="pw-forgot">パスワードを忘れたとき</button>`;
   } else if(s === "pwset"){
     const v = AU.pw, ok = pwOk(v);
     top = `${auTop("")}<div class="hero"><p class="eyebrow">アカウント</p><h1>パスワードを<br>${AU.pwHad ? "変える" : "設定する"}</h1>
@@ -22166,6 +22169,7 @@ document.addEventListener("click", async e => {
   if(a === "close"){ track("auth_close", AU.flow + ":" + AU.step); authClose(); return; }
   if(a === "to-login"){ AU.flow = "login"; AU.step = AU.pwNew ? "pw" : "login"; AU.pw = AU.pwNew; AU.pwNew = ""; AU.msg = ""; authRender(); return; }
   if(a === "demo"){ track("auth_demo", AU.step); authClose(); try{ localStorage.setItem("soramemo.onboarded", "1"); }catch(_){} if(!demo) $("toggleDemo").click(); return; }
+  if(a === "to-way"){ AU.step = "way"; AU.pw = ""; AU.pwNew = ""; AU_CAP.want = false; AU.msg = ""; AU.err = false; authRender(); return; }
   if(a === "to-pw" || a === "to-code"){ const em = $("auEmail"); if(em) AU.email = em.value.trim(); AU.step = a === "to-pw" ? "pw" : "login"; AU.pw = ""; AU.pwNew = ""; AU_CAP.want = false; AU.msg = ""; AU.err = false; authRender(); return; }
   if(a === "pw-show"){ AU.pwShow = !AU.pwShow; const i = $("auPw"); if(i) AU.pw = i.value; authRender(); return; }
   if(a === "pw-login"){ AU.pwNew = ""; return auPwLogin(); }
@@ -22185,7 +22189,7 @@ document.addEventListener("click", async e => {
     track("terms", "disagree:" + AU.flow); auSetPending(""); srvCacheDrop(user && user.id);
     await authSignOut();
     user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; await reload();
-    AU.flow = "login"; AU.step = "login"; authRender();
+    AU.flow = "login"; AU.step = "way"; authRender();
     auSay("同意いただけなかったため、ログアウトしました。同意するまでは記録をサーバーに保存できません。登録しなくてもデモで試せます。", true); return; }
 });
 // ロボット除け：登録の画面にも1つ置く（ホームのログイン欄とは別の確認）
@@ -22315,7 +22319,7 @@ function authFirst(){
   if(!SERVER || onbSeen()) return;
   if(user){ onbDone(); return; }
   if(demo || $("dAuth").open) return;
-  AU.first = true; authOpen("login", "login"); track("onb", "open");
+  AU.first = true; authOpen("login", "way"); track("onb", "open");
 }
 $("dAuth").addEventListener("close", () => { if(AU.first && !$("dAuth").open){ AU.first = false; onbDone(); } });
 /* ---------- ホーム：ログインしていない人の「試せます」と、次のフライト（O6） ---------- */
@@ -22363,7 +22367,7 @@ document.addEventListener("click", e => {
   const a = b.dataset.obreg;
   if(a === "later"){ track("obreg", "later"); OB_PEND = null; $("dObReg").close(); say("登録しなかったため、印は押されていません。登録すると、次から印を押せます。", true); ckNote(); return; }
   if(a === "login"){ track("obreg", "login"); AU.email = String($("obRegEmail").value || "").trim() || AU.email; $("dObReg").close(); authOpen("login", "pw"); return; }
-  if(a === "apple"){ track("obreg", "apple"); $("dObReg").close(); authOpen("login", "login"); auApple(); return; }
+  if(a === "apple"){ track("obreg", "apple"); $("dObReg").close(); authOpen("login", "way"); auApple(); return; }
   if(a === "send"){
     const v = String($("obRegEmail").value || "").trim();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ obRegSay("メールアドレスを確かめてください。"); return; }
@@ -22560,7 +22564,7 @@ function syncNotices(){
 }
 const noticeObs = new MutationObserver(syncNotices); NOTICES.forEach(id => noticeObs.observe($(id), { attributes:true, attributeFilter:["hidden"] }));
 syncNotices();
-$("mpLogin").onclick = () => { $("dSettings").close(); authOpen("login"); };
+$("mpLogin").onclick = () => { $("dSettings").close(); authOpen("login", "way"); };
 /* ---------- 小さな動き（11/25 本人 OK「全部」・見本 design/micro・CSS は style の最後の「小さな動き」） ----------
    01 押す縮み・03 つまみ・13 シートは CSS だけ。ここは 02 タブの点・04 ピン・05 札・06 骨組み・07 数字・09 並べ替え・10 コピー・11 鈴・12 もう一度。
    動きを減らす設定では状態だけ変える（CSS 側で動きを止める）。振動と音は入れない */
