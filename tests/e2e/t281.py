@@ -69,6 +69,25 @@ async def main():
             await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); openTabPicker('test')"); await pg.wait_for_timeout(300)
             await same(pg, f'[{per}] 開き直しても3つが同じ:', 'home,ops,sg,book,log')
             await c.close()
+        # 1b. どの保存の並びから、どの1行をどこへ動かしても、3つが同じ順になる（総当たり）
+        c = await ctx(b, "localStorage.setItem('soramemo.persona','spot');"); pg = await page(c, errs); await pg.evaluate("openTabPicker('test')")
+        bad = await pg.evaluate("""() => { const perm = a => a.length < 2 ? [a] : a.flatMap((x, i) => perm([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r])), out = []; let n = 0;
+          const real = viewPrefsPush; viewPrefsPush = () => {};
+          for(const p of perm(['ops','home','book','log','sg'])) for(let i = 0; i < 4; i++) for(let j = 0; j < 4; j++){ if(i === j) continue;
+            LAYOUT = { off:{}, order:{}, tabs:[...p] }; TP.order = null; applyLayout(); const o = [...tpOrder()]; o.splice(j, 0, ...o.splice(i, 1)); tpReorder(o); n++;
+            const r = """ + ORDER + """, want = ['home', ...o.filter(v => p.includes(v))].join(); if(r.list !== want || r.mini !== want || r.bar !== want) out.push([p.join(), i, j, r]); }
+          viewPrefsPush = real; return [n, out.length, out[0]]; }""")
+        check('どの並びから動かしても3つが同じ順（1440通り）:', bad[0] == 1440 and bad[1] == 0, bad)
+        # 1c. 途中で指が取り消し（pointercancel）になっても、離した所の並びになる。ホームより上へ動かしたら、動かない理由を出す
+        await pg.evaluate("LAYOUT = null; TP.order = null; loSave(); loChanged('test')")
+        await pg.evaluate("""() => { const h = document.querySelector('[data-tp-h="ops"]'), r = h.getBoundingClientRect(), x = r.left + 22, y = r.top + 22;
+          const pe = (t, y) => h.dispatchEvent(new PointerEvent(t, { bubbles:true, cancelable:true, pointerId:77, pointerType:'touch', clientX:x, clientY:y }));
+          const te = (t, y) => h.dispatchEvent(new TouchEvent(t, { bubbles:true, cancelable:true, touches:t === 'touchend' ? [] : [new Touch({ identifier:1, target:h, clientX:x, clientY:y })] }));
+          pe('pointerdown', y); te('touchmove', y + 10); pe('pointercancel', y + 10); te('touchmove', y + 70); te('touchend', y + 70); }""")
+        await same(pg, '途中で pointercancel になっても並べ替わる:', 'home,book,ops,log')
+        await touch_drag(c, pg, '[data-tp-h="book"]', '.tprow.lock')
+        check('ホームより上へ動かすと理由を出す:', 'ホームはいつも1番目' in await pg.inner_text('#dTabs .tpmsg')); await same(pg, 'そのとき並びは変わらない:', 'home,book,ops,log')
+        await c.close()
         # 2. 撮影の構成のまま（自分で変えていない）
         c = await ctx(b, "localStorage.setItem('soramemo.persona','spot');"); pg = await page(c, errs); await pg.evaluate("openTabPicker('test')"); await pg.wait_for_timeout(300)
         await same(pg, '撮影の構成のままでも3つが同じ:', 'home,ops,book,log')
