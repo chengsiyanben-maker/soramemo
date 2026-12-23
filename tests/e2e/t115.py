@@ -32,26 +32,20 @@ async def main():
         b = await p.chromium.launch()
         for i, (name, err, want) in enumerate(CASES):
             c, pg, errs = await page(b, f"window.__otpErr = {err};", shots=(i == 0))
-            # 新規登録の画面
-            await pg.evaluate('authOpen("signup", "email")'); await pg.fill('#auEmail', 'sora@example.jp')
-            await pg.click('#dAuth [data-au=signup-send]'); await pg.wait_for_timeout(250)
-            msg = await pg.inner_text('#auMsg')
-            check('新規登録：' + name, want in msg and (want != BUSY or WORD['signup'] in msg) and await pg.evaluate('AU.step') == 'email', msg)
-            check('新規登録：' + name + '：もう一度押せる', await pg.is_enabled('#dAuth [data-au=signup-send]'))
-            check('新規登録：' + name + '：送った時刻は残さない', await pg.evaluate('localStorage.getItem("soramemo.sentAt")') is None)
-            if i == 0: await pg.screenshot(path=os.path.join(SHOTS, '01-signup-busy.png'))
-            # ログインの画面（登録済みのメール）
+            # ログインの画面（12/23 から新規登録も同じ画面）
             await pg.evaluate('authOpen("login", "login")'); await pg.wait_for_timeout(100)
             await pg.fill('#auEmail', 'sora@example.jp')
             await pg.click('#dAuth [data-au=login-send]'); await pg.wait_for_timeout(250)
             msg = await pg.inner_text('#auMsg')
-            check('ログイン：' + name, want in msg and (want != BUSY or WORD['login'] in msg) and await pg.evaluate('AU.step') == 'login', msg)
+            check('ログイン：' + name, want in msg and await pg.evaluate('AU.step') == 'login', msg)
+            check(name + '：もう一度押せる', await pg.is_enabled('#dAuth [data-au=login-send]'))
+            check(name + '：送った時刻は残さない', await pg.evaluate('localStorage.getItem("soramemo.sentAt")') is None)
             if i == 0: await pg.screenshot(path=os.path.join(SHOTS, '02-login-busy.png'))
             check(name + '：エラーなし', not errs, errs); await c.close()
         # 送れたときは今まで通りコードの画面へ
         c, pg, errs = await page(b, "")
-        await pg.evaluate('authOpen("signup", "email")'); await pg.fill('#auEmail', 'sora@example.jp')
-        await pg.click('#dAuth [data-au=signup-send]'); await pg.wait_for_timeout(250)
+        await pg.evaluate('authOpen("login", "login")'); await pg.fill('#auEmail', 'sora@example.jp')
+        await pg.click('#dAuth [data-au=login-send]'); await pg.wait_for_timeout(250)
         check('送れたときはコードの画面', await pg.evaluate('AU.step') == 'code')
         check('送れたとき：エラーなし', not errs, errs); await c.close()
         await b.close()

@@ -71,7 +71,7 @@ async def main():
         await pg.evaluate(CLOSE)
         for w, h in ((440, 956), (375, 812)):
             await pg.set_viewport_size({'width':w,'height':h})
-            r = await pg.evaluate("""(full) => [...document.querySelectorAll('dialog[id]')].filter(d => !full.includes(d.id) && !['dAp3d','dLocWhy'].includes(d.id)).map(d => { const b = d.querySelector('.dlg') || d; const s = document.createElement('div'); s.style.cssText = 'height:2400px;flex:none'; b.append(s); d.showModal(); const y = Math.round(d.getBoundingClientRect().top); d.close(); s.remove(); return [d.id, y]; }).filter(x => x[1] < 62)""", list(FULL))
+            r = await pg.evaluate("""(full) => [...document.querySelectorAll('dialog[id]')].filter(d => !full.includes(d.id) && !['dAp3d'].includes(d.id)).map(d => { const b = d.querySelector('.dlg') || d; const s = document.createElement('div'); s.style.cssText = 'height:2400px;flex:none'; b.append(s); d.showModal(); const y = Math.round(d.getBoundingClientRect().top); d.close(); s.remove(); return [d.id, y]; }).filter(x => x[1] < 62)""", list(FULL))
             check(f'3 長い中身でも上の端が時計の下（{w}×{h}）', r == [], r)
         await b.close()
     check('ページのエラーなし', not errs, errs[:3])
