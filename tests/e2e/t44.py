@@ -19,7 +19,7 @@ async def main():
           __fake.db.manual_flights.push({id:900, from_airport:id('HND'), to_airport:id('KIX'), flown_on:'2025-06-06', airline:null}); }""")
         # ホームのログイン欄はなくしたので、右上の「ログイン」から開くログインの画面で入る
         await pg.click('#openSettings'); await pg.wait_for_timeout(200)
-        await pg.fill('#auEmail', 'me@example.com'); await pg.click('#dAuth [data-au=login-send]'); await pg.wait_for_timeout(200)
+        await pg.click('#dAuth [data-au=to-code]'); await pg.fill('#auEmail', 'me@example.com'); await pg.click('#dAuth [data-au=login-send]'); await pg.wait_for_timeout(200)
         print('コード欄:', await pg.is_visible('#auCode'))
         await pg.fill('#auCode', '111111'); await pg.dispatch_event('#auCode', 'input'); await pg.click('#dAuth [data-au=verify]'); await pg.wait_for_timeout(300); print('違うコード:', (await pg.inner_text('#auStep')).replace('\n',' ')[-40:])
         await pg.fill('#auCode', '12345678'); await pg.dispatch_event('#auCode', 'input'); await pg.click('#dAuth [data-au=verify]'); await pg.wait_for_timeout(700)
