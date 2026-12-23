@@ -11,7 +11,7 @@ def check(name, ok, detail=''):
     print(('OK  ' if ok else 'NG  ') + name + (('  ' + str(detail)) if detail != '' else ''))
     if not ok: fails.append(name)
 URL = 'https://apps.apple.com/jp/app/id6843208033'
-LS = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.native.locwhy','1');"
+LS = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1');"
 CAP = LS + "window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: () => ({}), Plugins: {} };"
 SETUP = """() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); const id = i => IATA[i].id, t0 = Date.parse('2026-02-01T08:00:00+09:00');
   S = blank(); S.checkins = [{a:id('HND'),t:t0,acc:20,term:null},{a:id('CTS'),t:t0+7.2e6,acc:20,term:null}];
