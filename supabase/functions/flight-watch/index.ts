@@ -5,6 +5,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { notifyFlights } from "../_shared/alert_push.ts";
 import { type Airport, blankWatch, callsignsFor, onRoute, type Sched, type Seen, step, type Watch, loadCalib, loadModeCalib } from "../_shared/flight_watch.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const JSON_HEADERS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" };
@@ -18,7 +19,8 @@ async function airports() {
   return AIRPORTS;
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   await loadCalib(() => admin.from("eta_calib").select("iata, taxi, extra"));
   await loadModeCalib(() => admin.from("eta_calib_mode").select("iata, mode, extra"),
     (iatas) => admin.from("ops_log").select("iata, at, obs_mode, est_mode").in("iata", iatas).gt("at", new Date(Date.now() - 20 * 60_000).toISOString()).order("at", { ascending: false }).limit(200));

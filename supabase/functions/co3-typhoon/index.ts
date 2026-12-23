@@ -6,13 +6,15 @@
 //   取る電文は1回に12件まで。一覧が読めないときは何も変えない（それまでの予報を残す）
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { approachDays, jstDay, latestPerEvent, parseTyphoon, typhoonFeedUrls } from "../_shared/co3_typhoon.js";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const J = { "Content-Type": "application/json" };
 const UA = { "User-Agent": "soramemo (co3-typhoon)" };
 const FEED = "https://www.data.jma.go.jp/developer/xml/feed/extra.xml";
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   try {
     const r = await fetch(FEED, { headers: UA, signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error(`feed ${r.status}`);

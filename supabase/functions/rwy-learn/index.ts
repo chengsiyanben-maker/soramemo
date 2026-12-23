@@ -7,6 +7,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { type Ap, type Pt, samplesOf, tracksOf } from "../_shared/rwy_track.ts";
 import RW from "../_shared/jp_runways.json" with { type: "json" };
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const J = { "Content-Type": "application/json" };
@@ -16,6 +17,7 @@ const PARTS = 8;
 const SKIP = new Set(["HND", "NRT"]);
 
 Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   const u = new URL(req.url), hours = Math.min(36, Math.max(1, Number(u.searchParams.get("hours")) || 24));
   const to = new Date(), from = new Date(to.getTime() - hours * 3600_000);
   const win = { from: Math.floor(from.getTime() / 1000), to: Math.floor(to.getTime() / 1000) };

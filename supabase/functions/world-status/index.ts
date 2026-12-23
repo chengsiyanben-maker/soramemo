@@ -7,13 +7,15 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { FAA_URL, isStale, parseNas } from "../_shared/faa_nas.ts";
 import { notifyFlights } from "../_shared/alert_push.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const JSON_HEADERS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" };
 const H = 3600_000;
 const NOTIFY_KINDS = ["closure", "ground_stop", "gdp"];
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   const t0 = Date.now();
   try {
     let xml: string;

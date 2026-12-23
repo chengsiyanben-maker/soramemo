@@ -14,11 +14,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { FAM_KEYS } from "../_shared/spot_push.ts";
 import { APNS_TOKEN_RE, apnsReady, apnsToken, isApns } from "../_shared/apns.ts";
+import { clientIp } from "../_shared/client_ip.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const J = { ...CORS, "Content-Type": "application/json" };
 const res = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: J });
+
+const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 // 通知を送ってよい宛先（各ブラウザの配信サービス）だけ受け付ける
 const PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com|web\.push\.apple\.com)\//;
@@ -78,6 +81,10 @@ Deno.serve(async (req) => {
     await admin.from("push_subs").delete().eq("endpoint", endpoint);
     return res({ ok: true, removed: true });
   }
+  // 申し込みの回数：同じ接続元は10分に60回、全体は10分に3,000回まで（取り消しは数えない）。数えられないときは通す
+  const over = async (key: string, limit: number) => (await admin.rpc("rl_check", { p_key: key, p_limit: limit, p_window_sec: 600 })).data === false;
+  const ip = clientIp(req.headers);   // 接続元が分からないときは、全体の上限だけ
+  if (await over("push-sub:all", 3000) || (ip !== "unknown" && await over("push-sub:ip:" + (await sha(ip)).slice(0, 32), 60))) return res({ error: "too_many" }, 429);
   const row = { endpoint, p256dh, auth, airports, flights, sp_airports, sp_regs, ...(hasSpot ? spot : { spot_iata: null, spot_kinds: [] as string[], spot_lead: 5, spot_regs: [] as string[], spot_flights: [] as string[], spot_fams: [] as string[], spot_livs: [] as string[] }), ...(hasGa ? ga : { ga_airports: [] as string[], ga_kinds: [] as string[], ga_quiet: false, ga_gap: 3 }) };
   // 夜の静かな時間：送られてきたときだけ書く（古い画面からの申し込みでは前の設定のまま。はじめての行は列のはじめの値 true）
   if (typeof b.quiet_night === "boolean") Object.assign(row, { quiet_night: b.quiet_night });

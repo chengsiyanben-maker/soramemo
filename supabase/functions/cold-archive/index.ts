@@ -2,11 +2,13 @@
 //   置けたことを読み直して確かめてから、データベースから消す（cold_done は、行数が変わっていたら消さない）
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { COLD_BUCKET, coldBefore, coldPath, gunzip, gzip } from "../_shared/cold.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const J = { "Content-Type": "application/json" };
 
 Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   const lim = Math.min(40, Math.max(1, Number(new URL(req.url).searchParams.get("limit")) || 12));
   const { data: cands, error } = await admin.rpc("cold_candidates", { p_before: coldBefore(), p_limit: lim });
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: J });
