@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """JAL と ANA の全機体の一覧（data/fleet_jal_ana.json）を、位置の記録と見比べる。読むだけで、一覧は書き換えない。
 
-  python3 tools/fleet_check.py            足りない機体・飛んでいない機体を出す（600機ほどを1機ずつ聞くので、10分ほどかかる）
+  python3 tools/fleet_check.py            足りない機体・飛んでいない機体を出す（900機ほどを3機ずつ聞くので、数分かかる）
   python3 tools/fleet_check.py --listed   一覧にある機体だけ見る
 
 見るもの：
@@ -12,6 +12,7 @@
   ・スプリング・ジャパン（JA01GR〜）は JAL の便名でも飛ぶが、この一覧には入れていない（ZIPAIR・Peach も）
 """
 import collections, gzip, json, os, re, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = open(os.path.join(ROOT, "web", "config.js"), encoding="utf-8").read()
 URL = re.search(r'supabaseUrl: "([^"]+)"', CFG)[1]; KEY = re.search(r'supabaseAnonKey: "([^"]+)"', CFG)[1]   # 公開してよい鍵（anon）
@@ -29,6 +30,10 @@ def history(reg):
             if i == 2: raise
             time.sleep(2 * (i + 1))
 
+def ask(item):
+    try: return *item, history(item[0]), None
+    except OSError as e: return *item, [], str(e)
+
 def main():
     d = json.load(open(os.path.join(ROOT, "data", "fleet_jal_ana.json"), encoding="utf-8"))
     raw = d["raw"]; listed = {r: k for k in d["list"] for r in k["regs"]}
@@ -39,10 +44,9 @@ def main():
             p = line.split(";")
             if len(p) > 2 and re.fullmatch(r"JA-?[0-9A-Z]{3,4}", p[1]) and p[2] in TYPES: cand.setdefault(p[1], p[2])
     idle, new, wrong, bad = [], [], [], []
-    for reg, ty in sorted(cand.items()):
-        try: legs = history(reg)
-        except OSError as e: bad.append(f"{reg} {e}"); continue
-        time.sleep(.1)
+    with ThreadPoolExecutor(3) as ex: rows = list(ex.map(ask, sorted(cand.items())))   # 本番の記録に負担をかけないよう、同時に3つまで
+    for reg, ty, legs, err in rows:
+        if err: bad.append(f"{reg} {err}"); continue
         cs = collections.Counter((x.get("callsign") or "")[:3] for x in legs); top = cs.most_common(1)[0][0] if cs else ""
         types = collections.Counter(x["type"] for x in legs if x.get("type")); seen = types.most_common(1)[0][0] if types else ""
         k = listed.get(norm(reg))
