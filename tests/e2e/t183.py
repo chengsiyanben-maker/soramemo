@@ -95,20 +95,19 @@ async def main():
         # ---- 375×667：同意の画面・補足の字・押せる所 ----
         c, pg, errs = await newpage(b, 375, 667)
         await pg.evaluate("authOpen('signup', 'terms')"); await pg.wait_for_timeout(300)
-        vis = await pg.evaluate("""(() => { const H = innerHeight, r = s => document.querySelector(s).getBoundingClientRect(); const a = r('#dAuth .agree'), b = r('#dAuth [data-au=agree]');
+        vis = await pg.evaluate("""(() => { const H = innerHeight, r = s => document.querySelector(s).getBoundingClientRect(); const a = r('#dAuth .agree1'), b = r('#dAuth [data-au=agree]');
           return { agreeBottom:a.bottom, ctaBottom:b.bottom, H, scrollable: $('dAuth').scrollHeight > $('dAuth').clientHeight }; })()""")
-        check('375×667：同意のチェックが最初の画面に見える', vis['agreeBottom'] <= vis['H'], vis)
+        check('375×667：何に同意するかの文が最初の画面に見える', vis['agreeBottom'] <= vis['H'], vis)
         check('375×667：「同意してはじめる」が最初の画面に見える', vis['ctaBottom'] <= vis['H'], vis)
         await pg.screenshot(path=os.path.join(SHOTS, '03-terms-667.png'))
-        await pg.click('#dAuth .agree'); await pg.wait_for_timeout(50)
-        check('チェックを入れるとボタンが押せる（下に固定したまま）', await pg.is_enabled('#dAuth [data-au=agree]'))
+        check('チェックなしで押せる（12/23・ボタン1つで同意）', await pg.is_enabled('#dAuth [data-au=agree]'))
         await pg.evaluate("$('dAuth').scrollTop = 1e4"); await pg.wait_for_timeout(80)
         top = await pg.evaluate("document.querySelector('#dAuth .pts li:last-child').getBoundingClientRect().bottom <= document.querySelector('#auFoot').getBoundingClientRect().top + 1")
         check('下まで送ると3つ目の項目がボタンに隠れない', top)
-        cr = await pg.evaluate(CONTRAST, '#dAuth .pts li small, #dAuth .agree small')
+        cr = await pg.evaluate(CONTRAST, '#dAuth .pts li div, #dAuth .agree1, #dAuth .note')
         check('同意の画面の補足の字は 4.5:1 以上', cr and min(cr) >= 4.5, cr)
         # ログインの画面・名前・コード
-        for stp, sel in [('login', '#dAuth .note'), ('email', '#dAuth .note, #dAuth .lead'), ('name', '#dAuth .note, #dAuth .prev small'), ('location', '#dAuth .row small')]:
+        for stp, sel in [('login', '#dAuth .note'), ('name', '#dAuth .note, #dAuth .prev small')]:
             await pg.evaluate(f"(() => {{ AU.flow = '{'login' if stp == 'login' else 'signup'}'; AU.step = '{stp}'; authRender(); }})()"); await pg.wait_for_timeout(80)
             cr = await pg.evaluate(CONTRAST, sel)
             check(f'{stp} の補足の字は 4.5:1 以上', cr and min(cr) >= 4.5, cr)

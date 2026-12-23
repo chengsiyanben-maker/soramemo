@@ -1,7 +1,7 @@
 import os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
 # パスワードでのログイン（12/15 本人「パスワードも入れるか」「1.0で」）
-#   ログインの画面 →「パスワードでログイン」→ 違うパスワードは断る → 正しいパスワードで入る（ロボット除けなし＝アプリの道：サーバーの pw-login → setSession）
+#   ログインの画面 → 上の切り替えで「パスワード」→ 違うパスワードは断る → 正しいパスワードで入る（ロボット除けなし＝アプリの道：サーバーの pw-login → setSession）
 #   マイページの「パスワード」→ 設定する（8文字以上・英字と数字）→ 設定済みになる／忘れたときはメールのコードへ戻る
 #   偽のサーバー（fake_sb.js）を使う。本物の Supabase には接続しない
 import asyncio
@@ -29,7 +29,7 @@ async def main():
         c, pg, errs = await page(b, "window.__pw = 'sora1234';")
         await pg.evaluate('authOpen("login", "login")'); await pg.wait_for_timeout(100)
         t = await pg.inner_text('#dAuth')
-        check('ログインの画面に「パスワードでログイン」', 'パスワードでログイン' in t and 'パスワードはありません' not in t, t[-200:])
+        check('ログインの画面で「メールのコード」「パスワード」を選べる', 'メールのコード' in t and 'パスワード' in t and await pg.locator('#dAuth .au-way button').count() == 2, t[-200:])
         await pg.fill('#auEmail', 'sora@example.jp')
         await pg.click('#dAuth [data-au=to-pw]'); await pg.wait_for_timeout(100)
         check('パスワードの画面へ（メールは引き継ぐ）', await pg.evaluate('AU.step') == 'pw' and await pg.input_value('#auEmail') == 'sora@example.jp')
@@ -89,6 +89,33 @@ async def main():
         await pg.fill('#auPw', 'password1'); await pg.click('#auFoot [data-au=pw-save]'); await pg.wait_for_timeout(300)
         msg = await pg.inner_text('#auMsg'); check('弱いパスワードの案内', '弱すぎる' in msg and await pg.evaluate('$("dAuth").open'), msg)
         check('3. エラーなし', not errs, errs); await c.close()
+        # 4. パスワードでの新規登録：メールはコードで1回だけ確かめる → 同意 → パスワードを設定
+        NEWP = "[{user_id:'u1', display_name:null, persona:'unanswered', terms_version:null, privacy_version:null, agreed_at:null}]"
+        async def signup(init):
+            c, pg, errs = await page(b, init)
+            await pg.evaluate('authOpen("login", "pw")'); await pg.wait_for_timeout(100)
+            await pg.fill('#auEmail', 'new@example.jp'); await pg.fill('#auPw', 'abc'); await pg.click('#dAuth [data-au=pw-signup]'); await pg.wait_for_timeout(100)
+            check('短いパスワードでは送らない', '8文字以上' in await pg.inner_text('#auMsg') and await pg.evaluate('!window.__otp && AU.step === "pw"'))
+            await pg.fill('#auPw', 'sora2026x'); await pg.click('#dAuth [data-au=pw-signup]'); await pg.wait_for_timeout(300)
+            check('新規登録 → コードの画面（確認は1回だけと書く）', await pg.evaluate('AU.step') == 'code' and '1回だけ' in await pg.inner_text('#dAuth') and await pg.evaluate('!window.__updateUser'))
+            await pg.fill('#auCode', '12345678'); await pg.dispatch_event('#auCode', 'input'); await pg.click('#dAuth [data-au=verify]'); await pg.wait_for_timeout(700)
+            return c, pg, errs
+        c, pg, errs = await signup(f"window.__profiles = {NEWP}; window.__viewPrefs = []; window.__userCreatedAt = new Date().toISOString();")
+        check('コード → 同意（まだパスワードは設定しない）', await pg.evaluate('AU.step') == 'terms' and 'パスワードも設定します' in await pg.inner_text('#dAuth') and await pg.evaluate('!window.__updateUser && !window.__agree'))
+        await pg.click('#dAuth [data-au=agree]'); await pg.wait_for_timeout(900); u = await pg.evaluate('window.__updateUser')
+        check('同意 → 登録が終わり、決めたパスワードを設定', not await pg.evaluate('$("dAuth").open') and await pg.evaluate('!!window.__agree') and u and u.get('password') == 'sora2026x' and u.get('data', {}).get('pw_set') is True, u)
+        check('パスワードは残さない（変数・端末の保存）', await pg.evaluate("!AU.pw && !AU.pwNew && !JSON.stringify(localStorage).includes('sora2026x')"))
+        check('4. エラーなし', not errs, errs); await c.close()
+        # 5. 登録のあるメールで「新規登録」：ログインになり、パスワードは変えない
+        c, pg, errs = await signup("window.__userCreatedAt = '2026-10-01T00:00:00Z';")
+        check('登録のあるメール：ログインし、パスワードは変えない', await pg.evaluate('!!user && !$("dAuth").open && !window.__updateUser && !AU.pwNew'), await pg.evaluate('AU.step'))
+        check('5. エラーなし', not errs, errs); await c.close()
+        # 6. 375×667：パスワードの画面もボタンまで収まる
+        c, pg, errs = await page(b, ""); await pg.set_viewport_size({'width':375,'height':667})
+        await pg.evaluate('authOpen("login", "pw")'); await pg.wait_for_timeout(200)
+        r = await pg.evaluate("[...document.querySelectorAll('#auFoot button')].map(e => Math.round(e.getBoundingClientRect().bottom)).concat(innerHeight)")
+        check('375×667：下のボタンが全部見える', max(r[:-1]) <= r[-1], r); r = await pg.evaluate(LINT); check('375×667：押す所 44 以上・はみ出しなし', not r['bad'] and not r['over'], r)
+        check('6. エラーなし', not errs, errs); await c.close()
         await b.close()
     print('errors', fails)
 asyncio.run(main())

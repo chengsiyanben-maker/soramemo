@@ -10,7 +10,7 @@ fails = []
 def check(name, ok, detail=''):
     print(('OK  ' if ok else 'NG  ') + name + (('  ' + str(detail)) if detail != '' else ''))
     if not ok: fails.append(name)
-LS = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.native.locwhy','1');"
+LS = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.install.later','1');"
 CAP = LS + """window.__calls = []; window.__mode = 'ok';
 const dev = { shareFile: async o => { __calls.push(['shareFile', o]); if(__mode === 'fail') throw Object.assign(new Error('x'), {code:'FAILED'}); return { completed: __mode === 'ok' }; },
   saveImage: async o => { __calls.push(['saveImage', o]); if(__mode === 'denied') throw Object.assign(new Error('x'), {code:'DENIED'}); }, tap: async () => { __calls.push(['tap']); } };

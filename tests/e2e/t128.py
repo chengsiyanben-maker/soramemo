@@ -82,8 +82,8 @@ async def main():
             # 5 ログイン画面
             c, pg, errs = await openp(b, h, 'none')
             await pg.evaluate("$('gateLogin').click()"); await pg.wait_for_timeout(800)
-            r = await pg.evaluate("(() => { const e = document.querySelector('#auFoot [data-au=demo]'), s = document.querySelector('#auFoot [data-au=to-signup]'); const a = e.getBoundingClientRect(), b = s.getBoundingClientRect(); return { top: Math.round(a.top), bottom: Math.round(a.bottom), h: Math.round(a.height), below: a.top >= b.bottom, ih: innerHeight }; })()")
-            check(f'{h} ログイン：「デモで試す」は新規登録の下・画面の中・高さ 44 以上', r['below'] and r['bottom'] <= r['ih'] and r['h'] >= 44, r)
+            r = await pg.evaluate("(() => { const e = document.querySelector('#auFoot [data-au=demo]'), s = document.querySelector('#auFoot [data-au=login-send]'); const a = e.getBoundingClientRect(), b = s.getBoundingClientRect(); return { top: Math.round(a.top), bottom: Math.round(a.bottom), h: Math.round(a.height), below: a.top >= b.bottom, ih: innerHeight }; })()")
+            check(f'{h} ログイン：「デモで試す」はログインの下・画面の中・高さ 44 以上', r['below'] and r['bottom'] <= r['ih'] and r['h'] >= 44, r)
             r = await pg.evaluate(HIT + "('#auFoot [data-au=demo]')")
             check(f'{h} ログイン：「デモで試す」が押せる', r['ok'], r)
             await pg.click('#auFoot [data-au=demo]'); await pg.wait_for_timeout(1200)
