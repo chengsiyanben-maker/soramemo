@@ -1,88 +1,87 @@
-import os, sys, json
-HERE=os.path.dirname(os.path.abspath(__file__)); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
-# タブの並び（12/23 本人「変わらない」）：「タブを選ぶ」の一覧の番号・「いまのタブ帯」の見本・本物のタブ帯が、いつも同じ順（ホームは1番目）
-#   前の撮影の構成（いまの空港がホームの左）や、その並びで保存した端末・サーバーの設定でも食い違わない。指での並べ替え・ON／OFF・完了・開き直しも確かめる
-import asyncio, threading, http.server, socketserver, functools
+import os, sys
+HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
+# ログインを切らさない・はじめに登録（12/23 本人「はじめにユーザー登録を済ませてずっとできるように」）
+#   電波が弱くて入場券を取り直せないときも、端末に札があればログインしたまま。空の一覧で残した記録を消さない。保留した印も消さない
+#   ログアウトはこの端末だけ。断られて切れたときは、わけを伝える。iPhone のアプリはキーチェーンの控えから戻す
+#   偽のサーバー（fake_sb.js）を使う。本物の Supabase には接続しない
+import asyncio, json
 from playwright.async_api import async_playwright
+KEY = 'sb-fake-auth-token'
+TOK = json.dumps({'access_token':'old', 'refresh_token':'r1', 'expires_at':1, 'user':{'id':'u1', 'email':'test@example.com', 'created_at':'2026-10-01T00:00:00Z'}})
+PUT = f"localStorage.setItem('{KEY}', {json.dumps(TOK)});"
 fails = []
-def check(label, ok, detail=''):
-    print(label, ok, detail if detail != '' else '')
-    if not ok: fails.append(label)
-class Quiet(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *a): pass
-srv = socketserver.TCPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=WORK)); PORT = srv.server_address[1]
-threading.Thread(target=srv.serve_forever, daemon=True).start()
-URL = f'http://127.0.0.1:{PORT}/index_server_test.html'
-ORDER = """(() => { const names = { 'ホーム':'home', '図鑑':'book', 'フライト':'log', '修行':'sg', 'いまの空港':'ops', '成績':'stats' };
-  const list = [...document.querySelectorAll('#dTabs .tprow:not(.off)')].map(r => [+r.querySelector('.tpn').textContent, r.dataset.tp || 'home']);
-  return { num:list.map(x => x[0]).join(), list:list.map(x => x[1]).join(),
-    mini:[...document.querySelectorAll('#dTabs .tpbar .tpmini b span')].map(s => names[s.textContent.trim()]).join(),
-    bar:[...document.querySelectorAll('nav.tabs button')].filter(b => !b.hidden).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(b => b.dataset.v).join() }; })()"""
-BAR = "[...document.querySelectorAll('nav.tabs button')].filter(b => !b.hidden).map(b => b.dataset.v).join()"
-async def same(pg, label, want):
-    o = await pg.evaluate(ORDER); n = len(want.split(','))
-    check(label, o['list'] == o['mini'] == o['bar'] == want and o['num'] == ','.join(str(i + 1) for i in range(n)), o)
-async def ctx(b, init):
-    c = await b.new_context(viewport={'width':390,'height':844}, has_touch=True, is_mobile=True, timezone_id='Asia/Tokyo')
-    await c.add_init_script("localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.onboarded','1');" + init)
+def check(name, ok, detail=''):
+    print(('OK  ' if ok else 'NG  ') + name + (('  ' + str(detail)) if detail != '' else ''))
+    if not ok: fails.append(name)
+async def ctx(b):
+    c = await b.new_context(viewport={'width':390,'height':844})
     await c.route('https://cdn.jsdelivr.net/npm/@supabase/**', lambda r: r.fulfill(path=os.path.join(HERE,'fake_sb.js'), content_type='application/javascript'))
-    await c.route('https://fake.supabase.co/**', lambda r: r.fulfill(status=200, body='[]', content_type='application/json', headers={'Access-Control-Allow-Origin':'*'}))
     return c
-async def page(c, errs, login=False):
-    pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.goto(URL); await pg.wait_for_load_state('load'); await pg.wait_for_timeout(800)
-    if login: await pg.evaluate('__fake.login()'); await pg.wait_for_timeout(1200)
-    await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
-    return pg
-# 指（タッチ）で ≡ を持って動かす
-async def touch_drag(c, pg, frm, to):
-    s = await c.new_cdp_session(pg); h = await pg.locator(frm).bounding_box(); t = await pg.locator(to).bounding_box()
-    x, y0, y1 = h['x'] + h['width'] / 2, h['y'] + h['height'] / 2, t['y'] + t['height'] / 2 + (-10 if t['y'] < h['y'] else 10)
-    await s.send('Input.dispatchTouchEvent', {'type':'touchStart', 'touchPoints':[{'x':x, 'y':y0}]})
-    for k in range(1, 16):
-        await s.send('Input.dispatchTouchEvent', {'type':'touchMove', 'touchPoints':[{'x':x, 'y':y0 + (y1 - y0) * k / 15}]}); await pg.wait_for_timeout(20)
-    await s.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]}); await pg.wait_for_timeout(400)
-OLD = json.dumps({'off':{}, 'order':{}, 'tabs':['ops','home','book','log','sg']})
+async def openp(c, init=''):
+    pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    if init: await pg.add_init_script(init)
+    await pg.goto('file://'+os.path.join(WORK,'index_server_test.html')); await pg.wait_for_load_state('load')
+    await pg.wait_for_function('document.readyState === "complete" && typeof render === "function" && typeof sb !== "undefined" && !!sb'); await pg.wait_for_timeout(1000)
+    return pg, errs
+ST = "({ u:user && user.id, n:S.flights.length, at:S_CACHE_AT, late:AUTH_LATE, dlg:$('dAuth').open, msg:$('msg').textContent })"
+CAP = """window.__kc = { v:%s, calls:[] }; window.Capacitor = { isNativePlatform:() => true, getPlatform:() => 'ios', Plugins:{ SoraDevice:{
+  keepGet:async() => { __kc.calls.push('get'); return __kc.v ? { value:__kc.v } : {}; }, keepSet:async o => { __kc.calls.push('set'); __kc.v = o.value; }, keepClear:async() => { __kc.calls.push('clear'); __kc.v = null; } } } };"""
 async def main():
+    allerr = []
     async with async_playwright() as p:
-        b = await p.chromium.launch(); errs = []
-        # 1. 本人の画面と同じ：いまの空港がホームより前のまま保存されている端末
-        for per in ['spot', 'all']:
-            c = await ctx(b, f"if(!localStorage.getItem('t.set')){{ localStorage.setItem('t.set','1'); localStorage.setItem('soramemo.persona','{per}'); localStorage.setItem('soramemo.layout', {json.dumps(OLD)}); }}")
-            pg = await page(c, errs); await pg.evaluate("openTabPicker('test')"); await pg.wait_for_timeout(300)
-            await same(pg, f'[{per}] 前の並びが残っていても、一覧・見本・タブ帯が同じ順:', 'home,ops,book,log,sg')
-            await pg.screenshot(path=os.path.join(WORK, f't276_{per}.png'))
-            await touch_drag(c, pg, '[data-tp-h="ops"]', '.tprow[data-tp="log"]')
-            await same(pg, f'[{per}] 指で動かすと3つともその場で変わる:', 'home,book,log,ops,sg')
-            await touch_drag(c, pg, '[data-tp-h="ops"]', '.tprow.lock')
-            await same(pg, f'[{per}] いちばん上まで動かすとホームのすぐ次:', 'home,ops,book,log,sg')
-            await touch_drag(c, pg, '[data-tp-h="sg"]', '.tprow[data-tp="book"]')
-            await same(pg, f'[{per}] もう1つ動かす:', 'home,ops,sg,book,log')
-            await pg.click('#dTabs [data-tp-off="sg"]'); await pg.wait_for_timeout(200)
-            await same(pg, f'[{per}] OFF がその場で変わる:', 'home,ops,book,log')
-            await pg.click('#dTabs [data-tp-on="sg"]'); await pg.wait_for_timeout(200)
-            await same(pg, f'[{per}] ON にすると行の場所に戻る:', 'home,ops,sg,book,log')
-            await pg.click('#dTabs .tpdone'); await pg.wait_for_timeout(200)
-            check(f'[{per}] 完了のあとも残る:', await pg.evaluate(BAR) == 'home,ops,sg,book,log')
-            await pg.reload(); await pg.wait_for_timeout(1000)
-            check(f'[{per}] 開き直しても残る:', await pg.evaluate(BAR) == 'home,ops,sg,book,log', await pg.evaluate(BAR))
-            await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); openTabPicker('test')"); await pg.wait_for_timeout(300)
-            await same(pg, f'[{per}] 開き直しても3つが同じ:', 'home,ops,sg,book,log')
-            await c.close()
-        # 2. 撮影の構成のまま（自分で変えていない）
-        c = await ctx(b, "localStorage.setItem('soramemo.persona','spot');"); pg = await page(c, errs); await pg.evaluate("openTabPicker('test')"); await pg.wait_for_timeout(300)
-        await same(pg, '撮影の構成のままでも3つが同じ:', 'home,ops,book,log')
-        check('撮影の構成は、これまでどおりいまの空港から開く:', await pg.evaluate('currentView()') == 'ops'); await c.close()
-        # 3. サーバーに前の並びが残っている人（ログイン）。動かすとサーバーにも残り、もう一度読んでも戻らない
-        c = await ctx(b, "window.__viewPrefs = [{user_id:'u1', prefs:{base:'spot', layout:" + OLD + "}, fmt:3}];"); pg = await page(c, errs, True)
-        await pg.evaluate("openTabPicker('test')"); await pg.wait_for_timeout(300)
-        await same(pg, 'サーバーの前の並びでも3つが同じ:', 'home,ops,book,log,sg')
-        await touch_drag(c, pg, '[data-tp-h="ops"]', '.tprow[data-tp="book"]'); await pg.wait_for_timeout(900)
-        await same(pg, 'ログイン中に動かす:', 'home,book,ops,log,sg')
-        sv = await pg.evaluate("__fake.db.user_view_prefs[0].prefs.layout.tabs.join()")
-        check('サーバーにも同じ並びが残る:', sv == 'home,book,ops,log,sg', sv)
-        await pg.evaluate("vpApply(__fake.db.user_view_prefs[0].prefs)"); await pg.wait_for_timeout(200)
-        await same(pg, 'サーバーから読み直しても戻らない:', 'home,book,ops,log,sg'); await c.close()
-        await b.close(); check('画面のエラーなし:', not errs, errs)
+        b = await p.chromium.launch()
+        # 1 はじめて：選ぶまで出る。選んだら次から出ない
+        c = await ctx(b); pg, e = await openp(c); allerr += e
+        check('1 はじめて開くと登録の画面', (await pg.evaluate(ST))['dlg'])
+        await pg.close(); pg, e = await openp(c); allerr += e
+        check('1 選ばずに閉じた人には、次も出る', (await pg.evaluate(ST))['dlg'])
+        await pg.click('#dAuth [data-au=close]'); await pg.close(); pg, e = await openp(c); allerr += e
+        check('1 「登録しないで見る」を選んだら、次からは出ない', not (await pg.evaluate(ST))['dlg'])
+        await pg.click('#openSettings'); await pg.wait_for_timeout(150)
+        check('1 自分で開いたログインの画面は、いつもの「あとで」', 'あとで' == (await pg.inner_text('#dAuth [data-au=close]')).strip())
+        await c.close()
+        c = await ctx(b); pg, e = await openp(c, 'window.__startSession = true;'); allerr += e
+        check('1 ログインしている人には出ない（済みの印がなくても）', not (await pg.evaluate(ST))['dlg'])
+        # 2 記録を読んでから、電波が弱い（入場券を取り直せない）ときに開き直す
+        for _ in range(40):   # 混んでいるときは読み込みを待つ
+            if await pg.evaluate("!!localStorage.getItem('soramemo.cache.u1')"): break
+            await pg.wait_for_timeout(250)
+        n = await pg.evaluate('S.flights.length'); await pg.close()
+        pg, e = await openp(c, PUT + 'window.__noSession = true;'); allerr += e
+        r = await pg.evaluate(ST)
+        check('2 ログインしたまま・残した記録が出る・登録の画面は出ない', r['u'] == 'u1' and r['n'] == n and n > 0 and r['at'] > 0 and r['late'] and not r['dlg'], r)
+        q = await pg.evaluate("""(async () => { localStorage.setItem(qKey(), JSON.stringify([{ a:IATA.HND.id, ts:Date.now(), cid:'x1', lat:35.55, lon:139.78 }])); window.__rpcs = []; await flushQueue(true); return { q:qLoad().length, rpc:(window.__rpcs || []).filter(x => /check/.test(x)) }; })()""")
+        check('2 入場券がない間は、保留した印を送らず残す', q['q'] == 1 and not q['rpc'], q)
+        await pg.evaluate("__fake.emit('INITIAL_SESSION', null)"); await pg.wait_for_timeout(300)
+        check('2 「はじめの確かめ：なし」ではログアウトしない', await pg.evaluate("user && user.id") == 'u1')
+        check('2 残した記録を空で上書きしない', await pg.evaluate("JSON.parse(localStorage.getItem('soramemo.cache.u1')).s.flights.length") == n)
+        await pg.evaluate("localStorage.removeItem(qKey()); window.__noSession = false; window.__startSession = true; sb.auth.getSession().then(r => __fake.emit('TOKEN_REFRESHED', r.data.session))"); await pg.wait_for_timeout(1200)
+        r = await pg.evaluate(ST)
+        check('2 取り直せたら、サーバーから読み直す', r['u'] == 'u1' and r['at'] == 0 and not r['late'] and r['n'] == n, r)
+        # 3 サーバーに断られた（本当に切れた）
+        await pg.evaluate(f"localStorage.removeItem('{KEY}'); __fake.emit('SIGNED_OUT', null)"); await pg.wait_for_timeout(900)
+        r = await pg.evaluate(ST)
+        check('3 本当に切れたときは、わけを伝える', r['u'] is None and 'もう一度ログイン' in r['msg'], r)
+        await c.close()
+        # 4 ログアウトはこの端末だけ
+        c = await ctx(b); pg, e = await openp(c, 'window.__startSession = true; window.__signOutEvent = true;'); allerr += e
+        await pg.evaluate("window.__startSession = false; $('logout').click()"); await pg.wait_for_timeout(900)
+        r = await pg.evaluate("({ o:window.__signOut, u:user, m:$('msg').textContent })")
+        check('4 ログアウトはこの端末だけ・期限切れの文は出ない', r['o'] == {'scope':'local'} and r['u'] is None and '期限' not in r['m'], r)
+        await c.close()
+        # 5 iPhone のアプリ：画面の保存領域が消えても、キーチェーンの控えから戻る
+        c = await ctx(b); pg, e = await openp(c, CAP % json.dumps(TOK) + 'window.__noSession = true;'); allerr += e
+        r = await pg.evaluate(f"({{ u:user && user.id, t:!!localStorage.getItem('{KEY}'), dlg:$('dAuth').open }})")
+        check('5 控えから戻す・登録の画面は出ない', r == {'u':'u1', 't':True, 'dlg':False}, r)
+        await c.close()
+        c = await ctx(b); pg, e = await openp(c, CAP % 'null' + PUT + 'window.__startSession = true;'); allerr += e
+        check('5 ログインしていれば控えを置く', await pg.evaluate("__kc.v") == TOK, await pg.evaluate("__kc.calls"))
+        await pg.evaluate("window.__startSession = false; $('logout').click()"); await pg.wait_for_timeout(700)
+        check('5 ログアウトで控えも消す', await pg.evaluate("__kc.v") is None, await pg.evaluate("__kc.calls"))
+        await c.close()
+        c = await ctx(b); pg, e = await openp(c, "window.Capacitor = { isNativePlatform:() => true, getPlatform:() => 'ios', Plugins:{} }; window.__startSession = true;"); allerr += e
+        check('5 部品のない前のアプリでも動く', await pg.evaluate("user && user.id") == 'u1')
+        await b.close()
+    check('エラーなし', not allerr, allerr[:3])
+    print('全部成功' if not fails else 'NG: ' + ', '.join(fails))
 asyncio.run(main())
-print('fails', fails); sys.exit(1 if fails else 0)
