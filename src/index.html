@@ -3243,14 +3243,21 @@ dialog.psheet .btn1,dialog.psheet .btn2{display:block;width:100%;margin-top:10px
 #v-book .zk-pill svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #v-book .zk-back{margin:2px 0 4px}
 #v-book .zk-link{border:0;background:none;color:var(--bk-sub);font:700 15px var(--gothic);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 6px}
-#v-book .zk-foot{text-align:center;margin:18px 0 0}
+#v-book .zk-foot{text-align:center;margin:18px 0 0}#v-book .zk-tn{font-size:13px;color:var(--bk-sub);margin-right:14px}
 #v-book .zk-lead{font-size:13px;color:var(--bk-sub);margin:8px 2px 0;line-height:1.6}
 #v-book .zk-note{margin:10px 2px 0}
 /* 地方別：右にツメのぶん空ける */
 :root[data-bookseg="air"] #bookAir .zk-main,:root[data-bookseg="air"] #bookAir .zk-back,:root[data-bookseg="air"] #bookAir .book-head,:root[data-bkview="region"][data-bookseg="main"] #zkBody .zk-main,:root[data-bkview="region"][data-bookseg="main"] #bookMain .vwrow,:root[data-bkview="region"][data-bookseg="main"] #zkNotice,:root[data-bkview="region"][data-bookseg="main"] #nvNetBook{margin-right:44px}
-/* 上の「索引」「ほかの図鑑・実績」もツメの左で止める（review-facts-1 の5）。狭い画面では余白を少し詰める */
+/* 上の切り替え・「索引」「実績」もツメの左で止める（review-facts-1 の5）。狭い画面では余白を少し詰める */
 :root[data-bkview="region"][data-bookseg="main"] #v-book .zk-ttl{margin-right:44px}
 @media (max-width:380px){:root[data-bkview="region"][data-bookseg="main"] #v-book .zk-ttl{gap:6px}:root[data-bkview="region"][data-bookseg="main"] #v-book .zk-ttl .zk-pill{padding:0 11px}}
+/* 空港｜機体（12/24） */
+#v-book .zk-ttl h2.sr,#v-book #bookLiv h2.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#v-book .zk-side{display:flex;flex:none;width:148px;margin-right:auto;padding:3px;gap:2px;border-radius:999px;background:#E4E8EE}#bookHead[hidden],#v-book #zkIdxBtn[hidden]{display:none}
+@media (max-width:340px){#v-book .zk-side{width:112px}}
+#v-book .zk-side button{flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;border-radius:999px;background:none;color:var(--bk-sub);font:700 16px var(--gothic);cursor:pointer}
+#v-book .zk-side button[aria-pressed="true"]{background:var(--bk-card);color:var(--bk-ink);font-weight:800;box-shadow:0 2px 8px -3px rgba(15,23,42,.28)}#v-book .zk-side button:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+[data-night="on"] #v-book .zk-side,[data-palette="board"] #v-book .zk-side{background:#141B24}[data-night="on"] #v-book .zk-side button[aria-pressed="true"],[data-palette="board"] #v-book .zk-side button[aria-pressed="true"]{background:#232C38;color:#E8EDF2;box-shadow:inset 0 0 0 1px rgba(220,227,234,.35)}
 #v-book .zk-hero{margin-top:10px;background:var(--hero,#0F1B2D);color:#fff;border-radius:22px;padding:12px 16px 14px}
 #v-book .zk-hero .ht{display:flex;align-items:baseline;gap:6px}
 #v-book .zk-hero .lab{font-size:13px;color:#C9D2DE;font-weight:700;margin-right:4px}
@@ -3277,11 +3284,10 @@ dialog.psheet .btn1,dialog.psheet .btn2{display:block;width:100%;margin-top:10px
 #v-book .zk-ap.glow{outline:3px solid var(--c);outline-offset:2px}
 #v-book .zk-ap>span{flex-shrink:0}
 #v-book .zk-back-h{margin:22px 2px 0;font:700 13px var(--gothic);color:var(--bk-sub)}
-#v-book .zk-book.zk-home{padding-left:30px}#v-book .zk-home .gt{font-size:22px;color:var(--bk-sub);margin-left:4px}
 #v-book .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px))}
-/* 沖縄の下には「記号の意味」と「もう1つの図鑑」のカードが続く（12/23）。その高さの分だけ、沖縄の扉を上まで送るための余白を減らす */
-#v-book #zkBody .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px) - 300px)}
-@media (max-height:700px){#v-book #zkBody .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px) - 130px)}}
+/* 沖縄の下には「記号の意味」・「基地」・「もう1つの図鑑」のカードが続く（12/23）。その高さの分だけ、沖縄の扉を上まで送るための余白を減らす */
+#v-book #zkBody .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px) - 386px)}
+@media (max-height:700px){#v-book #zkBody .zk-rg:last-of-type{min-height:calc(100dvh - var(--zk-safe,0px) - var(--zk-tabbar,84px) - 216px)}}
 #v-book .zk-door .bar{flex:1;margin-left:8px;height:5px;border-radius:3px;background:var(--bk-track);overflow:hidden}
 #v-book .zk-door .bar i{display:block;height:100%;background:var(--c);border-radius:3px}
 /* そろえた枠（高さ104・3つ並び） */
@@ -3416,7 +3422,7 @@ dialog.psheet .btn1,dialog.psheet .btn2{display:block;width:100%;margin-top:10px
 #v-book .zk-irow .tx{flex:1;min-width:0}#v-book .zk-irow .tx b{display:block;font-size:15px;line-height:1.4}#v-book .zk-irow .tx small{display:block;font-size:13px;color:var(--bk-sub)}
 #v-book .zk-irow .st{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--bk-sub);white-space:nowrap}
 #v-book .zk-irow .st .zk-stp{width:20px;height:20px}
-/* ほかの図鑑・実績 */
+/* 図鑑の行（基地） */
 #v-book .zk-book{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;margin-top:10px;padding:12px 16px 12px 14px;border:0;border-radius:22px;background:var(--bk-card);box-shadow:var(--bk-shadow);text-align:left;font-family:var(--gothic);color:var(--bk-ink);position:relative;overflow:hidden}
 #v-book .zk-book::before{content:"";position:absolute;left:14px;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--c)}
 #v-book .zk-book .ic{width:40px;height:40px;margin-left:8px;flex:none;border-radius:12px;background:var(--zk-wash);display:flex;align-items:center;justify-content:center}
@@ -5134,10 +5140,11 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="row"><button value="no" type="submit">やめる</button><button value="yes" type="submit" class="go">印をもらう</button></div></form></dialog>
 
   <!-- BOOK -->
-  <!-- BOOK（11/9 の決定：右端のツメ＋地方の扉＋そろえた枠。索引・ほかの図鑑・実績・記号の意味は図鑑の中の別の面） -->
+  <!-- BOOK（11/9 の決定：右端のツメ＋地方の扉＋そろえた枠。上の切り替えで「空港」と「機体」。索引・実績・記号の意味などは図鑑の中の別の面） -->
   <section class="view" id="v-book" aria-label="図鑑">
+    <!-- 空港と機体の切り替え（12/24 本人「図鑑さ、空港と機体に分けようか」）。どちらの側でも同じ所に出す。索引は空港の側だけ -->
+    <div id="bookHead"><div class="zk-ttl"><h2 class="sr">図鑑</h2><div class="zk-side" role="group" aria-label="図鑑の種類"><button type="button" data-zkside="main" aria-pressed="true">空港</button><button type="button" data-zkside="liv" aria-pressed="false">機体</button></div><button class="zk-pill" id="zkIdxBtn" type="button" data-zkseg="index"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>索引</button><button class="zk-pill" type="button" data-zkseg="ach">実績</button></div></div>
     <div id="bookMain">
-      <div class="zk-ttl"><h2>図鑑</h2><button class="zk-pill" type="button" data-zkseg="index"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>索引</button><button class="zk-pill" type="button" data-zkseg="others">ほかの図鑑・実績</button></div>
       <div class="onehint" data-hint="book" role="note" hidden><p><b>右のツメで、地方を選べます</b>まだの空港も、押すと中が見られます。</p><button type="button" data-hint-ok>わかった</button></div>
       <div class="nvnet" id="nvNetBook" hidden role="status"></div>
       <div class="viewsw" id="bookViews" role="tablist" aria-label="図鑑の見方"></div>
@@ -5145,7 +5152,6 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
       <div id="zkBody"></div>
     </div>
     <div id="bookIndex" hidden></div>
-    <div id="bookOthers" hidden></div>
     <div id="bookKigou" hidden></div>
     <div id="bookAir" hidden>
       <div class="book-head"><h2>飛行場・滑空場・ヘリポートの図鑑</h2></div>
@@ -5155,7 +5161,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     </div>
     <div id="bookLiv" hidden></div>
     <div id="bookAch" hidden>
-      <button class="zk-pill zk-back" type="button" data-zkseg="others"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>ほかの図鑑・実績</button>
+      <button class="zk-pill zk-back" type="button" data-zkseg="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>図鑑</button>
       <div class="book-head"><h2>実績</h2><span class="p" id="achProg"></span></div>
       <p class="hint">空港の印や回数、路線、距離で達成します。表示（ノーマル・JAL・ANA）に関係なく、すべての記録で数えます。達成した実績を押すと、称号としてホームと共有画像に表示されます。</p>
       <div id="ach"></div>
@@ -8914,7 +8920,7 @@ function km(a, b){ const R=6371, r=Math.PI/180; const dl=(b.lat-a.lat)*r, dn=(b.
 //   判定（印）の決まりは nearestBase のまま。範囲の外のときだけ、先頭（半券に出すもの）を近い順のいちばん上にする。
 //   others＝先頭のほかに 20km 以内（近い順）。20km 以内に民間空港がなく、先頭も民間空港でないときは、いちばん近い民間空港を civ に1つ足す（数には入れない）
 //   「飛行場・滑空場・ヘリポートも出す」（はじめ ON。LAYOUT.nearx === 0 で OFF）を OFF にすると、並びは民間空港だけ（今までの見え方）
-// 飛行場・滑空場・ヘリポートの図鑑の題（11/12 14時49分 本人「A」）：入口・扉の札・ほかの図鑑・実績の行で同じ名前。折るなら「・」のあと（.nw でかたまりごと折る）
+// 飛行場・滑空場・ヘリポートの図鑑の題（11/12 14時49分 本人「A」）：入口・扉の札で同じ名前。折るなら「・」のあと（.nw でかたまりごと折る）
 const ZKX_TITLE = "飛行場・滑空場・ヘリポートの図鑑", ZKX_TITLE_BR = '<span class="nw">飛行場・</span><span class="nw">滑空場・</span><span class="nw">ヘリポートの図鑑</span>';
 const NEAR_KM = 20, NEAR_XK = ["field", "glider", "heli"];
 const nearX = () => { try{ return !(LAYOUT && LAYOUT.nearx === 0); }catch(e){ return true; } };
@@ -9675,20 +9681,26 @@ const VIEW_GROUP = {home:"home", book:"book", log:"log", stats:"stats", co:"game
 const DIRTY = {book:true, log:true, stats:true, ach:true, game:true, sg:true};
 var SG_FORCE = false;   // 修行のタブを開くとき、選んだ画面のまま開く
 function currentView(){ const sec = document.querySelector("section.view.on"); return sec ? sec.id.slice(2) : "home"; }
-// 図鑑の中の面：空港の図鑑（main）・索引（index）・ほかの図鑑・実績（others）・記号の意味（kigou）
-//   ほかの図鑑・実績の中に、飛行場・滑空場（air）・番外編（extra）・機体図鑑（liv。JAL・ANA の全機体と特別塗装機）・実績（ach）
-let BOOK_SEG = "main";
-const BOOK_SEGS = { main:"bookMain", index:"bookIndex", others:"bookOthers", kigou:"bookKigou", air:"bookAir", extra:"bookExtra", liv:"bookLiv", ach:"bookAch" };
+// 図鑑の中の面：上の切り替えの2つ＝空港（main）・機体（liv。JAL・ANA の全機体と特別塗装機）。その奥に、索引（index）・記号の意味（kigou）・実績（ach）、
+//   空港の側のいちばん下から開く 飛行場・滑空場・ヘリポート（air）・基地（extra）。12/24 まであった「ほかの図鑑・実績」の一覧はやめた
+//   はじめは空港。選んだ側（空港か機体か）は端末に覚え、次に開いたときもそこから
+let BOOK_SEG = "main", BOOK_SIDE = "main";
+const BOOK_SEGS = { main:"bookMain", index:"bookIndex", kigou:"bookKigou", air:"bookAir", extra:"bookExtra", liv:"bookLiv", ach:"bookAch" };
 function setBookSeg(s){
   if(!BOOK_SEGS[s]) s = "main";
-  BOOK_SEG = s;
+  BOOK_SEG = s; if(s === "main" || s === "liv") BOOK_SIDE = s; else if(s === "air" || s === "extra" || s === "index" || s === "kigou") BOOK_SIDE = "main";
+  $("bookHead").hidden = s !== BOOK_SIDE; $("zkIdxBtn").hidden = s !== "main";
+  document.querySelectorAll("[data-zkside]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.zkside === BOOK_SIDE)));
   for(const [k, id] of Object.entries(BOOK_SEGS)) if($(id)) $(id).hidden = k !== s;
   document.documentElement.dataset.bookseg = s;
 }
-document.documentElement.dataset.bookseg = "main";
+{ let s = "main"; try{ if(localStorage.getItem("soramemo.book.side") === "liv") s = "liv"; }catch(e){} setBookSeg(s); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-zkside]"); if(!b || b.dataset.zkside === BOOK_SEG) return;
+  try{ localStorage.setItem("soramemo.book.side", b.dataset.zkside); }catch(_){}
+  setBookSeg(b.dataset.zkside); trackScreen("book_" + BOOK_SEG); DIRTY.book = true; renderVisible(); window.scrollTo(0, 0); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-zkseg]"); if(!b) return;
-  setBookSeg(b.dataset.zkseg); trackScreen("book_" + BOOK_SEG); DIRTY.book = true; renderVisible(); window.scrollTo(0, 0);
-  const h = document.querySelector(`#${BOOK_SEGS[BOOK_SEG]} h2`); if(h && b.dataset.zkseg !== "main"){ h.tabIndex = -1; h.focus({ preventScroll:true }); } });
+  setBookSeg(b.dataset.zkseg === "back" ? BOOK_SIDE : b.dataset.zkseg); trackScreen("book_" + BOOK_SEG); DIRTY.book = true; renderVisible(); window.scrollTo(0, 0);
+  const h = document.querySelector(`#${BOOK_SEGS[BOOK_SEG]} h2`); if(h && BOOK_SEG !== "main"){ h.tabIndex = -1; h.focus({ preventScroll:true }); } });
 function renderVisible(){
   if(currentView() === "sg"){ if(DIRTY.sg){ DIRTY.sg = false; renderShugyo(); } return; }
   const g = VIEW_GROUP[currentView()];
@@ -9698,7 +9710,6 @@ function renderVisible(){
     if(BOOK_SEG === "ach"){ if(DIRTY.ach){ DIRTY.ach = false; renderAch(); } }
     else if(BOOK_SEG === "liv") renderLivBook();
     else if(BOOK_SEG === "index") renderZkIndex();
-    else if(BOOK_SEG === "others") renderZkOthers();
     else if(BOOK_SEG === "kigou") renderZkKigou();
     else if(DIRTY.book){ DIRTY.book = false; renderBook(); }
     return;
@@ -9744,7 +9755,6 @@ function renderHome(){
 const RG_COL = Object.fromEntries(REGION.map(([r]) => [r, "#0F1B2D"]));   // 進み具合の線などで使う紺1色（前からの呼び名）
 const zkCol = rg => (typeof GOD_COLORS !== "undefined" && GOD_COLORS[rg]) || "#0F1B2D";
 const zkYMD = t => { const d = new Date(t); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`; };
-const ZK_BACK = `<button class="zk-pill zk-back" type="button" data-zkseg="others"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>ほかの図鑑・実績</button>`;
 const ZK_BACK_MAIN = `<button class="zk-pill zk-back" type="button" data-zkseg="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>図鑑</button>`;
 const ZK_CHECK = `<svg class="zk-stp" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5"/><path d="m8 13.5 3.3 3.3L18.5 9"/></svg>`;
 const ZK_YET = `<svg class="zk-stp no" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5"/></svg>`;
@@ -9783,18 +9793,18 @@ function renderBook(){
   renderZkNotice();
   const mode = VIEW.book, box = $("zkBody");
   document.documentElement.dataset.bkview = mode;
-  if(mode === "map") box.innerHTML = zkMapHTML(v, vc, shown);
-  else if(mode === "chron") box.innerHTML = zkChronHTML(v, vc, shown);
+  if(mode === "map") box.innerHTML = zkMapHTML(v, vc, shown) + zkMoreHTML();
+  else if(mode === "chron") box.innerHTML = zkChronHTML(v, vc, shown) + zkMoreHTML();
   else box.innerHTML = zkRegionHTML(v, vc, shown, fa, ua);
   if(mode === "region") zkTsumeSync();
   if(BOOK_SEG === "air"){ $("bookAir").innerHTML = zkAirBookHTML(); zkTsumeSync(); }
-  $("bookExtra").innerHTML = ZK_BACK + `<div class="book-head"><h2>基地</h2></div>` + extraBook(["mil"], "自衛隊の飛行場です。86空港の全国制覇には数えず、別の実績があります。基地の中には入れないので、フェンスの外から押せる距離にしてあります。")
+  $("bookExtra").innerHTML = ZK_BACK_MAIN + `<div class="book-head"><h2>基地</h2></div>` + extraBook(["mil"], "自衛隊の飛行場です。86空港の全国制覇には数えず、別の実績があります。基地の中には入れないので、フェンスの外から押せる距離にしてあります。")
     + extraBook(["secret"], "押せた人だけの秘密の枠です。全クリには数えません。");
   if(ZK_JUMP){ const rg = ZK_JUMP; ZK_JUMP = null; setTimeout(() => zkJump(rg, false), 0); }
 }
 // 地方別：上のカード（16／86 と9地方の数）・地方ごとの扉（上に止まる）・そろえた枠・ターミナル・右端のツメ
 function zkRegionHTML(v, vc, shown, fa, ua){
-  const n = shown.size;
+  const n = shown.size, vt = visitedTerms();
   const rgs = REGION.map(([rg, prefs]) => { const list = zkRegionList(rg); return { rg, prefs, list, got:list.filter(a => shown.has(a.id)).length }; });
   let hero;
   if(!n){
@@ -9811,7 +9821,7 @@ function zkRegionHTML(v, vc, shown, fa, ua){
     <div class="zk-grid">${r.list.map(a => { const on = v.has(a.id), dim = on && FOCUS !== "ALL" && !fa.has(a.id) && !ua.has(a.id), pend = on && FOCUS !== "ALL" && !fa.has(a.id) && ua.has(a.id);
       return zkTile(a, { on, n:vc.get(a.id) || 0, dim, pend }); }).join("")}</div>${zkTermBlock(r.prefs)}</section>`).join("");
   const tsume = `<nav class="zk-tsume" id="zkTsume" aria-label="地方へ飛ぶ">${REGION.map(([rg]) => `<button type="button" data-zkj="${rg}" style="--c:${zkCol(rg)}" aria-label="${rg}へ"><span>${rg}</span></button>`).join("")}</nav>`;
-  return `<div class="zk-main">${hero}${note}${body}<p class="zk-foot"><button class="zk-link" type="button" data-zkseg="kigou">記号の意味</button></p>${zkAirEntryHTML()}</div>${tsume}`;
+  return `<div class="zk-main">${hero}${note}${body}<p class="zk-foot"><span class="zk-tn">ターミナル ${TERMS.filter(t => vt.has(t.id)).length}/${TERMS.length}</span><button class="zk-link" type="button" data-zkseg="kigou">記号の意味</button></p>${zkMoreHTML()}</div>${tsume}`;
 }
 // ツメ：押すとその地方の扉が上に止まる所まで飛ぶ
 function zkJump(rg, smooth = true){
@@ -9967,7 +9977,7 @@ document.addEventListener("click", e => {
 });
 /* ---------- 飛行場・滑空場の図鑑（11/11 18時 本人「今のまま別の図鑑で目立たせる」・11/12 画面案 design/zukan-airfields 3版） ----------
    86 の数に入れない別の図鑑。図鑑の最初の画面に入口のカード、中は空港の図鑑と同じ「ツメ＋地方の扉＋そろえた枠」。
-   ヘリポート（11/12 移行163）もこの図鑑に入れる（本人の答え待ち：印を押せるか・同じ図鑑か）。基地・秘境は今までどおり「ほかの図鑑・実績」の番外編 */
+   ヘリポート（11/12 移行163）もこの図鑑に入れる（本人の答え待ち：印を押せるか・同じ図鑑か）。基地・秘境は「空港」の下のほうの「基地」（extra） */
 const ZKX_KINDS = ["field", "glider", "heli"], ZKX_COL = { field:"#3D7A4E", glider:"#1F7FB6", heli:"#9A7434" };
 const zkxList = () => XA.filter(a => ZKX_KINDS.includes(a.kind));
 // 枠の名前：「滑空場」「飛行場」「空港」「ヘリポート」を外した短い名前。カタカナの語は境目でだけ折る
@@ -10054,7 +10064,7 @@ function zkAirBookHTML(){
         ${!ZKX_YET_OPEN && yet.length > ZKX_YET_N ? `<button type="button" class="more" id="zkxYetMore" aria-expanded="false">残り${yet.length - ZKX_YET_N}か所<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ""}</div>`;
   } else {
     const dt = "";   // 11/25 見直し2回目の7番：地方の見出しの「飛行場・滑空場・ヘリポート」の札は外す（題で分かる）
-    body = `${hero}${one ? "" : `<p class="zk-lead">集めた空港（${A.length}）とは別に数えます。自衛隊の飛行場（基地）は、今までどおり「ほかの図鑑・実績」の中にあります。</p>`}` + rgs.filter(r => r.list.length).map(r => `<section class="zk-rg" id="zkxrg-${r.rg}" data-rg="${r.rg}" style="--c:${zkCol(r.rg)}">
+    body = `${hero}${one ? "" : `<p class="zk-lead">集めた空港（${A.length}）とは別に数えます。自衛隊の飛行場（基地）は、図鑑の「空港」の下のほうにあります。</p>`}` + rgs.filter(r => r.list.length).map(r => `<section class="zk-rg" id="zkxrg-${r.rg}" data-rg="${r.rg}" style="--c:${zkCol(r.rg)}">
     <div class="zk-door"><h3>${r.rg}</h3><b class="num">${r.got}</b><span class="u">/ ${r.list.length}</span>${dt}<button class="zk-up" type="button" data-zk-up aria-label="図鑑の上へ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button></div>
     <div class="zk-grid">${r.list.map(a => zkxTile(a, c.xv.has(a.id), vc.get(a.id) || 0)).join("")}</div></section>`).join("");
   }
@@ -10080,22 +10090,10 @@ document.addEventListener("click", e => {
   const el = $("zkxSeg"); if(el){ const top = el.getBoundingClientRect().top + window.scrollY - 140; window.scrollTo(0, Math.min(y, Math.max(0, top))); }
   const f = document.querySelector(b.dataset.zxk ? `#bookAir [data-zxk="${b.dataset.zxk}"]` : `#bookAir [data-zxv="${b.dataset.zxv}"]`); if(f) f.focus({ preventScroll:true });
 });
-/* ---------- ほかの図鑑・実績（86 の数には入らない） ---------- */
-function renderZkOthers(){
-  const box = $("bookOthers"); if(!box) return;
-  const st = achState(), main = ACH.filter(x => !x.secret), xv = visitedExtra();
-  const cnt = ks => { const l = XA.filter(a => ks.includes(a.kind) && (a.kind !== "secret" || xv.has(a.id))); return [l.filter(a => xv.has(a.id)).length, l.length]; };   // シークレットは押した分だけ数える（数を出さない）
-  let liv = [0, 0]; try{ const all = flaBook(); liv = [all.filter(flaGot).length, all.length]; }catch(e){}
-  const vt = visitedTerms();
-  const ic = { ach:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>', air:'<path d="M3 19h18M7 19l5-9 5 9M12 10V5"/>', extra:'<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/>', liv:'<path d="M2.5 16.5 21 9.5 19 7l-6.5 2.5L7 4.5l-2 .8 3.5 5.3-4 1.6L3 10.5l-1.2.5 1.7 3.4z"/>' };
-  const book = (seg, col, t, sub, [g, all]) => `<button class="zk-book" type="button" data-zkseg="${seg}" style="--c:${col}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[seg]}</svg></span><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="n"><b class="num">${g}</b><span class="u">/ ${all}</span></span></button>`;
-  box.innerHTML = `${ZK_BACK_MAIN}<div class="book-head"><h2>ほかの図鑑・実績</h2></div><p class="zk-lead">ここで集めても「集めた空港」の数は変わりません。</p>
-    ${book("ach", "var(--secret,#7A4FB0)", "実績", "空港の印や回数・路線・距離で達成するもの", [main.filter(x => st.done.has(x.id)).length, main.length])}
-    ${book("air", "var(--field,#3E7D52)", ZKX_TITLE_BR, "定期便のない飛行場・グライダーの滑空場・ヘリポート", cnt(ZKX_KINDS))}
-    ${book("extra", "var(--mil,#2E4A6B)", "基地", "自衛隊の飛行場と、一般の人が行けない飛行場", cnt(["mil", "secret"]))}
-    ${book("liv", "#8A6A2F", "機体図鑑", "JAL・ANA の全機体と、特別塗装機", liv)}
-    <h3 class="zk-back-h">もどる</h3>
-    <button class="zk-book zk-home" type="button" data-zkseg="main" style="--c:var(--bk-ink)"><span class="tx"><b>空港の図鑑</b><small>ターミナル ${TERMS.filter(t => vt.has(t.id)).length}/${TERMS.length}</small></span><span class="n"><b class="num">${visited().size}</b><span class="u">/ ${A.length}</span></span><span class="gt" aria-hidden="true">›</span></button>`;
+/* ---------- 空港の側のいちばん下（86 の数には入らない）：基地と、もう1つの図鑑。どの見方でも出す ---------- */
+function zkMoreHTML(){
+  const xv = visitedExtra(), l = XA.filter(a => a.kind === "mil" || (a.kind === "secret" && xv.has(a.id)));   // シークレットは押した分だけ数える（数を出さない）
+  return `<button class="zk-book" type="button" data-zkseg="extra" style="--c:var(--mil,#2E4A6B)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/></svg></span><span class="tx"><b>基地</b><small>自衛隊の飛行場と、一般の人が行けない飛行場</small></span><span class="n"><b class="num">${l.filter(a => xv.has(a.id)).length}</b><span class="u">/ ${l.length}</span></span></button>${zkAirEntryHTML()}`;
 }
 /* ---------- 記号の意味 ---------- */
 function renderZkKigou(){
@@ -12285,7 +12283,7 @@ async function homeRecheck(){
   }catch(e){ if(e && e.code === 1 && NATIVE) nvLocOffSheet();
     say(e && e.code === 1 ? (NATIVE ? NV_TXT.locDenied : "位置情報の利用が許可されていません。ブラウザかアプリの設定で、このページの位置情報を許可してください。") : "位置を取得できませんでした。電波のよい場所でもう一度押してください。", true); }
 }
-$("recentBook").onclick = () => goTab("book");
+$("recentBook").onclick = () => goTab("book", "main");   // 最近の印（空港）から来たので、空港の側を開く
 $("hsUp").onclick = () => $("homeSheet").sheetGo && $("homeSheet").sheetGo("full");
 $("gateLogin").onclick = () => { track("gate", "login"); authOpen("login", "way"); };
 $("gateDemo").onclick = () => { track("gate", "demo"); if(!demo) $("toggleDemo").click(); };
@@ -17515,8 +17513,7 @@ function renderLivBook(){
     return `<section class="flaco"><h3>${esc(co)}${n(of) === of.length ? `<em>コンプ</em>` : ""}<span>${n(of)} / ${of.length} 機</span></h3>${body}</section>`; }).join("");
   const ex = FLA.mode !== "special" && (FLA.st === "all" || FLA.st === "flown") ? flaExtra().filter(x => FLA.g === "ALL" || x.g === FLA.g) : [];
   const live = [...SPECIAL.values()].filter(p => p && p.reg && LIVERY_NAMES[p.reg] && !book.some(x => x.reg === flaReg(p.reg) && flaGot(x)))[0];
-  box.innerHTML = ZK_BACK + `<div class="book-head"><h2>機体図鑑</h2><span class="p">${n(book)} / ${book.length}</span></div>
-    ${p3EntryHTML()}
+  box.innerHTML = `<h2 class="sr">機体図鑑</h2>${p3EntryHTML()}
     <div class="flakinds" role="group" aria-label="見る塗装">${kind("all", "全部")}${kind("normal", "通常塗装")}${kind("special", "★ 特別塗装")}</div>
     ${live ? `<p class="flalive">まだの「${esc(LIVERY_NAMES[live.reg])}」${esc(live.reg)} がいま飛んでいます</p>` : ""}
     ${chips("g", [["ALL", "全社"], ["JAL", "JAL系"], ["ANA", "ANA系"], ["OTHER", "ほかの会社"]], "会社")}
