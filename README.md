@@ -22,6 +22,7 @@
 | `web/privacy.html` `terms.html` `tokushoho.html` | プライバシーポリシー・利用規約・特定商取引法の表記（ひな形。黄色の欄を埋める） |
 | `supabase/tests/` | 判定のテスト（羽田の実測17地点を含む） |
 | `data/` | 空港データの元（CSV・JSON） |
+| `data/fleet_jal_ana.json` `tools/fleet_check.py` | JAL と ANA のグループの全機体（機体図鑑）。`python3 tools/fleet_check.py` で位置の記録と見比べ、出た機体を発表や報道で確かめてから手で直し、`asof` を変えて組み立てる。月に1回が目安 |
 | `tools/economy_sim.py` | 経済バランスのシミュレーション |
 | `tests/` | テスト（ブラウザ・データベース。判定のテストは `supabase/tests/`） |
 

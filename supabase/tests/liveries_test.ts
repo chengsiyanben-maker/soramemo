@@ -16,17 +16,20 @@ Deno.test("特別塗装機の一覧は、登録記号の形・出典・重複が
 
 Deno.test("まだ始まっていない塗装（from）は出さず、終わる日のあるアライアンス塗装は外れる。スカイチームの名前", () => {
   const m = liveryMap(new Date("2026-10-26"));
-  assertEquals(m.has("JA56AN"), false);   // ポケモンジェット 青：就航日が未発表
+  assertEquals(m.has("JA56AN"), false);   // ポケモンジェット 青：12/12 に就航
+  assertEquals(liveryMap(new Date("2026-12-23")).get("JA56AN")?.name, "ポケモンジェット 青");
   assertEquals(m.has("JA609A"), true);
   assertEquals(m.has("HL7730"), false);   // 11/16 FR24 の出典しかなかったので外した
   assertEquals(m.get("VN-A897")?.name.startsWith("スカイチーム塗装"), true);
   assertEquals(m.get("N375HA")?.name.startsWith("ワンワールド塗装"), true);
+  assertEquals(m.has("JA711A") || m.has("JA712A") || m.has("JA51AN"), false);   // ANA 公式の表（2026-03-31）にない
   assertEquals(m.has("JA731A") || m.has("9V-SRI") || m.has("JA604J"), false);   // 退役・塗り替えで消したもの
 });
 
-Deno.test("2026-11 に足した塗装：GREEN×EXPO は就航日が出るまで出さない、J-AIR 30周年は 2027/3/31 まで", () => {
+Deno.test("2026-11 に足した塗装：GREEN×EXPO は就航日（11/7）まで出さない、J-AIR 30周年は 2027/3/31 まで", () => {
   const m = liveryMap(new Date("2026-11-03"));
-  assertEquals(m.has("JA344J"), false);   // 11月就航予定（日は未発表）
+  assertEquals(m.has("JA344J"), false);   // 11/7 に就航
+  assertEquals(liveryMap(new Date("2026-11-08")).has("JA344J"), true);
   assertEquals(m.get("JA228J")?.name, "J-AIR 創立30周年記念機");
   assertEquals(liveryMap(new Date("2027-04-01")).has("JA228J"), false);
 });
