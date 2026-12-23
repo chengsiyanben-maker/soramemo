@@ -36,7 +36,7 @@ async def main():
         check('はじめは気軽に（ホーム・図鑑・フライトの3つのタブ）:', await pg.evaluate(TABS) == 'home,book,log' and await pg.is_hidden('#personaCard'))
         # 撮影
         await pg.evaluate("setPersona('spot', 'test')"); await pg.wait_for_timeout(1200)   # 11/8 からマイページでひな形は選ばない（前からの人の構成はそのまま動く）
-        check('撮影：タブ:', await pg.evaluate(TABS) == 'ops,home,book,log')
+        check('撮影：タブ:', await pg.evaluate(TABS) == 'home,ops,book,log')
         check('撮影：運用から・撮る人:', await pg.evaluate("currentView()") == 'ops' and await pg.evaluate("VIEW.ops") == 'photo')
         await pg.evaluate("renderPersonaSettings()"); check('撮影：成績はマイページから:', 'data-persona-open="stats"' in await pg.evaluate("mpTilesHTML()"))
         await pg.evaluate("goTab('home')"); await pg.wait_for_timeout(1200)
@@ -65,7 +65,7 @@ async def main():
         check('勧める画面が出る:', await pg.evaluate("$('dPersona').open") and '撮影する人' in (await pg.inner_text('#dPersona')))
         await pg.screenshot(path=os.path.join(WORK, 't62_suggest.png'))
         await pg.click('[data-persona-yes]'); await pg.wait_for_timeout(800)
-        check('この構成にする:', await pg.evaluate("PERSONA") == 'spot' and await pg.evaluate(TABS) == 'ops,home,book,log')
+        check('この構成にする:', await pg.evaluate("PERSONA") == 'spot' and await pg.evaluate(TABS) == 'home,ops,book,log')
         await c.close()
         c = await ctx(b, f"if(!localStorage.getItem('soramemo.usage')) localStorage.setItem('soramemo.usage', {json.dumps(usage)});"); pg = await page(c, errs)
         for _ in range(40):
