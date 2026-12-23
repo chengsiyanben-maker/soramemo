@@ -4,6 +4,7 @@ import { metarRow, tcKey, type TcRow, type WxRow } from "../_shared/wx_archive.t
 import { awcDate, backDates, type TafHour, tafHours, tafRow, type TafRow } from "../_shared/taf.ts";
 import { OPS_AIRPORTS } from "../_shared/ops_core.js";
 import { readShared, writeShared } from "../_shared/edge_cache.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const J = { "Content-Type": "application/json" };
@@ -69,6 +70,7 @@ async function hndNrt(out: Record<string, unknown>, back: boolean) {
 }
 
 Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   const out: Record<string, unknown> = {};
   // 羽田・成田だけの回（cron 'wx-hnd-nrt'、毎時41分。移行198）
   if (new URL(req.url).searchParams.get("part") === "hnt") {

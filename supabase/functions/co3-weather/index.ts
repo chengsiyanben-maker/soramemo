@@ -5,11 +5,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { fetchMetars } from "../_shared/metar.ts";
 import { wxFlags } from "../_shared/co3_wx.js";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   try {
     const { data: aps, error } = await admin.from("airports").select("iata, icao").not("icao", "is", null).not("iata", "is", null);
     if (error) throw error;

@@ -40,12 +40,12 @@ jobs:
       - name: データベースのテスト（すべてのSQLを模擬のデータベースに流す）
         working-directory: tests/sql
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm test
       - name: 運用タブと「空港のいま」の画面のテスト（14空港を作り物の機体で開く）
         working-directory: tests/ops
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
           npm test
 
@@ -131,7 +131,7 @@ jobs:
       - name: 道具を用意する
         run: |
           pip install fonttools brotli
-          cd tools && npm install --no-audit --no-fund
+          cd tools && npm ci --no-audit --no-fund
       # 元のフォント（約10MB）を毎回 GitHub から取らないよう、Actions のキャッシュに残す。
       # 取得先やフォントを変えたら build_font.py が変わるので、キャッシュも作り直される
       - name: 元のフォントをキャッシュから戻す

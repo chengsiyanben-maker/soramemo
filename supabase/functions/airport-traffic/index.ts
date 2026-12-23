@@ -30,6 +30,7 @@ import { activeAirports, slimPlanes, viewPlan } from "../_shared/traffic_view.ts
 import { type Apt, type Cand, onClimbOut, onFinal, pickAirport, refinePhases, runwaysFor } from "../_shared/arr_dest.ts";
 import { tidyPush } from "../_shared/push_text.ts";
 import { type GRunway, groundStep, type GWatch } from "../_shared/ground_moves.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
@@ -692,6 +693,7 @@ Deno.serve(async (req) => {
   const iata = (new URL(req.url).searchParams.get("iata") || "").toUpperCase();
   // 記録用（pg_cron が30秒ごとに呼ぶ）：東・西の円の12空港は毎回、新千歳は毎分の前半、那覇は後半に線を足す
   if (iata === "RECORD") {
+    const no = await jobGate(req, admin); if (no) return no;   // 記録は定期の仕事だけ
     const started = Date.now(), slot = Math.floor(started / 30_000), first = slot % 2 === 0;   // first：毎分の前半の回
     // 問い合わせは1回に3つまで：東の円・西の円と、新千歳か那覇
     const list = [...Object.keys(REGION_OF).filter((k) => k !== "CTS" && k !== "OKA"), first ? "CTS" : "OKA"];

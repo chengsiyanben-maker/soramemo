@@ -9,6 +9,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { jstDates, scheduleRows, type ScheduleRow } from "../_shared/odpt_schedule.ts";
 import { callsignsFor } from "../_shared/flight_watch.ts";
 import { feedDates, putFeedDates } from "../_shared/odpt_date.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const KEY = Deno.env.get("ODPT_CONSUMER_KEY") ?? "";
@@ -28,6 +29,7 @@ async function fetchSchedules(op: string, side: "originAirport" | "destinationAi
 }
 
 Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   if (!KEY) return new Response(JSON.stringify({ skipped: "no key" }), { headers: J });
   const want = (new URL(req.url).searchParams.get("iata") || "").toUpperCase();
   if (want && !AIRPORTS.includes(want)) return new Response(JSON.stringify({ error: "unsupported airport" }), { status: 400, headers: J });

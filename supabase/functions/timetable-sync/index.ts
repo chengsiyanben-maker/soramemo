@@ -7,6 +7,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import { isJpAirport, timetableRows, TT_AIRPORTS } from "../_shared/timetable.ts";
 import { feedDates, putFeedDates } from "../_shared/odpt_date.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const KEY = Deno.env.get("ODPT_CONSUMER_KEY") ?? "";
@@ -26,6 +27,7 @@ async function fetchFrom(op: string, iata: string) {
 }
 
 Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   if (!KEY) return new Response(JSON.stringify({ skipped: "no key" }), { headers: J });
   const want = (new URL(req.url).searchParams.get("iata") || "").toUpperCase();
   if (want && !TT_AIRPORTS.includes(want)) return new Response(JSON.stringify({ error: "unsupported airport" }), { status: 400, headers: J });

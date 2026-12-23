@@ -16,6 +16,7 @@ import { quietNow } from "../_shared/go_around.ts";
 import { fastTargets } from "../_shared/odpt_fast.ts";
 import { LIVERIES } from "../_shared/liveries.ts";
 import { feedDates, putFeedDates } from "../_shared/odpt_date.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ODPT_KEY = Deno.env.get("ODPT_CONSUMER_KEY") ?? "";
@@ -109,6 +110,7 @@ async function fast() {
 }
 
 Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   try {
     if (!ODPT_KEY) return new Response(JSON.stringify({ skipped: "no key" }), { headers: JSON_HEADERS });
     if (new URL(req.url).searchParams.get("diag") === "1") {
