@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 # 機体図鑑：JAL・ANA の全機体と、特別塗装機（ほかの会社・海外も）を1冊で（12/23 本人「コンプは、特別塗装と合体したものを作って見せて」）
 #   1 入口は1つ・全部の数＝通常塗装＋特別塗装・前の図鑑にあった特別塗装機が1機も消えない（海外・ほかの会社も）
 #   2 乗った（JA-988A の書き方も同じ機体に）・見た（100機ずつ、全機ぶん聞く）・一覧にない機体は別に出す
-#   3 塗装・会社・絞り込み・機種を開く・コンプの札・押すと機体の1日・特別塗装の画面からも来られる
+#   3 塗装・会社・絞り込み・機種を開く・コンプの札・押すと機体専用の画面・特別塗装の画面からも来られる
 #   4 「見た」を読めないときは、そう書く（読み直しをくり返さない）　5 幅 390・375 で横にはみ出さない（昼と夜）
 #   偽のサーバーを使う。本物の Supabase には接続しない
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..')); WEB = os.path.join(ROOT, 'web')
@@ -63,20 +63,20 @@ async def main():
         check('100機ずつ、全機ぶん聞く', await pg.evaluate("Math.max(...__calls) <= 100 && __calls.reduce((a, x) => a + x, 0)") == len(al) + len(DATA['raw']), await pg.evaluate('__calls'))
         check('コンプの札（777-300 は2機とも見た・スクートは1機）', 'コンプ' in await pg.inner_text('[data-fla-open="ANA|B773"]') and 'コンプ' in await pg.inner_text('[data-fla-open="ほかの会社の特別塗装機|スクート"]') and await pg.locator('#bookLiv .flahd em').count() == 2)
         for k in ('ANA|B78X', 'JAL|B738'): await pg.click(f'[data-fla-open="{k}"]')
-        check('JA-988A の書き方でも JA988A に乗った', '乗った' in await pg.inner_text('.flaone[data-plane="JA-988A"]') and 'JA988A' in await pg.inner_text('.flaone[data-plane="JA-988A"]'))
-        check('同じ機種の中に、特別塗装機は名前つき・通常塗装は小さく', 'JAL Jubilee Express' in await pg.inner_text('.lvcard[data-plane="JA339J"]') and await pg.locator('.flaone[data-plane="JA301J"]').count() == 1)
+        check('JA-988A の書き方でも JA988A に乗った', '乗った' in await pg.inner_text('.flaone[data-acopen="JA-988A"]') and 'JA988A' in await pg.inner_text('.flaone[data-acopen="JA-988A"]'))
+        check('同じ機種の中に、特別塗装機は名前つき・通常塗装は小さく', 'JAL Jubilee Express' in await pg.inner_text('.lvcard[data-acopen="JA339J"]') and await pg.locator('.flaone[data-acopen="JA301J"]').count() == 1)
         check('開いたあとも押した所に焦点が残る', await pg.evaluate("document.activeElement.dataset.flaOpen") == 'JAL|B738')
         await pg.evaluate("document.querySelector('[data-fla-open=\"JAL|B738\"]').scrollIntoView(); scrollBy(0, -20)"); await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(SHOT, 'book-737.png'))
-        await pg.click('[data-fla="mode:normal"]'); check('通常塗装だけ', await pg.locator('.lvcard').count() == 0 and await pg.locator('.flaone[data-plane="JA339J"]').count() == 0)
+        await pg.click('[data-fla="mode:normal"]'); check('通常塗装だけ', await pg.locator('.lvcard').count() == 0 and await pg.locator('.flaone[data-acopen="JA339J"]').count() == 0)
         await pg.click('[data-fla="mode:special"]'); await pg.evaluate('scrollTo(0,0)'); await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(SHOT, 'book-special.png'))
         check('特別塗装だけ（全部が名前つきで並ぶ）', await pg.locator('.lvcard').count() == len(sp) and await pg.locator('.flahd').count() == 0)
         await pg.click('[data-fla="g:OTHER"]'); t = await pg.inner_text('#bookLiv'); check('ほかの会社・海外の特別塗装機', 'スクート' in t and 'エミレーツ航空' in t and 'FDA' in t and await pg.locator('.lvcard.got').count() == 2)
         await pg.evaluate("document.querySelector('.flaco').scrollIntoView(); scrollBy(0, -120)"); await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(SHOT, 'book-other.png'))
         await pg.click('[data-fla="mode:all"]'); await pg.click('[data-fla="g:ANA"]'); heads = await pg.eval_on_selector_all('#bookLiv .flaco h3', 'l => l.map(x => x.textContent)')
         check('ANA グループだけ', len(heads) == 3 and all('ANA' in h for h in heads), heads)
-        await pg.click('[data-fla-open="ANAウイングス|DH8D"]'); check('位置の記録に出ない機体は「記録外」', '記録外' in await pg.inner_text('.flaone[data-plane="JA841A"]') and 'まだ' in await pg.inner_text('.flaone[data-plane="JA463A"]'))
+        await pg.click('[data-fla-open="ANAウイングス|DH8D"]'); check('位置の記録に出ない機体は「記録外」', '記録外' in await pg.inner_text('.flaone[data-acopen="JA841A"]') and 'まだ' in await pg.inner_text('.flaone[data-acopen="JA463A"]'))
         await pg.click('[data-fla="st:flown"]'); check('乗ったに絞る', await pg.locator('#bookLiv .flahd').count() == 2, await pg.locator('#bookLiv .flahd').count())
-        await pg.click('.flaone[data-plane="JA-988A"]'); await pg.wait_for_timeout(300); check('押すと機体の1日', await pg.evaluate("$('dPlane').open || !!OPS_PL_REG"))
+        await pg.click('.flaone[data-acopen="JA-988A"]'); await pg.wait_for_timeout(300); check('押すと機体専用の画面（機種と会社つき）', await pg.evaluate("$('dAircraft').open && [AC.reg, AC.type, AC.air].join()") == 'JA-988A,B78X,NH')
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); goTab('home'); const x = document.createElement('button'); x.dataset.spbBook = ''; $('dSpecial').append(x); $('dSpecial').showModal(); x.click()"); await pg.wait_for_timeout(400)
         check('特別塗装機の画面の「図鑑」から、特別塗装に絞って開く', await pg.evaluate("!$('dSpecial').open && currentView() === 'book' && !$('bookLiv').hidden && FLA.mode === 'special'") and await pg.locator('.lvcard').count() == len(sp))
         check('画面のエラーがない', not errs, errs); await c.close()

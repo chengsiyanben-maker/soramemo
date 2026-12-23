@@ -4937,6 +4937,13 @@ div.rwdh{cursor:default}
 .p3rows dt{font-size:13px;font-weight:700;color:var(--p3-sub);flex:none}.p3rows dd{margin:0;text-align:right;color:var(--p3-strong)}.p3rows dd b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.p3rows dd i{font-style:normal;font-size:12px;color:var(--p3-sub);font-weight:700;margin-left:2px}
 .p3rows dd small{font-size:13px;font-weight:700}.p3rows dd span{font-size:14px;font-weight:800}
 .p3cmp h2{font-size:18px}
+/* 機体専用の画面（12/22）：3D → この先の運用（予想）→ これまでの運用 */
+dialog.fbx button.fbtile.fvac{position:relative;border:0;text-align:left;font-family:var(--gothic);cursor:pointer;color:var(--fb-ink)}dialog.fbx button.fbtile.fvac:disabled{cursor:default;opacity:1}
+dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute;right:18px;top:20px;width:8px;height:8px;border-top:2.2px solid var(--fb-mute);border-right:2.2px solid var(--fb-mute);transform:rotate(45deg)}
+#dAircraft .p3stage canvas{height:min(40vh,320px)}#dAircraft .acno{display:flex;align-items:center;justify-content:center;min-height:120px;padding:0 24px;font-size:14px;font-weight:700;line-height:1.7;color:var(--p3-sub);text-align:center}
+.achead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.achead h2{font:700 38px/1 var(--sign)!important}.achead em{flex:none;font-style:normal;font-size:13px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--r-now-wash,#FDF0E6);color:var(--r-now,#C2410C)}
+#dAircraft .acsec{margin:26px 2px 0;font-size:19px;font-weight:800;color:var(--p3-strong)}#dAircraft .acsec small{margin-left:8px;font-size:12.5px;font-weight:700;color:var(--p3-sub)}
+#dAircraft .rtlw{margin-top:0}#dAircraft .rtlw .rtl{margin-top:10px}#dAircraft .rwmap{margin-top:12px}
 .p3leg{display:flex;gap:14px;margin:8px 0 0;font-size:12.5px;font-weight:700;color:var(--p3-sub)}.p3leg span{display:inline-flex;align-items:center;gap:6px}
 .p3leg i{width:14px;height:14px;border-radius:4px;background:#8B95A3}.p3leg i.ot{background:#6B7280;opacity:.6}
 .p3top{position:relative;margin:12px 0 14px;border-radius:16px;background:var(--p3-tile)}.p3top canvas{display:block;width:100%;height:220px}
@@ -5377,6 +5384,7 @@ div.rwdh{cursor:default}
 <dialog id="dData" class="spfull" aria-label="データの使い方"><div class="dlg" id="dDataBody"></div></dialog>
 <dialog id="dThatDay" class="spfull" aria-label="あの日の空"><div class="dlg" id="dThatDayBody"></div></dialog>
 <dialog id="dPlane" class="spfull" aria-label="機体の1日"><div class="dlg" id="dPlaneBody"></div></dialog>
+<dialog id="dAircraft" class="spfull p3dlg" aria-label="機体専用の画面"><div class="dlg" id="dAircraftBody"></div></dialog>
 <dialog id="dP3" class="spfull p3dlg" aria-label="機種の3D"><div class="dlg" id="dP3Body"></div></dialog>
 <dialog id="dRotConf" class="spsheet rtlw" aria-label="確からしさ"><div class="dlg" id="dRotConfBody"></div></dialog>
 <dialog id="dTrend" class="spfull" aria-label="空港の傾向"><div class="dlg" id="dTrendBody"></div></dialog>
@@ -10462,7 +10470,7 @@ function fbOpenView(key){
     ? `<div class="fbtile"><small>距離（空港どうしの直線）</small><div><b>${fmtKm(e.km)}</b><small>km</small></div></div><div class="fbtile"><small>空の上</small><div><b>—</b></div><small class="s">便・空の上・距離には入れません</small></div>`
     : `<div class="fbtile"><small>空の上</small><div>${e.min != null ? fbDur(e.min) : "<b>—</b>"}</div>${e.kind === "fly" ? `<small class="s">${e.src ? FB_SRC_TXT[e.src] : "目安・チェックインの時刻から"}</small>` : `<small class="s">記録帳の便（時刻なし）</small>`}</div>
        <div class="fbtile"><small>距離</small><div><b>${fmtKm(e.km)}</b><small>km</small></div><small class="s">区間 ${fmtKm(mi.mi)} マイル</small></div>
-       ${e.kind === "fly" ? `<div class="fbtile"><small>機体</small><div><b id="fvReg">—</b></div><small class="s" id="fvType">記録がありません</small></div>
+       ${e.kind === "fly" ? `<button type="button" class="fbtile fvac" id="fvAc" disabled><small>機体</small><div><b id="fvReg">—</b></div><small class="s" id="fvType">記録がありません</small></button>
        <div class="fbtile"><small>座席</small><div><b>${f.seat ? esc(f.seat) : "—"}</b></div><small class="s">${f.seat ? "記録した席" : "記録がありません"}</small></div>` : ""}`;
   $("dFbViewBody").innerHTML = `<div class="fvtop"><button type="button" class="fbback" data-fbclose="dFbView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>フライト</button><span class="sp"></span>
       ${e.kind === "fly" ? `<button type="button" class="fbpill" data-fvshare="${e.key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>共有</button>` : ""}
@@ -10476,7 +10484,7 @@ function fbOpenView(key){
     <div class="fbcard"><ul class="fbrows">${sameRt.slice(0, 20).map(fbRowHTML).join("")}</ul></div>`;
   if(!$("dFbView").open) $("dFbView").showModal();
   $("dFbView").scrollTop = 0;
-  if(e.kind === "fly") fbFacts(f).then(x => { if(FB_VIEW !== e || !x) return; if(x.reg){ $("fvReg").textContent = x.reg; } if(x.type || x.aircraft){ $("fvType").textContent = x.type ? typeName(x.type) : x.aircraft; } else if(x.reg) $("fvType").textContent = ""; });
+  if(e.kind === "fly") fbFacts(f).then(x => { if(FB_VIEW !== e || !x) return; if(x.reg){ $("fvReg").textContent = x.reg; const b = $("fvAc"); b.disabled = false; b.dataset.acopen = x.reg; b.dataset.actype = x.type || x.aircraft || ""; b.dataset.acair = f.airline || ""; b.setAttribute("aria-label", `機体 ${x.reg} の画面を開く`); } if(x.type || x.aircraft){ $("fvType").textContent = x.type ? typeName(x.type) : x.aircraft; } else if(x.reg) $("fvType").textContent = ""; });
 }
 // この便の機体（毎日の記録から。サーバーの版だけ）
 async function fbFacts(f){ const k = factKey(f); if(!k) return null; if(!FACTS.has(k)){ try{ await loadFacts(); }catch(e){} } return FACTS.get(k) || null; }
@@ -17019,9 +17027,9 @@ function renderLivBook(){
   const chips = (k, list, lab) => `<div class="lvtabs" role="group" aria-label="${lab}">${list.map(([v, l]) => `<button class="chip" type="button" data-fla="${k}:${v}" aria-pressed="${FLA[k] === v}">${l}</button>`).join("")}</div>`;
   const kind = (v, l) => { const a = inG.filter(MODE[v]), g = n(a); return `<button type="button" class="flakind k-${v}" data-fla="mode:${v}" aria-pressed="${FLA.mode === v}"><span>${l}</span><b>${g}<small>/ ${a.length}</small></b>${bar(g, a.length)}</button>`; };
   const how = x => { const f = last(x.flown), s = last(x.seen); return f ? `乗った ${md(f.t)}${x.sp && f.no ? ` ${esc(f.no)}` : ""}` : s ? `見た ${md(s.t)}${x.sp ? ` ${esc(placeShort(s.iata))}` : ""}` : FLEET_JP.nopos.includes(x.reg) ? "記録外" : "まだ"; };
-  const raw = x => esc(FLEET_JP.raw[x.reg] || x.reg), cls = x => flaGot(x) ? "got" : "no";
-  const card = (x, sub) => `<button class="lvcard ${cls(x)}" data-plane="${raw(x)}" type="button"><b>${esc(x.reg)}</b><span class="nm">★ ${esc(x.sp)}</span><small>${sub ? esc(sub) + "・" : ""}${how(x)}</small></button>`;
-  const tile = x => `<button class="flaone ${cls(x)}" data-plane="${raw(x)}" type="button"><b>${esc(x.reg)}</b><small>${how(x)}</small></button>`;
+  const to = x => `data-acopen="${esc(FLEET_JP.raw[x.reg] || x.raw || x.reg)}" data-actype="${esc(x.g === "OTHER" ? "" : x.ty)}" data-acair="${{ JAL:"JL", ANA:"NH" }[x.g] || ""}"`, cls = x => flaGot(x) ? "got" : "no";
+  const card = (x, sub) => `<button class="lvcard ${cls(x)}" ${to(x)} type="button"><b>${esc(x.reg)}</b><span class="nm">★ ${esc(x.sp)}</span><small>${sub ? esc(sub) + "・" : ""}${how(x)}</small></button>`;
+  const tile = x => `<button class="flaone ${cls(x)}" ${to(x)} type="button"><b>${esc(x.reg)}</b><small>${how(x)}</small></button>`;
   const recent = (a, b) => Math.max(0, ...b.flown.map(f => f.t), ...b.seen.map(s => s.t)) - Math.max(0, ...a.flown.map(f => f.t), ...a.seen.map(s => s.t));
   // 開いた中身：名前のある特別塗装機を先に大きく、通常塗装は小さく
   const grid = (l, sub) => { const sp = l.filter(x => x.sp).sort(recent), nm = l.filter(x => !x.sp); return (sp.length ? `<div class="lvgrid">${sp.map(x => card(x, sub(x))).join("")}</div>` : "") + (nm.length ? `<div class="flagrid">${nm.map(tile).join("")}</div>` : ""); };
@@ -17041,7 +17049,7 @@ function renderLivBook(){
     ${chips("st", [["all", "すべて"], ["flown", `乗った ${base.filter(ST.flown).length}`], ["seen", `見た ${base.filter(ST.seen).length}`], ["not", `まだ ${base.filter(ST.not).length}`]], "絞り込み")}
     ${FLA_ERR ? `<p class="hint" role="status">「見た」の記録を読めませんでした。図鑑を開き直すと、もう一度読みます。</p>` : ""}
     ${cos || `<p class="hint">${FLA.mode === "normal" && FLA.g === "OTHER" ? "ほかの会社は、特別塗装機だけを入れています。" : "まだありません。"}</p>`}
-    ${ex.length ? `<section class="flaco"><h3>一覧にない機体<span>${ex.length} 機</span></h3><p class="hint">JAL・ANA の便で乗った機体のうち、上の一覧に入っていないもの（退役した機体、新しく入った機体、ほかの会社が飛ばす共同運航便など）。数には入れていません。</p><div class="flagrid">${ex.map(x => `<button class="flaone got" type="button" data-plane="${esc(x.raw)}"><b>${esc(x.reg)}</b><small>${esc(typeName(x.ty))}・${md(x.t)}</small></button>`).join("")}</div></section>` : ""}
+    ${ex.length ? `<section class="flaco"><h3>一覧にない機体<span>${ex.length} 機</span></h3><p class="hint">JAL・ANA の便で乗った機体のうち、上の一覧に入っていないもの（退役した機体、新しく入った機体、ほかの会社が飛ばす共同運航便など）。数には入れていません。</p><div class="flagrid">${ex.map(x => `<button class="flaone got" type="button" ${to(x)}><b>${esc(x.reg)}</b><small>${esc(typeName(x.ty))}・${md(x.t)}</small></button>`).join("")}</div></section>` : ""}
     <p class="hint" style="margin-top:12px;font-size:11px">JAL・ANA グループは全部の機体、ほかの会社は特別塗装機だけを入れています。★は特別塗装機とアライアンス塗装機です。機体の一覧は ${esc(spbYmd(FLEET_JP.asof))}時点で、位置の記録（${ADSB_A}・ODbL）などで確かめて そらメモ がまとめたものです。航空会社の公式の一覧ではなく、塗装の期間や機体の入れ替えで違うことがあります。「乗った」は便名を入れたフライト（10月19日以降）の機体、「見た」はチェックインした空港に前後45分で着いた・出た機体（10月22日以降）です。「記録外」は位置の記録に出てこないので、乗っても見ても自動では集まらない機体です（ANAウイングスの古い Q400 と RAC の Q400）。</p>`;
   loadFlaSeen().then(ok => { if(ok && BOOK_SEG === "liv") renderLivBook(); });
   if(!FACTS.size && S.flights.some(f => f.no)) loadFacts().then(() => { if(BOOK_SEG === "liv" && FACTS.size) renderLivBook(); });
@@ -17210,7 +17218,7 @@ function rwMapSVG(days, allEst, big){
     const a = l.dep, b = l.diverted_to || l.arr, p1 = P(a), p2 = P(b); if(!p1 || !p2 || a === b) continue;
     for(const c of [a, b]) cnt[c] = (cnt[c] || 0) + 1;
     const k = [a, b].sort().join("-"), i = seen[k] || 0; seen[k] = i + 1;
-    const [x1, y1] = p1, [x2, y2] = p2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, off = (6 + i * 2.2) * ([a, b].sort()[0] === a ? 1 : -1);
+    const [x1, y1] = p1, [x2, y2] = p2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, off = (6 + Math.min(i, 9) * 2.2) * ([a, b].sort()[0] === a ? 1 : -1);
     const cx = (x1 + x2) / 2 - dy / L * off, cy = (y1 + y2) / 2 + dx / L * off;
     paths.push(`<path class="lg age${Math.min(day.age, 4)} d${day.age}${allEst || l.est ? " est" : ""}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`);
     pts.push(p1, p2); }
@@ -17436,7 +17444,8 @@ function predSteps(d){
   for(const n of d.next || []){
     let t = null;
     if(reg){ const m = /^(\d{1,2}):(\d{2})$/.exec(String(n.time || ""));
-      if(m){ t = Date.parse(`${day0}T${m[1].padStart(2, "0")}:${m[2]}:00+09:00`); if(Number.isFinite(prev)) while(t < prev) t += 864e5; } }
+      if(m && n.day) t = Date.parse(`${n.day}T${m[1].padStart(2, "0")}:${m[2]}:00+09:00`);
+      else if(m){ t = Date.parse(`${day0}T${m[1].padStart(2, "0")}:${m[2]}:00+09:00`); if(Number.isFinite(prev)) while(t < prev) t += 864e5; } }
     else t = Date.parse(n.std);
     const sh = Number(n.share), seen = Number(n.seen), plan = n.src === "livery";
     // 時刻表の予想（predict_rotation）の seen は同じ曜日を2回と数えた点数なので、回数は少なめ（半分）に見て、画面には出さない
@@ -22655,7 +22664,8 @@ function p3Back(){
   if(P3.page === "stage" && P3.from === "list"){ P3.page = "list"; P3.code = null; return p3Draw(); }
   $("dP3").close();
 }
-function p3Free(){ for(const v of [P3V, P3C]) if(v){ try{ v.ro && v.ro.disconnect(); v.r.dispose(); v.r.forceContextLoss(); }catch(e){} } P3V = P3C = null; }
+function p3Drop(v){ if(!v) return; v.dead = true; try{ v.ro && v.ro.disconnect(); v.liv && v.liv.dispose(); v.envRT && v.envRT.dispose(); v.r.dispose(); v.r.forceContextLoss(); }catch(e){} }
+function p3Free(){ p3Drop(P3V); p3Drop(P3C); P3V = P3C = null; }
 // keep：数だけ変わったとき（乗った回数）は3D を作り直さない
 function p3Draw(keep){
   const body = $("dP3Body"); if(!body || !P3) return;
@@ -22681,7 +22691,7 @@ function p3ListHTML(){
     <div class="p3tabs" role="group" aria-label="絞り込み">${T.map(([k, l]) => `<button type="button" class="p3pill" data-p3tab="${k}" aria-pressed="${P3.tab === k}">${l}</button>`).join("")}</div>
     ${sec("日本の航空会社", "日本の航空会社の機種")}${sec("海外の航空会社", "海外の航空会社の機種")}
     ${pick.length ? "" : `<p class="hint">まだ乗った機種がありません。便名を入れたフライトに、毎日の記録から機種が付きます（運航の翌朝）。</p>`}
-    <p class="p3note">絵は、その機種の3D を色なしで描いた止まった絵です。ロゴや塗装の絵柄は描いていません。機体図鑑とは別の、見るためのページです。</p>`;
+    <p class="p3note">絵は、その機種の3D を色なしで描いた止まった絵です。機体図鑑とは別の、見るためのページです。</p>`;
 }
 // ---- 展示台（案A a1）と、くわしい寸法（a2）＋同じ縮尺で比べる（b3） ----
 const p3Num = (v, u) => v == null || v === "" ? "—" : `${esc(String(v))}<i>${u}</i>`;
@@ -22706,7 +22716,7 @@ function p3StageHTML(){
     return top + stage + `<div class="p3card2"><h2>${esc(s["機種"])}</h2><p class="sub">${esc([s["メーカー"], s["エンジン"]].filter(Boolean).join("・"))}</p>${dims}
       <div class="p3airh"><b>会社の色</b><small>日本での運航例：${esc(s["日本での運航例"] || "—")}</small></div>
       <div class="p3airs" role="group" aria-label="会社の色">${pill("", "色なし", "#8B95A3")}${airs.map(a => pill(a.k, a.name, a.hex)).join("")}</div>
-      <p class="p3note">尾翼と胴体の線の色だけを、会社ごとに塗り分けた見本です。ロゴや塗装の絵柄は描いていません。</p>
+      <p class="p3note">${P3_LIV_NOTE}</p>
       <button type="button" class="p3more" data-p3spec>くわしい寸法<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>${p3RideHTML(code)}`;
   }
   // くわしい寸法：表にある値だけ（null の行は出さない）
@@ -22732,15 +22742,93 @@ function p3StageHTML(){
 }
 document.addEventListener("click", e => {
   let b;
-  if(e.target.closest("[data-p3back]")) return p3Back();
+  if((b = e.target.closest("[data-p3back]"))) return b.closest("#dAircraft") ? $("dAircraft").close() : p3Back();
   if((b = e.target.closest("[data-p3tab]"))){ P3.tab = b.dataset.p3tab; return p3Draw(); }
   if((b = e.target.closest("[data-p3pick]"))){ P3.code = b.dataset.p3pick; P3.page = "stage"; P3.air = ""; track("book", "plane3d"); return p3Draw(); }
   if(e.target.closest("[data-p3spec]")){ P3.page = "spec"; return p3Draw(); }
   if((b = e.target.closest("[data-p3air-set]"))){ P3.air = b.dataset.p3airSet; document.querySelectorAll("#dP3 [data-p3air-set]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); p3Paint(); return; }
   if((b = e.target.closest("[data-p3cmp]"))){ P3.cmp = b.dataset.p3cmp; return p3Draw(); }
-  if(e.target.closest("[data-p3reset]")){ if(P3V){ P3V.az = P3V.az0; P3V.el = P3V.el0; P3V.zoom = 1; P3V.go(); } mxSpin(e.target.closest("[data-p3reset]")); }
+  if((b = e.target.closest("[data-p3reset]"))){ const V = b.closest("#dAircraft") ? ACV : P3V; if(V){ V.az = V.az0; V.el = V.el0; V.zoom = V.zoom0 || 1; V.go(); } mxSpin(e.target.closest("[data-p3reset]")); }
 });
 document.addEventListener("change", e => { const s = e.target.closest("[data-p3cmp-sel]"); if(!s || !s.value) return; P3.cmp = s.value; p3Draw(); });
+// ---- 機体専用の画面（12/22 本人「機体専用の画面を作って、3Dと、この先の運用予想と今までの運用を出して」）----
+//   入口：フライトの1便のくわしい所の「機体」。3D（会社の塗装と登録記号）→ この先の運用（予想・plane_outlook 移行233）→ これまでの運用（reg_week を31日分）
+//   予想は、出せるだけの記録がないときは出さない。飛んだ便は「機体の1週間」と同じ部品で描く
+const AC_DAYS = 31;
+let AC = null, ACV = null;   // AC：{ reg, type, air, pred, wk, all }　ACV：3D の描き手
+async function openAircraft(reg, o = {}){
+  reg = String(reg || "").toUpperCase().replace(/[^A-Z0-9-]/g, ""); if(!reg) return;
+  const me = AC = { reg, type:o.type || "", air:o.air || "", pred:undefined, wk:undefined, all:false };
+  $("dAircraftBody").innerHTML = acHTML(); if(!$("dAircraft").open) $("dAircraft").showModal(); $("dAircraft").scrollTop = 0;
+  acMount();
+  if(!SERVER){ me.pred = null; me.wk = { err:true }; acFill(); return; }
+  acLoadPred(reg).then(d => { if(AC === me){ me.pred = d; acFill(); acMount(); } });
+  rpcPost("reg_week", { p_reg:reg, p_days:AC_DAYS }).then(d => { if(AC === me){ me.wk = d && Array.isArray(d.legs) && !d.error ? d : { err:true }; acFill(); acMount(); } });
+}
+async function acLoadPred(reg){
+  const d = await rpcPost("plane_outlook", { p_reg:reg });
+  if(d && (predHasNext(d) || d.missed)) return d;
+  const x = await loadPrediction(reg); return predHasNext(x) || !(d && d.known) ? x || d : d;   // 移行の前・記録がまだのときは今の予想
+}
+// 機種と会社：開いた便の記録 → これまでの便 → 予想の順に、3D のある機種の記号をさがす
+function acType(){ const w = AC.wk && AC.wk.legs || [], c = [AC.type, (w.find(l => l.type) || {}).type, AC.pred && AC.pred.type]; return c.find(t => p3Code(t)) || c.find(Boolean) || ""; }
+function acCs(){ const l = (AC.wk && AC.wk.legs || []).find(x => x.callsign) || (AC.pred && AC.pred.known) || {}; return String(l.callsign || "").slice(0, 3).toUpperCase(); }
+function acAir(){ const cs = acCs(); return p3AirOf(AC.reg, cs ? [{ callsign:cs }] : []) || { JL:"JAL", NU:"JAL", NH:"ANA", BC:"SKY", MM:"PEACH", "6J":"SOLA", HD:"AIRDO" }[AC.air] || ""; }
+function acRidden(){ return (S.flights || []).filter(f => { const k = factKey(f), x = k && FACTS.get(k); return x && x.reg === AC.reg; }).sort((a, b) => b.dep - a.dep); }
+function acHTML(){
+  return p3Top("戻る", "この機体") + `<div id="acStage"></div><div class="p3card2" id="acHead"></div>
+    <h3 class="acsec">この先の運用<small>予想</small></h3><div class="rtlw" id="acNext"></div>
+    <h3 class="acsec">これまでの運用<small id="acPastN"></small></h3><div class="rtlw" id="acPast"></div><p class="p3note" id="acNote"></p>`;
+}
+function acStageHTML(code){
+  return `<div class="p3stage"><canvas id="acCv" aria-label="${esc(typeName(code))} の3D。指で回す・2本指で大きく" role="img"></canvas><div class="p3load" id="acLoad"><span class="sk"></span><b>3D を読み込んでいます</b><small>${p3MB(code)}</small></div>
+    <div class="p3hint"><span class="hand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-2a1.5 1.5 0 0 1 3 0V12m0-1v-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a5 5 0 0 1-4-2l-2.9-3.9a1.5 1.5 0 0 1 2.3-1.9L8 15"/></svg>指で回す・2本指で大きく</span><button type="button" class="p3reset" data-p3reset aria-label="向きを戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg></button></div></div>`;
+}
+async function acMount(again){
+  const me = AC, box = $("acStage"); if(!me || !box) return; const code = p3Code(acType()), air = acAir(), key = code || (me.wk === undefined ? "wait" : "none");
+  if(box.dataset.k !== key || again){
+    box.dataset.k = key; p3Drop(ACV); ACV = null;
+    box.innerHTML = code ? acStageHTML(code) : key === "wait" ? `<div class="p3stage"><p class="acno">機種を調べています…</p></div>` : `<div class="p3stage"><p class="acno">${acType() ? `${esc(typeName(acType()))} の3Dは、まだありません。` : "機種の記録がないので、3Dを出せません。"}</p></div>`;
+    if(code){ const cv = $("acCv"), V = await p3Stand(cv, $("acLoad"), code, () => AC === me && $("acCv") === cv ? code : null); if(!V) return;
+      if(AC !== me || $("acCv") !== cv){ p3Drop(V); return; } ACV = V; V.az = V.az0 = .55; V.el = V.el0 = .16; V.zoom = V.zoom0 = 1.12; }
+  }
+  if(ACV){ const k = acAir() + acCs(); if(ACV.pk !== k){ ACV.pk = k; p3Paint(ACV, acAir(), me.reg, acCs()); } }
+}
+function acFill(){
+  if(!AC || !$("acHead")) return; const { reg, pred, wk } = AC, nm = LIVERY_NAMES[reg], type = acType(), rode = acRidden(), l = rode[0];
+  const m = pred === undefined ? null : predModel(pred, {}), live = m && !m.none && m.cur.live, a = P3_AIR.find(x => x.k === acAir());
+  const ap = id => BY[id] ? placeShort(BY[id].iata) : "", d = l && new Date(l.dep);
+  $("acHead").innerHTML = `<div class="achead"><h2>${esc(reg)}</h2>${live ? "<em>飛行中</em>" : ""}</div><p class="sub">${esc([type && typeName(type), a && a.name, nm && "★" + nm].filter(Boolean).join("・")) || "　"}</p>
+    <p class="p3note">${l ? `この機体に乗ったのは <b>${rode.length}回</b>。最後は ${d.getMonth() + 1}月${d.getDate()}日 ${esc(l.no || "")} ${esc(ap(l.from))}→${esc(ap(l.to))}。` : "この機体に乗った記録は、まだありません。"}${nm ? "特別塗装の絵柄は、3Dには描いていません。" : ""}</p>`;
+  $("acNext").innerHTML = !m ? `<p class="hint">読み込んでいます…</p>` : (m.none ? "" : `<ul class="rtl">${predCurRow(m.cur, false)}${m.steps.length ? PRED_EDGE + predRows(m, false) : ""}</ul>${predBasis(m)}`) + acWarn(m, pred)
+    + `<div class="rbtns"><button type="button" class="rbtn" data-rot-conf>確からしさとは</button>${/^JA[0-9A-Z]{3,5}$/.test(reg) && SERVER ? `<button class="rbtn line" data-plpush="${esc(reg)}" type="button">近づいたら知らせる</button>` : ""}${fr24Reg(reg) ? fr24A(fr24Reg(reg), "Flightradar24 で見る", "day") : ""}</div>${predOdpt(m)}`;
+  $("acPast").innerHTML = acPastHTML(wk); $("acPastN").textContent = wk && !wk.err ? `この${AC_DAYS}日` : "";
+  $("acNote").textContent = (P3_LIV[acAir()] ? P3_LIV_NOTE : "そらメモは非公式のアプリで、各航空会社とは関係ありません。") + "予想は機体の位置の記録から推しはかったもので、航空会社の発表ではありません。";
+}
+// 予想を出せないとき：理由を書く
+function acWarn(m, d){
+  const w = t => `<div class="rwarn"><span>…</span><span>${t}</span></div>`;
+  if(d && d.missed && !(m.steps || []).length) return w(`<b>いつもの続きに入っていません</b>。${esc(String(d.missed.time || ""))}ごろの ${esc(csFlight(d.missed.callsign))} を予想していましたが、その便で飛んだ記録がありません。機体の入れ替えや整備かもしれないので、次に見えるまで予想を出しません。`);
+  if(m.none) return w(SERVER ? `<b>今日と昨日、この機体はまだ見えていません</b>。見えたら、そのあとの便を予想します。` : `<b>いまは予想を出せません</b>。`);
+  return m.steps.length ? "" : w(`この先の便は、<b>記録が足りないか、日によってばらばらなので予想できません</b>（同じ続き方を3回以上・4割以上見ると出ます）。`);
+}
+function acPastHTML(d){
+  if(!d) return `<p class="hint" style="margin-top:10px">読み込んでいます…</p>`;
+  if(d.err) return `<p class="hint" style="margin-top:10px">これまでの記録を読み込めませんでした。電波のよい所で開き直してください。</p>`;
+  const legs = d.legs.filter(l => !l.cancelled), allEst = !d.odpt && legs.length > 0 && legs.every(l => l.kind === "no_odpt"), sm = d.summary || {};
+  if(!legs.length) return `<p class="hint" style="margin-top:10px">この${AC_DAYS}日に、この機体が飛んだ記録はありません（日本の上空を飛んだ航空会社の便だけ記録しています）。</p>`;
+  let days = rwDays(d); const last = days.findLastIndex ? days.findLastIndex(x => x.legs.length) : days.length - 1; days = days.slice(0, last + 1);   // 記録のない古い日は並べない
+  const show = AC.all ? days : days.slice(0, 7), big = RW_BIG; RW_BIG = false; const map = rwMapHTML(days, allEst).replace(/<button type="button" class="rwbig"[\s\S]*?<\/button>/, ""); RW_BIG = big;
+  const tiles = [["便の数", `<b>${sm.legs ?? legs.length}</b><i>便</i>`], ["飛んだ時間", rwDur(sm.air_min)], ...(allEst ? [] : [["15分以上の遅れ", `<b>${sm.late15 ?? 0}</b><i>便</i>`]]), ["飛んだ日", `<b>${days.filter(x => x.legs.some(l => !l.cancelled)).length}</b><i>日</i>`]];
+  return `<div class="rwsum">${tiles.map(([k, v]) => `<div><small>${k}</small>${v}</div>`).join("")}</div>${map}`
+    + show.map(x => rwDayCard(x, allEst, false).replace(/<button type="button" class="rwmore"[\s\S]*?<\/button>/, "")).join("")
+    + (show.length < days.length ? `<button type="button" class="p3more" data-acall>前の${days.length - show.length}日も見る</button>` : "") + rwSrc(allEst);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-acopen]"); if(b){ track("ops", "aircraft"); openAircraft(b.dataset.acopen, { type:b.dataset.actype, air:b.dataset.acair }); return; }
+  if(e.target.closest("[data-acall]") && AC){ AC.all = true; $("acPast").innerHTML = acPastHTML(AC.wk); }
+});
+$("dAircraft").addEventListener("close", () => { p3Drop(ACV); ACV = AC = null; $("dAircraftBody").innerHTML = ""; });
 // ---- 3D ----
 let P3_THREE = null;
 async function p3Three(){
@@ -22759,19 +22847,43 @@ function p3Raw(code, lod){
     return d;
   })().catch(e => { delete P3_RAW[k]; throw e; }));
 }
+// 尾翼の横に浮いている白い丸（元の形にあるマークの置き場所）を外す：尾翼の高さで、左右の面にぴったり平らな三角だけ
+function p3NoDisc(geo, box){
+  const P = geo.attributes.position.array, I = geo.index.array, keep = [];
+  for(let t = 0; t < I.length; t += 3){ const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, z = P[a + 2];
+    if(P[a] < box.min[0] * .45 && P[a + 1] > 1.5 && Math.abs(z) > .1 && Math.abs(z) < 1.2 && Math.abs(P[b + 2] - z) < .004 && Math.abs(P[c + 2] - z) < .004) continue;
+    keep.push(I[t], I[t + 1], I[t + 2]); }
+  if(keep.length < I.length) geo.setIndex(keep);
+}
+// 塗装の絵を横から当てる（場所は glb の座標）。白い塗装の色に掛け合わせる。左右の面の境で縮小版の絵（ほぼ白）を引いて縁が白く抜けないよう、傾きは面を分ける前の座標から渡す
+function p3LvMat(m, lv){
+  m.userData.lv = 1;
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, lv, { lvAcc:{ value:m.userData.acc ? 1 : 0 } });
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\ncentroid varying vec3 vLv;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLv = position;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\ncentroid varying vec3 vLv; uniform sampler2D lvT; uniform vec4 lvB; uniform float lvW; uniform float lvOn; uniform vec3 lvTip; uniform float lvAcc;")
+      .replace("#include <map_fragment>", `#include <map_fragment>
+  if(lvOn > .5 && abs(vLv.z) < lvW){ float lu = (vLv.x - lvB.x) / (lvB.y - lvB.x), lw = clamp((vLv.y - lvB.z) / lvB.w, 0., 1.) * .5;
+    vec2 q = vLv.z >= 0. ? vec2(lu, .5 + lw) : vec2(1. - lu, lw); vec2 g0 = vec2(lu, lw); diffuseColor.rgb *= textureGrad(lvT, q, dFdx(g0), dFdy(g0)).rgb; }
+  else if(lvOn > .5 && lvAcc > .5) diffuseColor.rgb *= lvTip;`); };
+  m.customProgramCacheKey = () => "p3lv";
+}
 // 形を作る：機首 +X・上 +Y・m のまま。床（脚の下の端）を y=0、前後と左右の真ん中を 0 に。flat＝比べる相手（灰色の1色・上に重ねる）
 function p3Model(T, d, flat){
   const g = new T.Group(), acc = [];
   let tex = null; if(!flat && d.bmp){ tex = new T.Texture(d.bmp); tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.anisotropy = 4; tex.needsUpdate = true; }
+  const lv = { lvT:{ value:null }, lvB:{ value:new T.Vector4() }, lvW:{ value:1 }, lvOn:{ value:0 }, lvTip:{ value:new T.Color(1, 1, 1) } };
   const fm = flat ? new T.MeshBasicMaterial({ color:0x6B7280, transparent:true, opacity:.55, depthTest:false, depthWrite:false }) : null;
   const mats = flat ? [] : d.mats.map(m => { const col = new T.Color().setRGB(m.color[0], m.color[1], m.color[2], T.LinearSRGBColorSpace), side = m.side2 ? T.DoubleSide : T.FrontSide;
     if(m.unlit) return new T.MeshBasicMaterial({ color:col, side, transparent:m.blend, opacity:m.alpha });
-    const o = new T.MeshStandardMaterial({ color:col, roughness:Math.max(.25, m.rough), metalness:Math.min(.6, m.metal), side, transparent:m.blend, opacity:m.blend ? m.alpha : 1, depthWrite:!m.blend, map:m.tex != null ? tex : null });
-    if(A3GLB.isAcc(m)){ o.userData.acc = 1; acc.push(o); }
+    const acc1 = A3GLB.isAcc(m), paint = acc1 || m.tex != null || (m.color[0] > .9 && m.color[2] > .9 && m.rough < .4);   // 塗装：白い胴・尾翼・会社の色の所
+    const o = paint ? new T.MeshPhysicalMaterial({ color:col, roughness:.46, metalness:0, clearcoat:.45, clearcoatRoughness:.2, side, map:m.tex != null ? tex : null })
+      : new T.MeshStandardMaterial({ color:col, roughness:Math.max(.12, m.metal >= .6 ? m.rough * .8 : m.rough), metalness:Math.min(.9, m.metal), side, transparent:m.blend, opacity:m.blend ? m.alpha : 1, depthWrite:!m.blend, map:m.tex != null ? tex : null });
+    if(paint) p3LvMat(o, lv);
+    if(acc1){ o.userData.acc = 1; acc.push(o); }
     return o; });
   const fl = q => { if(!q.norm && q.a instanceof Float32Array) return new T.BufferAttribute(q.a, q.n); const o = new Float32Array(q.a.length), k = !q.norm ? 1 : q.a instanceof Int8Array ? 127 : q.a instanceof Uint8Array ? 255 : q.a instanceof Int16Array ? 32767 : q.a instanceof Uint16Array ? 65535 : 1;
     for(let i = 0; i < o.length; i++) o[i] = q.norm ? Math.max(q.a[i] / k, -1) : q.a[i]; return new T.BufferAttribute(o, q.n); };
-  let tri = 0;
+  let tri = 0, fus = null, fin = null;
   for(const pt of d.parts){
     const geo = new T.BufferGeometry(), mt = d.mats[pt.mat];
     if(flat && mt && mt.blend) continue;   // 窓の映り込みなど透ける部品は、比べる絵では描かない
@@ -22780,21 +22892,104 @@ function p3Model(T, d, flat){
     if(pt.idx) geo.setIndex(new T.BufferAttribute(pt.idx.a, 1));
     if(!flat && !pt.nrm) geo.computeVertexNormals();
     geo.applyMatrix4(new T.Matrix4().fromArray(pt.m4));
+    if(!flat && geo.index && mt && mt.tex == null && !pt.col) p3NoDisc(geo, d.box);
     tri += (pt.idx ? pt.idx.a.length : pt.pos.a.length / 3) / 3;
-    let m = flat ? fm : (mats[pt.mat] || mats[0]); if(!flat && pt.col){ m = m.clone(); m.vertexColors = true; if(m.userData.acc) acc.push(m); }
+    let m = flat ? fm : (mats[pt.mat] || mats[0]); if(!flat && pt.col){ const lvm = m.userData.lv; m = m.clone(); if(lvm) p3LvMat(m, lv); m.vertexColors = true; if(m.userData.acc) acc.push(m); }
+    if(!flat && mt && mt.tex != null){ geo.computeBoundingBox(); fus = geo.boundingBox.clone(); }
+    if(!flat && mt && pt.col && A3GLB.isAcc(mt)){ geo.computeBoundingBox(); fin = geo.boundingBox.clone(); }
     const ms = new T.Mesh(geo, m); if(flat) ms.renderOrder = 2; g.add(ms);
   }
   const b = d.box; g.position.set(-(b.max[0] + b.min[0]) / 2, -b.min[1], -(b.max[2] + b.min[2]) / 2);
   const root = new T.Group(); root.add(g);
   root.userData = { acc, tri, len:b.max[0] - b.min[0], span:b.max[2] - b.min[2], h:b.max[1] - b.min[1] };
+  if(fus && fin){   // 塗装の絵を当てる場所：胴の箱・尾翼の箱（glb の座標・m）
+    const w = fus.max.z - fus.min.z, F = { x0:fin.min.x, x1:fin.max.x, y0:fin.min.y, y1:fin.max.y, h:fin.max.y - fin.min.y, w:fin.max.x - fin.min.x };
+    lv.lvW.value = w * .53; F.mx = F.x0 + (F.x1 - F.x0) * .42;
+    Object.assign(root.userData, { lv, fin:F, fus:{ x0:b.min[0], x1:b.max[0], y0:fus.min.y, h:Math.min(fus.max.y - fus.min.y, w * 1.08), w }, name:Math.max(w * 1.45, 4.5), regX:F.x1 + w * .35 });
+  }
   return root;
 }
-const p3Hex = () => { const a = P3_AIR.find(x => x.k === (P3 && P3.air)); return a ? a.hex : null; };
-// 尾翼と胴の線を会社の色に（色なしは glb の元の色を薄い灰に）
-function p3Paint(){
-  if(!P3V || !P3V.model) return; const hex = p3Hex();
-  for(const m of P3V.model.userData.acc){ if(!m.userData.c0) m.userData.c0 = m.color.clone(); if(hex) m.color.set(hex); else m.color.setRGB(.55, .58, .63, P3V.T.LinearSRGBColorSpace); }
-  P3V.go();
+const p3HexOf = k => { const a = P3_AIR.find(x => x.k === k); return a ? a.hex : null; };
+const p3Hex = () => p3HexOf(P3 && P3.air);
+// 会社の塗装（12/22 本人「もっとリアルなのにして」「（ロゴと社名を）入れる」）。3D の機体だけ。アイコン・ストアの画像・広報には使わない
+//   P3_LOGO を false にすると、社名とマークが全部消えて、色の塗り分けだけに戻る（審査で指摘されたときのスイッチ。ここ1か所）
+//   絵は機体の横から当てる1枚（上半分＝右の面・下半分＝左の面）。白い塗装に掛け合わせるので、窓とドアはそのまま残る。単位は m
+const P3_LOGO = true;
+const P3_LIV_NOTE = (P3_LOGO ? "社名・マーク・塗り分けは、機体を見分けるために実物に似せて描いたもので、細かい所は違うことがあります。" : "会社の色で塗り分けた見本です。ロゴや社名は描いていません。") + "そらメモは非公式のアプリで、各航空会社とは関係ありません。";
+// 会社ごとの尾翼のマーク（size＝尾翼の高さとの比・at＝下からの位置・draw(絵, 字体, 右の面は 1／左の面は -1)）。入っていない会社は、尾翼を会社の色だけにする
+const P3_MARK = {
+  // 鶴丸：外の素材は使わず、円と曲線で描いたもの。中心 0・半径 1・右が機首
+  JAL:{ size:.6, at:.5, draw(g, W, f){
+    g.save(); g.scale(f, 1); const wh = "#FFFFFF", red = "#C8102E"; g.fillStyle = red; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill();
+    g.fillStyle = wh; g.beginPath(); g.moveTo(-.02, -1.02); g.bezierCurveTo(-.1, -.75, -.44, -.5, -.4, -.06); g.bezierCurveTo(-.36, .16, -.18, .2, -.1, .1); g.lineTo(.12, .1);
+    g.bezierCurveTo(.2, .2, .36, .16, .4, -.06); g.bezierCurveTo(.44, -.5, .1, -.75, .02, -1.02); g.closePath(); g.fill();
+    for(const m of [-1, 1]) for(let i = 0; i < 6; i++){   // 羽の切れ込み：外の縁から内へ細くなる
+      const a = (-72 + i * 19) * Math.PI / 180, b = a + .1, e = a + .34, r = .5 + i * .035, P = (q, t) => [m * Math.cos(q) * t, Math.sin(q) * t];
+      g.beginPath(); g.moveTo(...P(a, 1.03)); g.quadraticCurveTo(...P(a + .1, .78), ...P(e, r)); g.quadraticCurveTo(...P(b + .1, .8), ...P(b - .035, 1.03)); g.closePath(); g.fill(); }
+    g.fillStyle = red; g.beginPath(); g.moveTo(-.17, .24); g.bezierCurveTo(-.17, .02, .05, -.1, -.045, -.42); g.bezierCurveTo(-.08, -.57, .06, -.62, .1, -.52); g.lineTo(.33, -.4); g.lineTo(.07, -.45);
+    g.bezierCurveTo(.15, -.12, .1, .02, .17, .24); g.closePath(); g.fill(); g.restore();
+    g.fillStyle = wh; g.font = `italic 900 .42px ${W}`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText("JAL", 0, .7); } },
+  // 尾翼の白い ANA（横倒し・字の上が機首の側。尾翼の傾きに合わせる）
+  ANA:{ size:.34, at:.52, draw(g, W, f){ g.rotate(1.18 * f); g.fillStyle = "#FFFFFF"; g.font = `italic 900 1.75px ${W}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ANA", 0, .1); } } };
+//   name：胴の前の上に入れる社名　band：胴の塗り分け（下の drawBand）　fin：尾翼の地の色（マークがあるとき白地なら finMark）
+const P3_LIV = {
+  JAL:{ name:"JAPAN AIRLINES", nameCol:"#16181C", font:"700", fin:"#C8102E", finMark:"#FFFFFF", tip:{ A359:"#C8102E", A35K:"#C8102E" } },
+  ANA:{ name:"ANA", nameCol:"#13317D", font:"italic 900", fin:"#13317D", band:"ana" },
+  ZIPAIR:{ name:"ZIPAIR", nameCol:"#3F5E57", font:"800", fin:"#3F5E57", band:"line" },
+  AIRDO:{ name:"AIRDO", nameCol:"#1D5FA8", font:"italic 800", fin:"#4C9BD6", band:"tail" },
+  SKY:{ name:"SKYMARK", nameCol:"#1E3F86", font:"800", fin:"#2F5DA8" },
+  SOLA:{ name:"Solaseed Air", nameCol:"#4B5A3C", font:"700", fin:"#76B843", band:"tail" },
+  PEACH:{ name:"peach", nameCol:"#C2187A", font:"800", fin:"#C2187A", band:"tail" } };
+// JAL グループ・ANA グループの、機体に書いてある社名（便名の呼出符号の頭3字から。分からなければ会社の名前）
+const P3_NAME = { JTA:"JAPAN TRANSOCEAN AIR", JLJ:"J-AIR", JAC:"JAPAN AIR COMMUTER", HAC:"HOKKAIDO AIR SYSTEM", RAC:"RYUKYU AIR COMMUTER" };
+function p3LiveryCanvas(U, air, reg, cs3, max){
+  const L = P3_LIV[air]; if(!L && !reg) return null;
+  const b = U.fus, x0 = b.x0 - .5, len = b.x1 - x0 + .5, y0 = b.y0 - .3, hh = U.fin.y1 - y0 + .3;   // 絵にする範囲（尾〜機首・腹〜尾翼の先）
+  const W = Math.min(3072, max || 3072), k = W / len, H1 = Math.ceil(hh * k), c = document.createElement("canvas"); c.width = W; c.height = H1 * 2;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H1 * 2);
+  const w = b.w, top = b.y0 + b.h, cy = b.y0 + b.h / 2, F = U.fin, mark = P3_LOGO && P3_MARK[air];
+  const FONT = '"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif';
+  for(const side of [0, 1]){   // 0＝右の面（機首が絵の右）・1＝左の面（機首が絵の左）
+    const X = x => side ? (b.x1 + .5 - x) * k : (x - x0) * k, Y = y => (hh - (y - y0)) * k;
+    g.save(); g.beginPath(); g.rect(0, side * H1, W, H1); g.clip(); g.translate(0, side * H1);
+    const poly = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); g.fill(); };
+    if(L){
+      const finCol = mark && L.finMark || L.fin, tailX = F.x1;   // 尾翼の付け根の前の端
+      if(L.band === "ana"){
+        // 胴の下の濃い青の帯と、その下の水色の帯。機首で細く、尾へ行くほど上へ広がって尾翼につながる
+        const n = b.x1, up = (a, d) => { const P = []; for(let i = 0; i <= 40; i++){ const t = i / 40, x = n - len * t; P.push([x, cy - w * (.12 + d) + w * a * Math.pow(t, 3.2) * 1.1]); } return P; };
+        const hi = up(.62, 0), lo = up(.05, .17), lo2 = up(0, .23);
+        poly([...lo, ...lo2.slice().reverse()], "#5FB3E4"); poly([...hi, ...lo.slice().reverse()], L.fin);
+      }else if(L.band === "tail") poly([[tailX + w * .5, top + 1], [tailX - w * .75, b.y0 - 1], [b.x0 - 1, b.y0 - 1], [b.x0 - 1, top + 1]], L.fin);
+      else if(L.band === "line") poly([[b.x1, cy - w * .16], [b.x0, cy - w * .02], [b.x0, cy - w * .08], [b.x1, cy - w * .19]], L.fin);
+      // 尾翼：胴の上から上ぜんぶ（胴は尾へ行くほど少し下がる）
+      poly([[tailX + w * .3, top - .01 * w], [tailX + w * .3, F.y1 + 1], [F.x0 - 1, F.y1 + 1], [F.x0 - 1, top - .22 * w], [F.x0 + F.w * .45, top - .1 * w]], finCol);
+      if(mark){ const r = F.h * mark.size / 2 * k; g.save(); g.translate(X(F.mx), Y(F.y0 + F.h * mark.at)); g.scale(r, r); mark.draw(g, FONT, side ? -1 : 1); g.restore(); }
+      if(P3_LOGO){ const nm = P3_NAME[cs3] && air === "JAL" ? P3_NAME[cs3] : L.name, cap = w * (nm.length > 8 ? .155 : .2);
+        g.font = `${L.font} ${(cap / .72 * k).toFixed(1)}px ${FONT}`; g.fillStyle = L.nameCol; g.textBaseline = "alphabetic"; g.textAlign = side ? "left" : "right";
+        g.fillText(nm, X(b.x1 - U.name), Y(cy + w * .25), len * .42 * k); }
+    }
+    if(reg){ const cap = Math.max(.42, w * .1); g.font = `700 ${(cap / .72 * k).toFixed(1)}px ${FONT}`; g.textBaseline = "alphabetic"; g.textAlign = "center";
+      g.fillStyle = L && (L.band === "tail" || L.band === "ana") ? "#FFFFFF" : "#22262C"; g.fillText(reg, X(U.regX), Y(cy + w * .17)); }
+    g.restore();
+  }
+  return { c, x0, x1:b.x1 + .5, y0, hh };
+}
+// 塗装を材質に当てる：胴・尾翼の白い塗装と、尾翼・線の材質（acc）だけ。翼とエンジンは |z| で外す
+function p3Livery(V, air, reg, cs3){
+  const T = V.T, U = V.model.userData; if(!U.fus) return false;
+  if(V.liv){ V.liv.dispose(); V.liv = null; }
+  const o = p3LiveryCanvas(U, air, reg, cs3, Math.min(3072, V.r.capabilities.maxTextureSize)), on = !!(o && P3_LIV[air]);
+  if(o){ const t = V.liv = new T.CanvasTexture(o.c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(8, V.r.capabilities.getMaxAnisotropy()); t.generateMipmaps = true;
+    U.lv.lvT.value = t; U.lv.lvB.value.set(o.x0, o.x1, o.y0, o.hh); }
+  U.lv.lvOn.value = o ? 1 : 0; U.lv.lvTip.value.set(on && P3_LIV[air].tip && P3_LIV[air].tip[V.code] || "#FFFFFF");   // 翼の先（JAL の A350 は赤）
+  return on;
+}
+// 尾翼と胴の線を会社の色に（色なしは glb の元の色を薄い灰に）。塗装の絵を当てたときは白にして、絵の色をそのまま出す
+function p3Paint(V = P3V, air = P3 && P3.air, reg = null, cs3 = ""){
+  if(!V || !V.model) return; const hex = p3HexOf(air), on = p3Livery(V, air, reg, cs3);
+  for(const m of V.model.userData.acc){ if(!m.userData.c0) m.userData.c0 = m.color.clone(); if(on) m.color.setRGB(.93, .94, .95, V.T.LinearSRGBColorSpace); else if(hex) m.color.set(hex); else m.color.setRGB(.55, .58, .63, V.T.LinearSRGBColorSpace); }
+  V.air = on ? air : ""; V.go(); if(V !== P3V) return;
   const cm = document.querySelector("#dP3 .p3leg i.me"); if(cm) cm.style.background = hex || "";
   if(P3C) P3C.go();
 }
@@ -22804,22 +22999,39 @@ function p3Renderer(T, cv){
   return r;
 }
 function p3Lights(T, sc){
-  sc.add(new T.HemisphereLight(0xffffff, 0x9aa3ad, 1.6));
+  const hemi = new T.HemisphereLight(0xffffff, 0x9aa3ad, 1.6); sc.add(hemi);
   const sun = new T.DirectionalLight(0xffffff, 2.2); sun.position.set(30, 60, 40); sc.add(sun);
   const fill = new T.DirectionalLight(0xdfe8f5, .8); fill.position.set(-40, 20, -30); sc.add(fill);
+  return { hemi, sun };
+}
+// 空と地面の映り込み（羽田の3D と同じ CC0 の昼の景色・約86KB。読めなければ光だけで描く）
+let P3_ENV_IMG = null;
+function p3Env(V){
+  const T = V.T;
+  (P3_ENV_IMG || (P3_ENV_IMG = new Promise((ok, ng) => new T.TextureLoader().load(A3_ENV_DAY, ok, undefined, ng)))).then(tex => {
+    if(V.dead) return;
+    const t = new T.Texture(tex.image); t.colorSpace = T.SRGBColorSpace; t.mapping = T.EquirectangularReflectionMapping; t.needsUpdate = true;
+    const pm = new T.PMREMGenerator(V.r); V.envRT = pm.fromEquirectangular(t); V.sc.environment = V.envRT.texture; pm.dispose(); t.dispose();
+    V.hemi.intensity = .55; V.sun.intensity = 1.9; V.go();
+  }).catch(() => { P3_ENV_IMG = null; });
 }
 async function p3Mount(){
-  const code = P3.code, cv = $("p3Cv"), load = $("p3Load"); if(!cv) return;
+  const cv = $("p3Cv"); if(!cv) return; const V = await p3Stand(cv, $("p3Load"), P3.code, () => $("p3Cv") === cv && P3 && P3.code);
+  if(!V) return; P3V = V; p3Paint(); V.draw();
+  if(P3.page === "spec") p3MountCmp(V.T);
+}
+// 展示台を1つ作る。cur() はいま見せたい機種（途中で変わったら作らない）
+async function p3Stand(cv, load, code, cur){
   let T, d;
   try{ T = await p3Three(); d = await p3Raw(code, "hi"); }
-  catch(e){ if(load && $("p3Cv") === cv){ load.innerHTML = `<b>3D を読み込めませんでした</b><small>電波のよい所でもう一度</small><button type="button" class="p3pill" data-p3retry>もう一度</button>`; load.classList.add("err"); } return; }
-  if($("p3Cv") !== cv || !P3 || P3.code !== code) return;   // 読むあいだに別の機種・ページにした
-  const sc = new T.Scene(); p3Lights(T, sc);
+  catch(e){ if(load && cur() === code){ load.innerHTML = `<b>3D を読み込めませんでした</b><small>電波のよい所でもう一度</small><button type="button" class="p3pill" data-p3retry>もう一度</button>`; load.classList.add("err"); } return null; }
+  if(cur() !== code) return null;   // 読むあいだに別の機種・ページにした
+  const sc = new T.Scene(), lt = p3Lights(T, sc);
   const model = p3Model(T, d), U = model.userData, size = Math.max(U.len, U.span);
   const sh = new T.Mesh(new T.CircleGeometry(1, 48), new T.MeshBasicMaterial({ color:0x0f1b2d, transparent:true, opacity:.07, depthWrite:false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = .02; sh.scale.set(U.len * .36, U.span * .3, 1); sc.add(sh, model);
   const cam = new T.PerspectiveCamera(28, 1, .5, 4000), r = p3Renderer(T, cv);
-  const V = P3V = { T, r, sc, cam, cv, model, az0:.75, el0:.32, az:.75, el:.32, zoom:1, size, cy:U.h * .42, raf:0 };
+  const V = { T, code, r, sc, cam, cv, model, ...lt, az0:.75, el0:.32, az:.75, el:.32, zoom:1, size, cy:U.h * .42, raf:0 };
   V.draw = () => { V.raf = 0; const w = cv.clientWidth, h = cv.clientHeight; if(!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
     const fit = cam.aspect < 1.3 ? 1.3 / cam.aspect : 1, dd = V.size * 1.9 * fit / V.zoom;
     cam.position.set(Math.cos(V.el) * Math.sin(V.az) * dd, V.cy + Math.sin(V.el) * dd, Math.cos(V.el) * Math.cos(V.az) * dd); cam.lookAt(0, V.cy, 0); r.render(sc, cam); };
@@ -22837,8 +23049,7 @@ async function p3Mount(){
   cv.addEventListener("wheel", e => { e.preventDefault(); V.zoom = Math.max(.6, Math.min(3, V.zoom * (e.deltaY < 0 ? 1.1 : .9))); V.go(); }, { passive:false });
   if(typeof ResizeObserver === "function"){ V.ro = new ResizeObserver(() => V.go()); V.ro.observe(cv); }
   if(load) load.hidden = true;
-  p3Paint(); V.draw();
-  if(P3.page === "spec") p3MountCmp(T);
+  p3Env(V); return V;
 }
 async function p3MountCmp(T){
   const cv = $("p3Cmp"), load = $("p3CmpLoad"), cmp = P3.cmp; if(!cv || !P3V) return;
@@ -22857,7 +23068,7 @@ async function p3MountCmp(T){
   if(typeof ResizeObserver === "function"){ C.ro = new ResizeObserver(() => C.go()); C.ro.observe(cv); }
   if(load) load.hidden = true; C.draw();
 }
-document.addEventListener("click", e => { if(e.target.closest("[data-p3retry]")) p3Draw(); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-p3retry]"); if(b){ if(b.closest("#dAircraft")) acMount(true); else p3Draw(); } });
 $("dP3").addEventListener("close", () => { p3Free(); P3 = null; $("dP3Body").innerHTML = ""; });
 </script>
 </body>
