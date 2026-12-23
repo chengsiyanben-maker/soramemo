@@ -39,7 +39,7 @@ async def main():
         # 1. はじめて開く：そのままホーム
         c, pg, errs = await page(b, init=f"window.__profiles = {NEW}; window.__viewPrefs = []; {FRESH}")
         check('はじめて開くと、そのままホーム（あいさつ・ログイン・案内の画面は出ない）', await step(pg) == 'closed' and await pg.evaluate('currentView()') == 'home' and not await pg.evaluate("$('dGuide').open"))
-        check('ホームだけで入口がそろう：半券・試せます・デモ・ログイン・登録はいらない', await pg.is_visible('#checkin') and await pg.is_visible('#obTryGo') and await pg.is_visible('[data-gate-demo]') and 'ログイン' in await pg.inner_text('#openSettings') and '登録はいりません' in await pg.inner_text('#obTry')); await shot(pg, 'o1-intro')
+        check('ホームだけで入口がそろう：半券・はじめの3つ・羽田のいま・デモ・ログイン', await pg.is_visible('#checkin') and await pg.is_visible('#obTryGo') and await pg.is_visible('[data-gate-demo]') and 'ログイン' in await pg.inner_text('#openSettings') and 'はじめの3つ' in await pg.inner_text('#first3')); await shot(pg, 'o1-intro')
         check('開いた記録は1回だけ', await pg.evaluate("localStorage.getItem('soramemo.onboarded')") == '1')
         check('ホームに重ねて何も聞かない', await pg.locator('dialog[open]').count() == 0)
         # メモと予定はマイページの入口から（ここでは同じ画面を直に開く）
@@ -67,7 +67,7 @@ async def main():
         check('構成は変えない（全部乗せのまま）', await pg.evaluate('PERSONA') == 'all')
         await pg.wait_for_function('$("bpass").dataset.state === "in"', timeout=10000)
         check('ログインしていなくても半券は同じ形（範囲の中）', await pg.evaluate('$("bpass").dataset.state') == 'in' and '右へ引いて' in await pg.inner_text('#checkin'))
-        check('ホーム：「いま空港にいなくても試せます」', await pg.is_visible('#obTry') and '羽田のいまを見てみる' in await pg.inner_text('#obTry') and not await pg.is_visible('#gateNorm'))
+        check('ホーム：「いま空港にいなくても試せます」', await pg.is_visible('#obTry') and '羽田のいまを見る' in await pg.inner_text('#obTry') and not await pg.is_visible('#gateNorm'))
         await pg.evaluate('$("homeSheet").sheetGo("full")'); await pg.wait_for_timeout(400)
         check('ホーム：次のフライト（HND → CTS・あと14日）', await pg.is_visible('#obPlanCard') and 'HND → CTS' in await pg.inner_text('#obPlanCard') and '14' in await pg.inner_text('#obPlanCard'))
         await pg.evaluate('$("homeSheet").sheetGo("half")'); await pg.wait_for_timeout(400); await shot(pg, 'o6-home')
