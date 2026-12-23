@@ -702,6 +702,7 @@ body.game nav.tabs button[aria-current="page"] svg{color:#7FB3FF}
 /* 機内の GPS（12/20）：速度・高度・向きを大きく */
 dialog.gpssheet .gpsst{font-size:13px;color:var(--sumi);margin:6px 0 0}
 dialog.gpssheet .gpsst.warn{color:#92400E}
+.ifwnote{margin:12px 0 0;font-size:12px;color:var(--sumi)} .ifwnote summary{min-height:44px;display:flex;align-items:center;cursor:pointer} .ifwnote p{margin:0 0 8px;overflow-wrap:anywhere}
 .gpsgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .gpsgrid>div{background:#F3F4F6;border-radius:18px;padding:12px 14px}
 .gpsgrid>div.w{grid-column:1/-1}
@@ -14216,7 +14217,7 @@ let GPS_FL_NG = false, GPS_FL_TAKING = false, GPS_FL_FRESH = false;
 function gpsFlStart(){
   const w = { fl:true, hs:[] }; GPS_W = w;
   const fresh = GPS_FL_FRESH; GPS_FL_FRESH = false;
-  Promise.resolve(GPS_FL.start({ fresh, wifi:IFW_URL })).then(r => {
+  Promise.resolve(GPS_FL.start({ fresh, wifi:IFW_URL, wifis:[IFW_URL, IFI_URL] })).then(r => {
     if(GPS_W !== w) return;
     w.wifi = !!(r && r.wifi);   // 画面が消えていても、機内 Wi‑Fi はアプリの中（FlightLog）で読む（下の ifw）
     const on = (n, f) => Promise.resolve(GPS_FL.addListener(n, f)).then(h => { if(GPS_W === w) w.hs.push(h); else if(h && h.remove) h.remove(); }).catch(() => {});
@@ -14235,7 +14236,7 @@ async function gpsFlTake(){
   GPS_FL_TAKING = true;
   try{
     const r = await GPS_FL.take(), P = (r && Array.isArray(r.points)) ? r.points.slice().sort((a, b) => a.t - b.t) : [];
-    P.forEach(p => { if(p.w){ const w = ifwParse(p.w); if(w){ w.t = p.t; ifwApply(w); } return; }   // 機内 Wi‑Fi の値（画面が消えていた間も、アプリの中で読んだ分）
+    P.forEach(p => { if(p.w){ const w = ifwParse(p.w); const ok = !!w && (w.t = p.t, ifwFresh(w)); ifwNote(p.w, w, ok); if(ok) ifwApply(w); return; }   // 機内 Wi‑Fi の値（画面が消えていた間も、アプリの中で読んだ分）
       gpsOnPos({ timestamp:p.t, coords:{ latitude:p.lat, longitude:p.lon, accuracy:p.acc, altitude:p.alt, altitudeAccuracy:p.altAcc, heading:p.crs, speed:p.spd } }, true); });
     if(P.length && GPS && GPS.view === "live" && $("dGps").open && !document.hidden) gpsRender();
   }catch(e){} finally{ GPS_FL_TAKING = false; }
@@ -14402,6 +14403,7 @@ function gpsLogHTML(id){
     ${glogGapHTML(r)}
     ${glogAltSVG(r) ? `<div class="glogaltw"><small>高さの移り変わり</small>${glogAltSVG(r)}</div>` : ""}
     ${glogSpdSVG(r) ? `<div class="glogaltw"><small>速さの移り変わり</small>${glogSpdSVG(r)}</div>` : ""}
+    ${ifwNoteHTML(r)}
     <button type="button" class="btn1 glogshare" data-glog="share" data-id="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/></svg>画像にして共有</button>
     <button type="button" class="btn2" data-glog="del" data-id="${esc(r.id)}">${GPS && GPS.delAsk === r.id ? "もう一度押すと、このログを消します" : "このログを消す"}</button>
     <button type="button" class="btn2" data-glog="logs">ログの一覧にもどる</button><button type="button" class="btn2" data-gps-close>閉じる</button>`;
@@ -14552,9 +14554,11 @@ function glogMapAfter(){ const v = GPS && GPS.view;
    公開の API ではない（予告なく変わることがある）参考の値。読むのは端末の中だけで、送らない。読むのは 15秒に1回まで。つながらなければ間をあけて（最長 2分）
    HTTP なので iOS の Info.plist でこのドメインだけ許す（NSAppTransportSecurity）。ブラウザ版は https のページから http を読めないので使わない
    12/20 記録中は iPhone のアプリの中（FlightLog）が読む：画面が消えると web の側の時計（setInterval）は止まり、CTS→HND で 8分・12分 位置が途切れたため
+   12/23 JAL の 737（JAL497・JA302J）は別の会社（Intelsat。もとの Gogo）の機内 Wi‑Fi で、上の URL では読めなかった → 下の IFI_URL も順に試し、読めた方を使う（ifiParse）
    値の形（Panasonic の inflight.js と同じ読み方）：高さ ft・対地速度 kt は先頭1字が符号（"8" ならマイナス）。緯度・経度は 符号1字＋度4桁＋分2桁＋0.1分 */
 const IFW_URL = "http://services.inflightpanasonic.aero/inflight/services/flightdata/v1/flightdata";
-const IFW = { cur:null, busy:false, next:0, fails:0, tail:null, no:null };
+const IFI_URL = "https://wifi.inflightinternet.com/abp/v2/statusTray";
+const IFW = { cur:null, busy:false, next:0, fails:0, tail:null, no:null, at:0, seen:null };
 function ifwSigned(v){ if(typeof v === "number") return Number.isFinite(v) ? v : null; v = String(v == null ? "" : v).trim(); if(!/^\d{2,}$/.test(v)) return null; const n = parseInt(v.slice(1), 10); return Number.isFinite(n) ? (v[0] === "8" ? -n : n) : null; }
 function ifwCoord(v, max){
   let d = null;
@@ -14567,6 +14571,7 @@ function ifwCoord(v, max){
 // JSON から：{ t, lat, lon, alt(m), v(m/s), h(度) }。位置が読めなければ null
 function ifwParse(o){
   if(typeof o === "string"){ try{ o = JSON.parse(o); }catch(e){ return null; } }
+  if(o && typeof o === "object" && (o.Response || o.src === "intelsat")) return ifiParse(o);
   if(o && typeof o === "object" && !("td_id_fltdata_present_position_latitude" in o) && o.data && typeof o.data === "object") o = o.data;
   if(!o || typeof o !== "object") return null;
   const lat = ifwCoord(o.td_id_fltdata_present_position_latitude, 90), lon = ifwCoord(o.td_id_fltdata_present_position_longitude, 180);
@@ -14576,10 +14581,61 @@ function ifwParse(o){
     h:Number.isFinite(hd) && hd >= 0 && hd <= 360 ? hd % 360 : null, acc:null, altAcc:null, src:"wifi",
     tail:String(o.td_id_airframe_tail_number || "").trim() || null, no:String(o.td_id_fltdata_flight_number || "").trim() || null };
 }
+/* Intelsat（JAL の 737 など）。{ Response:{ flightInfo, systemInfo, … } } か、FlightLog が必要な値だけ平らにした { src:"intelsat", … }。
+   ページのコードにあったのは緯度・経度・utcTime・機体番号・便名。高さと速さは、同じ仕組みを使う海外の会社の便の応答（公開されている4社の例）から：
+   ・aboveSeaLevel … 海からの高さ ft（文字）。altitude と aboveGndLevel は「真下の地面からの高さ」なので使わない（山の上で低く出る）
+   ・hspeed（systemInfo.horizontalVelocity と同じ値） … mph。kt ではない（24点の位置の動きと比べて確かめた）
+   JAL の便で同じかは未確認。無い値・0 は「分からない」にして、0 とは記録しない。応答にある IP アドレスや MAC アドレスは読まない */
+function ifiParse(o){
+  const R = o.Response, x = R ? Object.assign({}, R.systemInfo, R.flightInfo) : o;
+  const num = v => { if(typeof v !== "number" && (typeof v !== "string" || !v.trim())) return null; v = Number(v); return Number.isFinite(v) ? v : null; };
+  const lat = num(x.latitude), lon = num(x.longitude);
+  if(lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) return null;
+  const ft = num(x.aboveSeaLevel), mph = num(x.hspeed) || num(x.horizontalVelocity), u = Date.parse(x.utcTime);
+  return { t:Date.now(), lat, lon, alt:ft && ft > -2000 && ft < 60000 ? ft * 0.3048 : null, v:mph && mph > 0 && mph < 1000 ? mph * 0.44704 : null, h:null, acc:null, altAcc:null, src:"wifi",
+    ifi:true, u:Number.isFinite(u) ? u : null, tail:String(x.tailNumber || "").trim() || null, no:String(x.flightNumberInfo || "").trim() || null };
+}
+/* 新しい値か（Intelsat だけ。Panasonic は時刻が無いのでそのまま通す）。飛行機の側の更新が止まると、古い位置が返り続ける
+   ・utcTime が前と同じか戻った、または飛んでいるのに位置が1つも動いていない → 使わない
+   ・utcTime が iPhone の時計から 60秒以内なら、その時刻の点にする。もっとずれているときは、前に読んだときから同じ速さで進んでいれば使う */
+function ifwFresh(w){
+  if(!w.ifi) return true;
+  const L = IFW.seen, same = !!L && L.lat === w.lat && L.lon === w.lon; IFW.seen = { u:w.u, lat:w.lat, lon:w.lon, rx:w.t };
+  if(same && (w.u == null || w.v == null || w.v > 50)) return false;
+  if(w.u == null) return true;
+  if(L && L.u != null && w.u <= L.u) return false;
+  const lag = w.t - w.u;
+  if(lag >= -5000 && lag <= 60000){ if(lag > 0) w.t = w.u; return true; }
+  if(!L || L.u == null) return false;
+  const r = (w.u - L.u) / (w.t - L.rx); return r > 0.5 && r < 1.5;
+}
+// 読み取りの控え（記録中だけ。ログの wx に会社ごとに1つ）：読めた回数・使った回数・はじめの値・項目の名前・エラー。地上では実物を試せないので、次に乗ったあとで形を確かめるため
+const IFI_KEEP = ["latitude", "longitude", "altitude", "hspeed", "utcTime", "tailNumber", "flightNumberInfo", "aboveSeaLevel", "aboveGndLevel", "horizontalVelocity", "flightPhase", "systemType"];
+function ifwNote(raw, w, used){
+  if(!GLOG_R || !raw || typeof raw !== "object") return;
+  const ifi = raw.src ? raw.src === "intelsat" : !!raw.Response, X = GLOG_R.wx || (GLOG_R.wx = {}), k = ifi ? "intelsat" : "panasonic", e = X[k] || (X[k] = { n:0, use:0 });
+  if(raw.err) e.err = String(raw.err).slice(0, 40);
+  if(Array.isArray(raw.keys)) e.keys = raw.keys.slice(0, 150).map(q => String(q).slice(0, 60));
+  if(w){ e.n++; if(used) e.use++; }
+  if(w && ifi && !e.first){ const R = raw.Response, x = R ? Object.assign({}, R.systemInfo, R.flightInfo) : raw; e.first = {}; IFI_KEEP.forEach(q => { if(q in x) e.first[q] = x[q]; }); }
+}
+function ifwNoteHTML(r){
+  const X = r.wx; if(!X) return "";
+  const one = (k, name) => { const e = X[k]; if(!e) return ""; return `<p><b>${name}</b><br>読めた ${e.n}回・記録に使えた ${e.use}回${e.err ? `・読めなかったわけ：${esc(e.err)}` : ""}</p>${e.first ? `<p>はじめの値：${esc(Object.entries(e.first).map(([q, v]) => `${q}=${v}`).join("、"))}</p>` : ""}${e.keys ? `<p>入っていた項目：${esc(e.keys.join("、"))}</p>` : ""}`; };
+  return `<details class="ifwnote"><summary>機内 Wi‑Fi の読み取りの記録</summary>${one("intelsat", "Intelsat（JAL の 737 など）")}${one("panasonic", "Panasonic")}</details>`;
+}
+// 前に読めた方から順に試す
 async function ifwFetch(){
   const C = window.Capacitor, H = C && ((C.Plugins && C.Plugins.CapacitorHttp) || capPlugin("CapacitorHttp")); if(!H || typeof H.request !== "function") return null;
-  const r = await H.request({ url:IFW_URL + "?t=" + Date.now(), method:"GET", connectTimeout:4000, readTimeout:4000, headers:{ Accept:"application/json" } });
-  return r && r.status === 200 ? ifwParse(r.data) : null;
+  const U = [IFW_URL, IFI_URL];
+  for(let i = 0; i < U.length; i++){
+    try{
+      const r = await H.request({ url:U[IFW.at] + "?t=" + Date.now(), method:"GET", connectTimeout:4000, readTimeout:4000, headers:{ Accept:"application/json" } });
+      const w = r && r.status === 200 ? ifwParse(r.data) : null; if(w) return w;
+    }catch(e){}
+    IFW.at = (IFW.at + 1) % U.length;
+  }
+  return null;
 }
 // 12/20 CTS→HND で位置が2回（8分・12分）途切れた：ずれの大きい（150m より大きい）GPS の値はログに入らないのに、届いているとみなして Wi‑Fi を読んでいなかった → 古いのと同じに扱う
 const ifwGpsOld = () => !GPS || !GPS.cur || GPS.cur.src === "wifi" || Date.now() - GPS.cur.t > 20000 || (GPS.cur.acc != null && GPS.cur.acc > 150);
@@ -14593,6 +14649,7 @@ async function ifwTick(){
   try{ w = await ifwFetch(); }catch(e){ w = null; }
   IFW.busy = false;
   if(!w){ IFW.fails++; IFW.next = Date.now() + Math.min(120000, 15000 * Math.pow(2, Math.min(IFW.fails, 3))); return; }
+  if(!ifwFresh(w)){ IFW.next = Date.now() + 15000; return; }   // つながっているが、値が古いまま
   if(!IFW.fails && !IFW.cur){ try{ track("gps", "wifi"); }catch(e){} }
   IFW.fails = 0; IFW.next = Date.now() + 15000;
   if(!ifwGpsOld()){ ifwHead(w); IFW.cur = w; return; }
