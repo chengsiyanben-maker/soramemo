@@ -107,7 +107,7 @@ async def main():
         await pg.screenshot(path=os.path.join(WORK, 't146_b1_apple.png'))
         await pg.click('[data-obreg=apple]'); await pg.wait_for_timeout(400)
         r = await pg.evaluate("({ apple: __cap.filter(x => x[0] === 'apple').length, step: AU.step, open: $('dAuth').open })")
-        check('2 押すと Apple の画面。やめたらログイン・登録の画面に戻る', r == { 'apple': 1, 'step': 'login', 'open': True }, r)
+        check('2 押すと Apple の画面。やめたらログイン・登録の画面に戻る', r == { 'apple': 1, 'step': 'way', 'open': True }, r)
         await c.close()
         # 3 許可しなかった人
         c, pg = await open_page(b, FAKE_CAP + "window.__perm = 'denied';", errs)

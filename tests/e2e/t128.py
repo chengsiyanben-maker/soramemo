@@ -82,7 +82,7 @@ async def main():
             # 5 ログイン画面
             c, pg, errs = await openp(b, h, 'none')
             await pg.evaluate("$('gateLogin').click()"); await pg.wait_for_timeout(800)
-            r = await pg.evaluate("(() => { const e = document.querySelector('#auFoot [data-au=demo]'), s = document.querySelector('#auFoot [data-au=login-send]'); const a = e.getBoundingClientRect(), b = s.getBoundingClientRect(); return { top: Math.round(a.top), bottom: Math.round(a.bottom), h: Math.round(a.height), below: a.top >= b.bottom, ih: innerHeight }; })()")
+            r = await pg.evaluate("(() => { const e = document.querySelector('#auFoot [data-au=demo]'), s = document.querySelector('#auFoot [data-au=to-pw]'); const a = e.getBoundingClientRect(), b = s.getBoundingClientRect(); return { top: Math.round(a.top), bottom: Math.round(a.bottom), h: Math.round(a.height), below: a.top >= b.bottom, ih: innerHeight }; })()")
             check(f'{h} ログイン：「デモで試す」はログインの下・画面の中・高さ 44 以上', r['below'] and r['bottom'] <= r['ih'] and r['h'] >= 44, r)
             r = await pg.evaluate(HIT + "('#auFoot [data-au=demo]')")
             check(f'{h} ログイン：「デモで試す」が押せる', r['ok'], r)
@@ -129,11 +129,11 @@ async def main():
         cfg = "window.SORAMEMO_CONFIG = Object.assign(window.SORAMEMO_CONFIG || {}, { turnstileSiteKey:'test' });"
         c, pg, errs = await openp(b, 844, 'none')
         await pg.evaluate(cfg)
-        await pg.evaluate("$('gateLogin').click()"); await pg.wait_for_timeout(900)
+        await pg.evaluate("$('gateLogin').click()"); await pg.wait_for_timeout(900); await pg.click('#dAuth [data-au=to-code]'); await pg.wait_for_timeout(900)
         w1 = await pg.evaluate('AU_CAP.widget')
-        await pg.evaluate("document.querySelector('[data-au=close]').click()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("authClose()"); await pg.wait_for_timeout(300)
         rm = await pg.evaluate('window.__tsRemoved || []')
-        await pg.evaluate("$('gateLogin').click()"); await pg.wait_for_timeout(900)
+        await pg.evaluate("$('gateLogin').click()"); await pg.wait_for_timeout(900); await pg.click('#dAuth [data-au=to-code]'); await pg.wait_for_timeout(900)
         w2 = await pg.evaluate('AU_CAP.widget')
         check('Turnstile：閉じると turnstile.remove() で片付け、開き直すと新しく作る', w1 is not None and rm == [w1] and w2 is not None and w2 != w1, [w1, rm, w2])
         allerr += errs; await c.close()

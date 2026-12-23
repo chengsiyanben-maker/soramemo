@@ -13,7 +13,7 @@ async def main():
         # ホームのメールのログイン欄はなくした（11/6）。ログインは右上の「ログイン」から開くログインの画面だけ
         print('before login: ホームにログイン欄がない', await pg.locator('#loginBox, #sendLink').count() == 0, '| ログインの案内', await pg.is_visible('#homeGate'), '|', await pg.inner_text('#checkin'), '| disabled', await pg.is_disabled('#checkin'))
         await pg.click('#openSettings'); await pg.wait_for_timeout(200); print('右上でログインの画面:', await pg.evaluate('$("dAuth").open && AU.step'))
-        await pg.fill('#auEmail','test@example.com'); await pg.click('#dAuth [data-au=login-send]'); await pg.wait_for_timeout(300)
+        await pg.click('#dAuth [data-au=to-code]'); await pg.fill('#auEmail','test@example.com'); await pg.click('#dAuth [data-au=login-send]'); await pg.wait_for_timeout(300)
         print('link:', await pg.evaluate('AU.step'), '|', (await pg.inner_text('#auStep')).replace('\n',' ')[:60])
         await pg.screenshot(path=os.path.join(WORK,'s_login.png'))
         await pg.evaluate('authClose(); __fake.login()'); await pg.wait_for_timeout(500)
