@@ -700,6 +700,13 @@ body.game nav.tabs button[aria-current="page"] svg{color:#7FB3FF}
 .nvbt button{flex:1;min-height:44px;border:0;border-radius:999px;display:flex;align-items:center;justify-content:center;font:800 15px/1.3 var(--gothic);background:var(--t-well);color:#374151;white-space:nowrap;cursor:pointer}
 .nvbt button.pri{background:#16233A;color:#fff}
 /* 機内の GPS（12/20）：速度・高度・向きを大きく */
+dialog.gpssheet .gpstop{position:sticky;top:0;z-index:1001;display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 12px 0 16px;background:var(--paper);touch-action:none}
+dialog.gpssheet .gpstop .grab{position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#D1D5DB}
+dialog.gpssheet .gpstop button{min-width:44px;height:44px;padding:0 14px;border:0;border-radius:999px;background:#F3F4F6;color:#111827;font:800 15px/1 var(--gothic);cursor:pointer}
+dialog.gpssheet .gpstop .gpsx{margin-left:auto;padding:0;font-size:20px}
+dialog.gpssheet .gpstop [hidden]{display:none}
+dialog.gpssheet .dlg{padding-top:2px}
+dialog.gpssheet #gpsT{margin-top:2px}
 dialog.gpssheet .gpsst{font-size:13px;color:var(--sumi);margin:6px 0 0}
 dialog.gpssheet .gpsst.warn{color:#92400E}
 .gpsgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -4380,6 +4387,13 @@ dialog.spsheet .sph{position:sticky;top:0;z-index:6;margin:-12px -18px 0;padding
 dialog.spsheet .sph .spx{top:2px;right:8px;width:44px;height:44px;border:6px solid transparent;background-clip:padding-box}
 .cxbar{position:sticky;top:0;z-index:6;height:0;display:flex;justify-content:flex-end;pointer-events:none}
 .cxbar .cx{pointer-events:auto;flex:none;width:44px;height:44px;margin:-14px -12px 0 0;border:0;border-radius:50%;background:var(--paper);color:var(--ink);font:700 17px/1 var(--gothic);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 10px rgba(15,22,38,.14)}
+/* 12/23 本人「戻れない」：閉じるが下のほうにしかなかった窓に、送っても残る × を足す（CX_TOP。showModal が付ける）。シートは時計にかけない */
+.cxtop{position:sticky;top:0;z-index:8;height:0;display:flex;justify-content:flex-end;pointer-events:none}
+.cxtop .cx{pointer-events:auto;flex:none;width:44px;height:44px;margin:8px 8px 0 0;border:0;border-radius:50%;background:#F3F4F6;color:#111827;font:700 18px/1 var(--gothic);cursor:pointer;box-shadow:0 2px 8px rgba(15,22,38,.12)}
+:is([data-palette="board"],[data-night="on"]) :is(.cxtop .cx,dialog.gpssheet .gpstop button){background:#1D232C;color:#E5E7EB}
+#dFlight #fRoute,#dBP h3:first-child,#dFbShare .fbsh,.cxtop ~ #dNvSheetBody .t{padding-right:44px}
+dialog:is(.psheet,.spsheet){max-height:calc(100vh - env(safe-area-inset-top,0px) - 12px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)}
+dialog:is(.psheet,.spsheet) .sph{touch-action:none}
 .a3top{z-index:7}
 .a3wrap:has(#a3Load:not([hidden])) .a3top>:not([data-a3-close]){visibility:hidden}
 #v-ops[data-hub="page"] .opsbar{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:30;pointer-events:none}
@@ -5310,7 +5324,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
 <dialog id="dNvSheet" class="psheet nvsheet" aria-labelledby="nvShT"><div class="dlg" id="dNvSheetBody"></div></dialog>   <!-- iPhone のアプリ：小さい説明（I1e・I4c・I4m） -->
 <dialog id="dAirport" aria-label="空港"><div class="dlg" id="dAirportBody"></div></dialog>
 <dialog id="dAp3d" class="a3dlg" aria-label="羽田の3D"></dialog>
-<dialog id="dGps" class="psheet gpssheet" aria-labelledby="gpsT"><div class="dlg" id="gpsBody"></div></dialog>   <!-- 機内の GPS（12/20）：速度・高度・向き -->
+<dialog id="dGps" class="psheet gpssheet" aria-labelledby="gpsT"><div class="gpstop"><button type="button" class="gpsback" id="gpsBack" data-glog="logs" hidden>‹ 一覧</button><span class="grab" aria-hidden="true"></span><button type="button" class="gpsx" data-gps-close aria-label="閉じる">×</button></div><div class="dlg" id="gpsBody"></div></dialog>   <!-- 機内の GPS（12/20）：速度・高度・向き -->
 <dialog id="dFb" class="psheet fbsheet" aria-labelledby="fbT"><div class="dlg" id="fbBody"></div></dialog>   <!-- 不具合・意見を送る（design/gemini-1126 F2〜F4） -->
 <dialog id="dAuth" class="auth" aria-label="ログイン・登録"><main class="phone"><div id="auStep"></div><div id="auCap" class="captcha"></div><div id="auFoot"></div></main></dialog>
 <dialog id="dObReg" class="psheet obreg" aria-labelledby="obRegT"><div class="dlg" id="obRegBody"></div></dialog>   <!-- 案B：はじめての印のときに登録（design/onboarding b1） -->
@@ -12465,9 +12479,50 @@ window.addEventListener("popstate", () => {
     top.close(); return;
   }
 });
+/* 12/23 本人「戻れない」（フライトログ：閉じるがいちばん下にしかなく、つまみは飾りだった）
+   1 閉じるが下にしかない窓（CX_TOP）は、開いたときに右上へ × を付ける（中身の描き直しで消えないように .dlg の外）
+   2 下から出るシートは、上のほうをつかんで下へ引くと閉じる
+   カメラ・マイクの説明（data-nv="perm-next"）には付けない：必ず iPhone の確認へ進む形にする（審査 5.1.1(iv)） */
+const CX_TOP = { dFlight:"data-close", dBP:"data-close", dGod:"data-close", dFbShare:"data-close", dNvSheet:"data-close", dObReg:'data-obreg="later"' };
+const cxPerm = d => !!d.querySelector('[data-nv="perm-next"]');
+function cxTopAdd(d){
+  if(CX_TOP[d.id] && !cxPerm(d)) d.insertAdjacentHTML("afterbegin", `<div class="cxtop"><button class="cx" type="button" ${CX_TOP[d.id]} aria-label="閉じる">×</button></div>`);
+  if(d.matches(".psheet,.spsheet") && !d.cxDrag){ d.cxDrag = true; d.addEventListener("touchstart", cxDragStart, { passive:true }); d.addEventListener("touchmove", cxDragMove, { passive:false }); }
+}
+let CX_D = null;   // { d, el, x, y, t, dy, on }
+function cxDragStart(e){
+  if(CX_D) cxDragEnd({ type:"touchcancel" });
+  const d = e.currentTarget, t = e.touches[0], el = e.target; if(e.touches.length !== 1 || !d.open || cxPerm(d) || !el.closest) return;
+  const head = el.closest(".sph,.gpstop"), sc = [d, ...d.querySelectorAll(".dlg,.tpscroll")];
+  if(el.closest("button,a,input,select,textarea,label,summary,[role=switch],.leaflet-container")) return;
+  if(!head && (t.clientY - d.getBoundingClientRect().top > 72 || sc.some(x => x.scrollTop > 0))) return;   // 送った途中は、中身を送る指
+  CX_D = { d, el, x:t.clientX, y:t.clientY, t:e.timeStamp, dy:0, on:false };
+  // 引いている間に中身が描き直されても続くように、触った部品にも付ける（外れた部品のイベントはシートまで届かない）
+  el.addEventListener("touchmove", cxDragMove, { passive:false }); el.addEventListener("touchend", cxDragEnd); el.addEventListener("touchcancel", cxDragEnd);
+}
+function cxDragMove(e){
+  const s = CX_D; if(!s) return; const t = e.touches[0], dy = t.clientY - s.y, dx = t.clientX - s.x;
+  if(e.touches.length !== 1 || (!s.on && (dy < -6 || Math.abs(dx) > Math.max(8, Math.abs(dy))))){ cxDragEnd({ type:"touchcancel" }); return; }
+  if(dy > 0 && e.cancelable) e.preventDefault();
+  if(!s.on && dy < 6) return;
+  s.on = true; s.dy = Math.max(0, dy); s.d.style.transition = "none"; s.d.style.transform = `translateY(${s.dy}px)`;
+}
+function cxDragEnd(e){
+  const s = CX_D; if(!s) return; CX_D = null; const { d, el } = s;
+  el.removeEventListener("touchmove", cxDragMove); el.removeEventListener("touchend", cxDragEnd); el.removeEventListener("touchcancel", cxDragEnd);
+  if(!s.on) return;
+  const clear = () => { d.style.transition = ""; d.style.transform = ""; };
+  if(e.type === "touchend" && (s.dy > 90 || (s.dy > 30 && s.dy / Math.max(1, e.timeStamp - s.t) > .5))){
+    const x = d.querySelector(":scope > .cxtop .cx");   // × があれば、× を押したのと同じにする
+    if(x) x.click(); else { const ev = new Event("cancel", { cancelable:true }); d.dispatchEvent(ev); if(!ev.defaultPrevented) d.close(); }
+    if(!d.open){ clear(); return; }
+  }
+  d.style.transition = "transform .2s ease"; d.style.transform = ""; setTimeout(clear, 220);
+}
 { const sm = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.showModal = function(){
-    const was = this.open; sm.apply(this, arguments);
+    const was = this.open, old = this.querySelector(":scope > .cxtop"); if(!was && old) old.remove(); sm.apply(this, arguments);
+    if(!was && this.open) cxTopAdd(this);
     if(!was && this.open){ if(/^d[A-Z]/.test(this.id)) trackScreen(this.id.slice(1).toLowerCase()); if(!this.cxOn){ this.cxOn = true; this.addEventListener("close", () => { if(!this.open) cxPop(this); }); } cxPush(this); }
   }; }
 // 3D：× のほかに、左の端（24px）から右へ引いても閉じる（指に付いて動き、3割か速くはらったら閉じる）。端から始めた指は 3D を回さない
@@ -14191,7 +14246,7 @@ function gpsOpen(from){
   if(!GPS) GPS = { cur:null, last:null, maxV:0, maxAlt:null, err:null };
   GPS.dest = gpsDest(); GPS.view = from === "log" && !GLOG_R ? "logs" : "live"; GPS.msg = GLOG_R && GPS_W == null ? "記録の途中で止まっていたログを、続きから記録します。" : "";
   if(GLOG_R && GPS_W == null) glogEv("resume");
-  $("gpsBody").innerHTML = gpsHTML(); const d = $("dGps"); if(!d.open) d.showModal();
+  $("gpsBody").innerHTML = gpsHTML(); glogMapAfter(); const d = $("dGps"); if(!d.open) d.showModal();
   if(GPS.view === "live" && GPS_W == null) gpsStart();
 }
 // 12/20 本人「画面が消えても記録する」：iPhone のアプリで記録中だけ、裏でも位置を取る部品（@capacitor-community/background-geolocation）で読む。
@@ -14543,10 +14598,10 @@ function glogGapHTML(r){
 }
 function gpsHTML(){
   const v = (GPS && GPS.view) || "live";
-  return `<div class="sph" aria-hidden="true"><span class="grab"></span></div>` + (v === "logs" ? gpsLogsHTML() : v.startsWith("log:") ? gpsLogHTML(v.slice(4)) : gpsLiveHTML());
+  return v === "logs" ? gpsLogsHTML() : v.startsWith("log:") ? gpsLogHTML(v.slice(4)) : gpsLiveHTML();
 }
 function gpsRender(){ const b = $("gpsBody"); if(b && $("dGps").open || b && !b.innerHTML){ b.innerHTML = gpsHTML(); glogMapAfter(); } glogCardRender(); }
-function glogMapAfter(){ const v = GPS && GPS.view;
+function glogMapAfter(){ const v = GPS && GPS.view; $("gpsBack").hidden = !(v && v.startsWith("log:"));   // 上の並び（‹ 一覧・×）は描き直さない
   if(v && v.startsWith("log:")){ const id = v.slice(4); if(GLOG_PLAY && GLOG_PLAY.id !== id){ glogPlayStop(); GLOG_PLAY = null; } if(GLOG_PLAY) glogPlaySet(GLOG_PLAY.i); glogMapInit(id); }
   else { glogPlayStop(); GLOG_PLAY = null; if(GLOG_MAP){ try{ GLOG_MAP.remove(); }catch(e){} GLOG_MAP = null; } } }
 /* ---------- 機内 Wi‑Fi の飛行データで GPS を補う（12/20 本人「いいよー」。JAL 国内線の機内 Wi‑Fi で、ポータルに高度・速度が出ていた） ----------
@@ -14642,7 +14697,7 @@ document.addEventListener("click", e => {
   else if(k === "live"){ GPS.view = "live"; GPS.msg = ""; if(GPS_W == null) gpsStart(); }
   else if(k === "open"){ GPS.view = "log:" + id; }
   else if(k === "del"){ if(GPS.delAsk !== id){ GPS.delAsk = id; } else { glogSaveList(glogList().filter(x => x.id !== id)); GPS.delAsk = null; GPS.view = "logs"; } }
-  $("gpsBody").innerHTML = gpsHTML(); $("gpsBody").scrollTop = 0; glogMapAfter(); glogCardRender();
+  $("gpsBody").innerHTML = gpsHTML(); if(k !== "del" || GPS.delAsk == null) $("dGps").scrollTop = 0; glogMapAfter(); glogCardRender();
 });
 $("dGps").addEventListener("close", () => { glogPlayStop(); if(!GLOG_R) gpsStop(); });   // 記録中は閉じても GPS を止めない
 /* ---------- 電波がないときの保留（サーバー版のみ） ---------- */
