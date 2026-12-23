@@ -42,6 +42,7 @@ st = lambda cs, a, b, hm, n, of, sh, d=1, **k: {'callsign': cs, 'dep': a, 'arr':
 OUT = {'JA14XJ': {'src': 'reg', 'method': 'learn_out', 'estimate': True, 'type': 'A359', 'known': known('JAL530', 'CTS', 'HND'), 'missed': None,
                   'next': [st('JAL501', 'HND', 'CTS', '06:40', 9, 10, .9, night=True), st('JAL506', 'CTS', 'HND', '10:35', 14, 16, .78), st('JAL517', 'HND', 'CTS', '13:15', 14, 21, .52)]},
        'JA15XJ': {'src': 'reg', 'method': 'learn_out', 'estimate': True, 'type': 'A359', 'known': known('JAL530', 'CTS', 'HND', 700), 'missed': st('JAL501', 'HND', 'CTS', '06:40', 9, 10, .9, 0), 'next': []},
+       'JA16XJ': {'src': 'reg', 'method': 'learn_out', 'estimate': True, 'type': 'A359', 'known': known('JAL916', 'OKA', 'HND', 1), 'missed': None, 'next': []},
        'JA805F': {'src': 'reg', 'method': 'learn_out', 'estimate': True, 'type': 'A343', 'known': known('XXX1', 'HND', 'OKA'), 'missed': None, 'next': []}}
 WK = {'JA14XJ': week(), 'JA15XJ': week(), 'JA805F': week('A343', 'XX', 'XXX', 3), 'JA873A': week('B789', 'NH', 'ANA')}
 NEW = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.persona','all'); localStorage.setItem('soramemo.zk.notice','new'); localStorage.setItem('soramemo.install.later','1');"
@@ -72,6 +73,8 @@ async def page(b, port, w, h, fail=(), night=False, dpr=1):
         if name == 'plane_outlook': body = OUT.get(reg, {'src': 'reg', 'known': None, 'next': []})
         elif name == 'reg_week': body = {'reg': reg, **WK.get(reg, EMPTY)}
         elif name == 'predict_rotation_v2' and reg == 'JA14XJ': body = {**OUT[reg], 'method': 'learn_hi', 'next': [{k: v for k, v in OUT[reg]['next'][0].items() if k != 'day'}]}
+        elif name == 'predict_rotation' and reg == 'JA16XJ': body = {'reg': reg, 'known': {'flight': 'JL917', 'dep': 'HND', 'arr': 'OKA', 'std': iso(now - timedelta(minutes=270)), 'sta': iso(now - timedelta(minutes=100)), 'phase': 'landed'},
+            'next': [{'flight': 'JL2088', 'dep': 'OKA', 'arr': 'ITM', 'std': iso(now + timedelta(minutes=30)), 'sta': iso(now + timedelta(minutes=145)), 'seen': 57, 'of': 58, 'share': .98}]}
         elif name.startswith('predict_rotation'): body = {'reg': reg, 'known': None, 'next': []}
         elif '/functions/' in u: body = {}
         else: body = []
@@ -124,6 +127,8 @@ async def size(b, port, W, H):
 async def rest(b, port):
     c, pg, errs = await page(b, port, 390, 844)
     op = lambda reg: pg.evaluate(f"openAircraft('{reg}')")
+    await op('JA16XJ'); await waitf(pg, "document.querySelector('#acNext .rtl')"); await pg.wait_for_timeout(300); t = await pg.inner_text('#acNext')
+    check('運航情報が古いとき：新しい観測の便（JL916）を出し、前の便（JL917）を最後の便にしない', 'JL916' in t and 'JL917' not in t, t)
     await op('JA15XJ'); await waitf(pg, "document.querySelectorAll('#acPast .rwday').length > 0"); t = await pg.inner_text('#acNext')
     check('つながりが切れたとき：予想を出さず、理由と便を書く', 'いつもの続きに入っていません' in t and 'JL501' in t and 'ここから予想' not in t, t)
     await op('JA805F'); await waitf(pg, "document.querySelectorAll('#acPast .rwday').length > 0"); t = await pg.inner_text('#dAircraft')

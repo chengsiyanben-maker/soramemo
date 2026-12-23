@@ -22768,7 +22768,10 @@ async function openAircraft(reg, o = {}){
 async function acLoadPred(reg){
   const d = await rpcPost("plane_outlook", { p_reg:reg });
   if(d && (predHasNext(d) || d.missed)) return d;
-  const x = await loadPrediction(reg); return predHasNext(x) || !(d && d.known) ? x || d : d;   // 移行の前・記録がまだのときは今の予想
+  const x = await loadPrediction(reg); if(!(d && d.known)) return x || d;   // 移行の前・記録がまだのときは今の予想
+  // 運航情報は遅れて届く。機体の位置の記録のほうが新しい便なら、前の便を「最後の便」と出さない（12/23 JA14XJ：JL917 のあと JL916 で飛んでいた）
+  const k = predHasNext(x) && x.known, t = k && Date.parse(k.first || k.std || ""), same = k && predKey(k.flight || k.callsign) === predKey(d.known.callsign);
+  return k && (same || t > Date.parse(d.known.first)) ? x : d;
 }
 // 機種と会社：開いた便の記録 → これまでの便 → 予想の順に、3D のある機種の記号をさがす
 function acType(){ const w = AC.wk && AC.wk.legs || [], c = [AC.type, (w.find(l => l.type) || {}).type, AC.pred && AC.pred.type]; return c.find(t => p3Code(t)) || c.find(Boolean) || ""; }
