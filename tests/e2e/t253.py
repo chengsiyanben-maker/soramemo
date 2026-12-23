@@ -27,10 +27,9 @@ async def main():
         b = await p.chromium.launch()
         # 1. パスワードでログイン
         c, pg, errs = await page(b, "window.__pw = 'sora1234';")
-        await pg.evaluate('authOpen("login", "login")'); await pg.wait_for_timeout(100)
+        await pg.evaluate('AU.email = "sora@example.jp"; authOpen("login", "way")'); await pg.wait_for_timeout(100)
         t = await pg.inner_text('#dAuth')
-        check('ログインの画面で「メールのコード」「パスワード」を選べる', 'メールのコード' in t and 'パスワード' in t and await pg.locator('#dAuth .au-way button').count() == 2, t[-200:])
-        await pg.fill('#auEmail', 'sora@example.jp')
+        check('ログインの画面で「メールのコード」「パスワード」を選べる', 'メールのコード' in t and 'パスワード' in t and await pg.locator('#dAuth .au-ways button').count() >= 2, t[-200:])
         await pg.click('#dAuth [data-au=to-pw]'); await pg.wait_for_timeout(100)
         check('パスワードの画面へ（メールは引き継ぐ）', await pg.evaluate('AU.step') == 'pw' and await pg.input_value('#auEmail') == 'sora@example.jp')
         check('パスワードの欄は伏せ字・current-password', await pg.get_attribute('#auPw', 'type') == 'password' and await pg.get_attribute('#auPw', 'autocomplete') == 'current-password')
@@ -49,7 +48,7 @@ async def main():
         check('1. エラーなし', not errs, errs); await c.close()
         # 2. 5回続けて違うと休む・回数が多すぎるとき
         c, pg, errs = await page(b, "window.__pw = 'sora1234';")
-        await pg.evaluate('authOpen("login", "login")'); await pg.click('#dAuth [data-au=to-pw]'); await pg.wait_for_timeout(400); await pg.fill('#auEmail', 'sora@example.jp')
+        await pg.evaluate('authOpen("login", "way")'); await pg.click('#dAuth [data-au=to-pw]'); await pg.wait_for_timeout(400); await pg.fill('#auEmail', 'sora@example.jp')
         for i in range(5):
             await pg.fill('#auPw', 'bad' + str(i) + 'xxxxx'); await pg.click('#dAuth [data-au=pw-login]'); await pg.wait_for_timeout(200)
             try: await pg.wait_for_function(f'(window.__pwFn||[]).length >= {i + 1} && !AU.busy', timeout=3000)
