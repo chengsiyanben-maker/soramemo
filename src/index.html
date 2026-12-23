@@ -5589,6 +5589,7 @@ function capLinkInstall(){
   if(!capPlugin("Browser")) return false;
   document.addEventListener("click", e => {
     const a = e.target && e.target.closest && e.target.closest('a[target="_blank"]'); if(!a) return;
+    if(a.dataset.fr24) return;   // 12/22 本人「フライトレーダーのアプリを開いていくかんじで」：アプリの中のブラウザからは相手のアプリに渡らない。止めずに Capacitor に任せると UIApplication.open になり、iOS がアプリ（なければ Safari）で開く
     const u = a.href || ""; if(/^https?:/i.test(u) && !u.startsWith(location.origin) && capOpenUrl(u)) e.preventDefault();
   }, true);
   const wo = window.open ? window.open.bind(window) : null;
@@ -16539,7 +16540,8 @@ function trafficInView(){
 /* Flightradar24 で開く（12/22 本人「フライトレーダー24とかにアクセスできるように」）：外へのリンクだけ。
      地図やデータの埋め込み・取り込みはしない（Flightradar24 の利用規約 2.1・2.3・5.3。2026/6/23 版）。ロゴも使わない（10.3）
      空港は /airport/hnd、機体は /data/aircraft/ja801a（12/22 に実際に開いて確かめた形）。便名だけの URL は開けるか確かめられなかったので使わない
-     iPhone に Flightradar24 のアプリがあれば、リンクを iOS がアプリで開く（同社の apple-app-site-association に /airport/ がある） */
+     iPhone に Flightradar24 のアプリがあれば、iOS がアプリで開く（同社の apple-app-site-association は、無料で配っている今のアプリに /airport・/data とも渡す）。
+     そらメモのアプリの中では、アプリの中のブラウザを通さない（capLinkInstall の data-fr24）。独自の URL（flightradar24:// など）は公式の情報がないので使わない */
 const FR24_I = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
 const fr24A = (path, text, k) => `<a class="fr24a${k === "day" ? " rbtn line" : ""}" data-fr24="${k}" href="https://www.flightradar24.com/${path}" target="_blank" rel="noopener noreferrer">${esc(text)}${FR24_I}</a>`;
 const fr24Reg = reg => /^[A-Z0-9][A-Z0-9-]{2,9}$/.test(reg || "") ? "data/aircraft/" + reg.toLowerCase() : null;
