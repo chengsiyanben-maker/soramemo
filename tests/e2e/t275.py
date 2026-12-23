@@ -14,13 +14,14 @@ fails = []
 def check(name, ok, detail=''):
     print(('OK  ' if ok else 'NG  ') + name + (('  ' + str(detail)) if detail != '' else ''))
     if not ok: fails.append(name)
-async def page(b, w=390, h=844, init='', geo=FAR):
+async def page(b, w=390, h=844, init='', geo=FAR, fresh=False):   # fresh：はじめて開いた人（登録の画面が先に出る。12/23 #397）
     c = await b.new_context(viewport={'width':w,'height':h}, device_scale_factor=2, geolocation={'latitude':geo[0],'longitude':geo[1],'accuracy':20}, permissions=['geolocation'], timezone_id='Asia/Tokyo')
     await c.route('https://cdn.jsdelivr.net/npm/@supabase/**', lambda r: r.fulfill(path=os.path.join(HERE,'fake_sb.js'), content_type='application/javascript'))
     await c.add_init_script("localStorage.setItem('soramemo.install.later','1'); localStorage.setItem('soramemo.tpTaught','1'); localStorage.setItem('soramemo.zk.notice','1');" + init)
     pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto('file://'+os.path.join(WORK,'index_server_test.html')); await pg.wait_for_load_state('load')
     await pg.wait_for_function('document.readyState === "complete" && typeof render === "function" && typeof sb !== "undefined" && !!sb'); await pg.wait_for_timeout(700)
+    if not fresh and await pg.evaluate("$('dAuth').open && !user"): await pg.click('#dAuth [data-au=close]'); await pg.wait_for_timeout(300)   # 「登録しないで見る」
     return c, pg, errs
 FIT = """(() => { const r = s => { const e = document.querySelector(s); return e && e.offsetHeight ? e.getBoundingClientRect() : null; }, nav = r('nav.tabs .in').top;
   const f = r('#first3'), p = r('#bpass'), t = r('#obTry');
@@ -102,9 +103,9 @@ async def main():
         check('JS のエラーがない（登録）', not errs, errs[:3]); await c.close()
         # 4b. 先に登録だけ済ませた人（12/23 本人「はじめにユーザー登録を済ませて」）：登録を終えたホームに 0 / 3 で出る。前に × で閉じていても出る
         for w, h, n, shut in ((390, 844, 3, 1), (390, 844, 3, 0), (375, 812, 1, 0), (390, 664, 1, 0), (375, 667, 1, 1)):
-            c, pg, errs = await page(b, w, h, init=NEW + ("localStorage.setItem('soramemo.obTry', '0');" if shut else ''))
+            c, pg, errs = await page(b, w, h, init=NEW + ("localStorage.setItem('soramemo.obTry', '0');" if shut else ''), fresh=not shut)
             await pg.evaluate('__fake.db.checkins.length = 0; __fake.db.flights.length = 0; __fake.db.manual_flights.length = 0; Object.assign(__fake.db.user_profiles[0], {agreed_at:null, display_name:null, terms_version:null, privacy_version:null})')
-            await pg.evaluate("authOpen('login', 'login')") if not shut else await pg.click('#gateLogin'); await pg.wait_for_timeout(300)
+            check(f'{w}×{h}：はじめて開くと登録の画面が先に出る', await pg.is_visible('#auEmail')) if not shut else await pg.click('#gateLogin'); await pg.wait_for_timeout(300)
             await pg.fill('#auEmail', 'first@example.com'); await pg.click('[data-au="login-send"]'); await pg.wait_for_timeout(500)
             await pg.fill('#auCode', '12345678'); await pg.wait_for_timeout(200)
             if await pg.is_visible('[data-au="verify"]'): await pg.click('[data-au="verify"]')
@@ -123,7 +124,7 @@ async def main():
         await pg.evaluate("goTab('book')"); await pg.wait_for_timeout(200)
         check('30日より前に登録した人には、一言は出ない', await pg.locator('.onehint:visible').count() == 0)
         await pg.evaluate("goTab('home')"); check('30日より前に登録した人には、はじめの3つは出ない', not await pg.is_visible('#first3')); await c.close()
-        c, pg, errs = await page(b); await goto_http(pg, os.path.join(WORK,'index_server_test.html')); await pg.wait_for_timeout(900); await pg.click('#obTryX'); await pg.wait_for_timeout(200)
+        c, pg, errs = await page(b); await goto_http(pg, os.path.join(WORK,'index_server_test.html')); await pg.wait_for_timeout(900); await pg.click('#dAuth [data-au=close]'); await pg.wait_for_timeout(200); await pg.click('#obTryX'); await pg.wait_for_timeout(200)
         check('× で消えて、いつもの案内（ログイン・デモ）', not await pg.is_visible('#first3') and await pg.is_visible('#gateLogin')); await reload_keep(pg); await pg.wait_for_timeout(900)
         check('開き直しても消えたまま', not await pg.is_visible('#first3')); await c.close()
         await b.close()
