@@ -8,7 +8,8 @@ async def run(scheme):
         c=await b.new_context(viewport={'width':400,'height':860}, color_scheme=scheme, device_scale_factor=2)
         pg=await c.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type=='error' and (None if ('woff2' in m.text or m.text.startswith('Failed to load resource')) else errs.append(m.text)))
         await pg.goto('file://'+os.path.join(WEB,'index.html')); await pg.wait_for_load_state('load'); await pg.wait_for_function('document.readyState === "complete" && typeof render === "function"'); await pg.wait_for_timeout(1200)
-        print(scheme,'first open is home:', not await pg.evaluate('$("dAuth").open') and await pg.evaluate('currentView()') == 'home')   # 12/23 から、はじめての画面は出さない
+        await pg.evaluate('$("dAuth").open && $("dAuth").close()')   # サーバーにつながる所で流すと、はじめての登録の画面が出る（中身は t114・t213）
+        print(scheme,'first open is home:', not await pg.evaluate('$("dAuth").open') and await pg.evaluate('currentView()') == 'home')
         await pg.screenshot(path=os.path.join(WORK,f'u_guide_{scheme}.png'))
         await pg.screenshot(path=os.path.join(WORK,f'u_home_{scheme}.png'))
         await pg.evaluate('openMyPage("adv")'); await pg.click('#toggleDemo')

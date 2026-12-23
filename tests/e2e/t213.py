@@ -1,6 +1,6 @@
 import os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
-# はじめて開いたとき（12/23 本人「新規ユーザーの入口をもっと簡略化して」）：O1 の1画面 → ホーム。使い方・メモ・予定・位置の許可は聞かない
+# はじめて開いたとき（12/23 本人「新規ユーザーの入口をもっと簡略化して」）：登録・ログインの1画面 →（登録しないで見る）→ ホーム。使い方・メモ・予定・位置の許可は聞かない
 #   メモ（O3）と予定（O4）はマイページから。位置の許可は、はじめて半券を切ったときに端末の確認だけ
 #   範囲の中で半券を切ると b1（登録しないと印は押されない）→ やめると押されない → 登録すると、その印を押す
 #   偽のサーバー（fake_sb.js）を使う。本物の Supabase には接続しない
@@ -38,7 +38,11 @@ async def main():
         b = await p.chromium.launch()
         # 1. はじめて開く：そのままホーム
         c, pg, errs = await page(b, init=f"window.__profiles = {NEW}; window.__viewPrefs = []; {FRESH}")
-        check('はじめて開くと、そのままホーム（あいさつ・ログイン・案内の画面は出ない）', await step(pg) == 'closed' and await pg.evaluate('currentView()') == 'home' and not await pg.evaluate("$('dGuide').open"))
+        check('はじめて開くと、登録・ログインの画面が1つだけ', await step(pg) == 'login:login' and await pg.locator('dialog[open]').count() == 1 and not await pg.evaluate("$('dGuide').open"), await step(pg))
+        await lint(pg, 'はじめての登録')
+        check('選ぶまでは「済み」にしない', await pg.evaluate("localStorage.getItem('soramemo.onboarded')") is None)
+        await pg.click('#dAuth [data-au=close]'); await pg.wait_for_timeout(150)
+        check('「登録しないで見る」でホームへ', await step(pg) == 'closed' and await pg.evaluate('currentView()') == 'home')
         check('ホームだけで入口がそろう：半券・試せます・デモ・ログイン・登録はいらない', await pg.is_visible('#checkin') and await pg.is_visible('#obTryGo') and await pg.is_visible('[data-gate-demo]') and 'ログイン' in await pg.inner_text('#openSettings') and '登録はいりません' in await pg.inner_text('#obTry')); await shot(pg, 'o1-intro')
         check('開いた記録は1回だけ', await pg.evaluate("localStorage.getItem('soramemo.onboarded')") == '1')
         check('ホームに重ねて何も聞かない', await pg.locator('dialog[open]').count() == 0)
@@ -109,7 +113,7 @@ async def main():
         check('範囲の外：エラーなし', not errs, errs); await c.close()
 
         # 5. ホームの「ログイン」「デモで試す」・マイページからメモと予定を直す
-        c, pg, errs = await page(b, shots=False)
+        c, pg, errs = await page(b, init="localStorage.setItem('soramemo.onboarded','1');", shots=False)
         await pg.click('#openSettings'); await pg.wait_for_timeout(200)
         check('ホームの「ログイン」→ ログイン・登録の画面', await step(pg) == 'login:login')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
@@ -131,6 +135,10 @@ async def main():
 
         # 6. 375×667：全部の段が送らずにボタンまで届く
         c, pg, errs = await page(b, 375, 667)
+        await lint(pg, '667 はじめての登録')
+        r = await pg.evaluate("(() => { const b = document.querySelector('#dAuth [data-au=demo]').getBoundingClientRect(); return [Math.round(b.bottom), innerHeight]; })()")
+        check('667 はじめての登録：「デモで試す」まで送らずに見える', r[0] <= r[1], r)
+        await pg.click('#dAuth [data-au=close]'); await pg.wait_for_timeout(150)
         for s in ('o3', 'o4'):
             await pg.evaluate(f"obnOpen('{s}')"); await pg.wait_for_timeout(80)
             await shot(pg, f'{s}-667'); await lint(pg, f'667 {s}')

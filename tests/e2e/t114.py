@@ -25,7 +25,10 @@ async def main():
         b = await p.chromium.launch()
         # 1. 新しい人：ログイン・登録の1画面 → コード → 同意 → ホーム（登録かログインかを選ばせない・名前と使い方と位置は聞かない）
         c, pg, errs = await page(b, f"window.__profiles = {NEW}; window.__viewPrefs = []; window.__userCreatedAt = new Date().toISOString();", onboarded=False, shots=True)
-        check('はじめて開くと、そのままホーム（ログインの画面もあいさつも出ない）', await pg.evaluate('!$("dAuth").open && currentView() === "home"'))
+        t = await pg.inner_text('#dAuth') if await step(pg) == 'login' else ''
+        check('はじめて開くと、登録・ログインの画面（登録しないで見る道とデモもある）', 'はじめに登録すると、記録がずっと残ります' in t and '登録しないで見る' in t and (await pg.inner_text('#dAuth [data-au=demo]')).strip() == 'デモで試す' and '${' not in t, t[:80])
+        await pg.click('#dAuth [data-au=close]'); await pg.wait_for_timeout(150)
+        check('「登録しないで見る」でホームへ', await pg.evaluate('!$("dAuth").open && currentView() === "home"'))
         await pg.click('#openSettings'); await pg.wait_for_timeout(120)
         t = await pg.inner_text('#dAuth')
         check('ホームの「ログイン」でログイン・登録の画面（1つだけ・新規登録の別の入口はない）', await step(pg) == 'login' and 'ログイン・登録' in t and 'はじめての方も同じ' in t and '新規登録' not in t, t[:120]); await shot(pg, '01-login')
