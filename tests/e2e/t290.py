@@ -50,7 +50,7 @@ async def main():
         pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(f'http://127.0.0.1:{port}/index.html'); await pg.wait_for_function('typeof gpsOpen === "function"', timeout=30000); await pg.wait_for_timeout(800)
         n = await pg.evaluate(LOG)
-        before = await pg.evaluate("localStorage.getItem('soramemo.gpslog')")
+        before = await pg.evaluate("JSON.stringify(glogList())")
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); gpsOpen('log')"); await pg.wait_for_timeout(200)
         await pg.click('[data-glog="open"][data-id="gk"]'); await pg.wait_for_timeout(400)
         r = await pg.evaluate("""(() => { const pa = glogPath(glogCur()); let jump = 0, turn = 0, est = 0, altJump = 0, prev = null;
@@ -62,7 +62,7 @@ async def main():
           return { gaps:pa.gaps.length, jump:Math.round(jump), turn:+turn.toFixed(1), altJump:Math.round(altJump), est, midEst:g.est, midAlt:Math.round(g.alt) }; })()""")
         check('1 1秒ごとに見て位置・向き・高さが飛ばない（届かなかった間は推定）', r['gaps'] == 5 and r['jump'] < 400 and r['turn'] < 6 and r['altJump'] < 40 and r['est'] > 1500 and r['midEst'] and r['midAlt'] > 5000, r)
         r = await pg.evaluate("""(() => ({ dash:document.querySelectorAll('#glogSvg polyline[stroke-dasharray]').length, solid:document.querySelectorAll('#glogSvg polyline:not([stroke-dasharray])').length,
-          same:localStorage.getItem('soramemo.gpslog'), txt:document.querySelector('#gpsBody').innerText }))()""")
+          same:JSON.stringify(glogList()), txt:document.querySelector('#gpsBody').innerText }))()""")
         check('2 記録は変えない・補った間だけ点線', r['dash'] == 5 and r['solid'] == 6 and r['same'] == before, {k: v for k, v in r.items() if k != 'same' and k != 'txt'})
         await pg.evaluate("const e = document.querySelector('#glogRng'), pa = glogPath(glogCur()); e.value = Math.round((Date.parse('2026-12-23T17:02:00+09:00') / 1000 - pa.t0) / (pa.t1 - pa.t0) * 1000); e.dispatchEvent(new Event('input', { bubbles:true }))")
         await pg.wait_for_timeout(150)

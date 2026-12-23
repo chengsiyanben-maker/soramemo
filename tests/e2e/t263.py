@@ -78,7 +78,7 @@ async def main():
         await pg.click('#glogPlayB'); await pg.wait_for_timeout(200)
         r1 = await pg.evaluate("!!(GLOG_PLAY && GLOG_PLAY.on)")
         await pg.wait_for_timeout(5000)
-        r = await pg.evaluate("({ end:GLOG_PLAY.t * 1000 === JSON.parse(localStorage.getItem('soramemo.gpslog'))[0].p[120][0], on:!!GLOG_PLAY.on, v:+document.querySelector('#glogRng').value })")
+        r = await pg.evaluate("({ end:GLOG_PLAY.t * 1000 === glogList()[0].p[120][0], on:!!GLOG_PLAY.on, v:+document.querySelector('#glogRng').value })")
         check('3 ▶ で最後まで進み、止まる', r1 and r['end'] and not r['on'] and r['v'] == 1000, r)
         await pg.click('[data-glog="share"]'); await pg.wait_for_timeout(1500)
         r = await pg.evaluate("""(async () => { const im = document.querySelector('#shareImg'); await im.decode().catch(() => {});

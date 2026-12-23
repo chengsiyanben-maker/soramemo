@@ -14300,13 +14300,115 @@ function gpsKick(force){
 const GPS_DIR16 = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
 const gpsDir = d => GPS_DIR16[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
 const gpsBrg = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r); return (Math.atan2(y, x) / r + 360) % 360; };
-const GLOG_KEY = "soramemo.gpslog", GLOG_REC = "soramemo.gpslog.rec", GLOG_MAX = 30;
-// ログ：{ id, start, end, label, p:[[時刻ms, 緯度, 経度, 高さm|null, 速さm/s|null], …] }
-function glogList(){ try{ const a = JSON.parse(localStorage.getItem(GLOG_KEY) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
-function glogSaveList(a){ a = a.slice(0, GLOG_MAX); for(;;){ try{ localStorage.setItem(GLOG_KEY, JSON.stringify(a)); return true; }catch(e){ if(a.length <= 1) return false; a = a.slice(0, -1); } } }   // 入りきらないときは古いものから外す
-let GLOG_R = (() => { try{ const r = JSON.parse(localStorage.getItem(GLOG_REC) || "null"); return r && Array.isArray(r.p) ? r : null; }catch(e){ return null; } })();
+const GLOG_KEY = "soramemo.gpslog", GLOG_REC = "soramemo.gpslog.rec", GLOG_ONE = "soramemo.glog1.";
+// ログ：{ id, start, end, label, p:[[時刻ms, 緯度, 経度, 高さm|null, 速さm/s|null, "w"（機内 Wi‑Fi）], …] }
+/* しまい方（12/24 本人「すべていいよー！」＝31本目から古い順に黙って消えるのを直す）
+     1 本数の上限はなし。勝手に消さない。消すのは「このログを消す」を2回押したときだけ
+     2 1本ずつ別の鍵（soramemo.glog1.<id>）に、点を前の点との差で縮めてしまう（およそ4分の1）。縮めて元に戻らないときは縮めずにしまう
+     3 前の版の1つの箱（soramemo.gpslog）は、1本ずつ写して読み返せた分だけ箱から外す。空きがなければ箱の中で縮めてから写す。読めない箱には触らない
+     4 空きが少なくなったら知らせる。入りきらない新しいログは GLOG_HOLD に持っておき、ログを消して空いたらしまう */
+const GLOG_ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", GLOG_LOW = 2e5, GLOG_HOLD = [];
+let GLOG_CACHE = null, GLOG_OLD = null;   // 読んだログ・最後に写そうとした前の版の箱
+function glogPack(r){
+  const { p, ...o } = r; let z = "", a = [0, 0, 0, 0, 0], b = [0, 0, 0];   // a：前の値、b：前の差（時刻・緯度・経度は差の差）
+  const put = (v, f) => { let n = (v < 0 ? -v * 2 - 1 : v * 2); if(f != null) n = n * 8 + f; do{ const d = n % 32; n = Math.floor(n / 32); z += GLOG_ABC[d + (n ? 32 : 0)]; }while(n); };
+  for(const q of p){
+    const v = [Math.round(q[0]), Math.round(q[1] * 1e5), Math.round(q[2] * 1e5), q[3], q[4] == null ? null : Math.round(q[4] * 10)];
+    for(let k = 0; k < 3; k++){ const d = v[k] - a[k]; put(d - b[k], k ? null : (v[3] == null ? 1 : 0) + (v[4] == null ? 2 : 0) + (q[5] === "w" ? 4 : 0)); a[k] = v[k]; b[k] = d; }
+    for(let k = 3; k < 5; k++) if(v[k] != null){ put(v[k] - a[k]); a[k] = v[k]; }
+  }
+  o.z = z; const same = p.map(q => [Math.round(q[0]), ...q.slice(1)]);
+  try{ if(JSON.stringify(glogUnpack(o).p) === JSON.stringify(same)) return o; }catch(e){}
+  return r;
+}
+function glogUnpack(o){
+  if(!o || typeof o !== "object") return null;
+  if(Array.isArray(o.p)) return o;
+  if(typeof o.z !== "string") return null;
+  const { z, ...r } = o, p = [], a = [0, 0, 0, 0, 0], b = [0, 0, 0]; let i = 0, f = 0;
+  const get = first => { let n = 0, m = 1, d; do{ d = GLOG_ABC.indexOf(z[i++]); if(d < 0) throw new Error("glog"); n += (d % 32) * m; m *= 32; }while(d >= 32); if(first){ f = n % 8; n = Math.floor(n / 8); } return n % 2 ? -(n + 1) / 2 : n / 2; };
+  while(i < z.length){
+    for(let k = 0; k < 3; k++){ b[k] += get(!k); a[k] += b[k]; }
+    const w = f & 4, q = [a[0], a[1] / 1e5, a[2] / 1e5, null, null];
+    if(!(f & 1)) q[3] = a[3] += get(); if(!(f & 2)) q[4] = (a[4] += get()) / 10;
+    if(w) q[5] = "w"; p.push(q);
+  }
+  r.p = p; return r;
+}
+// 1本しまう。読み返して同じと確かめられたら true。中身の違うログが同じ id で先にあれば、別の id でしまう
+function glogPut(r){
+  try{ let o = glogPack(r), k = GLOG_ONE + o.id; const was = localStorage.getItem(k);
+    if(was != null){ let w = null; try{ w = JSON.parse(was); }catch(e){} if(!w || JSON.stringify([w.z, w.p]) !== JSON.stringify([o.z, o.p])){ o = { ...o, id:o.id + "-" + glogHash(JSON.stringify(o)) }; k = GLOG_ONE + o.id; } }
+    const s = JSON.stringify(o); localStorage.setItem(k, s); return localStorage.getItem(k) === s; }catch(e){ return false; }
+}
+function glogHash(s){ let h = 0; for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+// 前の版の箱から写す。途中で閉じても、箱か新しい鍵のどちらかに必ずある
+function glogMove(){
+  let raw = null; try{ raw = localStorage.getItem(GLOG_KEY); }catch(e){}
+  if(raw == null || raw === GLOG_OLD) return;
+  GLOG_CACHE = null;
+  for(let n = 0; n < 3; n++){
+    let a = null; try{ a = JSON.parse(raw); }catch(e){}
+    if(!Array.isArray(a)) break;   // 読めない箱は、そのまま残す
+    const left = a.filter(x => { let r = null; try{ r = glogUnpack(x); }catch(e){} return !(r && r.id && glogPut(r)); });
+    try{
+      if(!left.length){ localStorage.removeItem(GLOG_KEY); GLOG_OLD = null; return; }
+      const s = JSON.stringify(left.map(x => x && x.id && Array.isArray(x.p) ? glogPack(x) : x));
+      if(s === raw) break;
+      localStorage.setItem(GLOG_KEY, s); raw = s;
+    }catch(e){ break; }
+  }
+  GLOG_OLD = raw;
+}
+function glogList(){
+  glogMove();
+  if(!GLOG_CACHE){
+    const m = new Map(), add = x => { try{ const r = glogUnpack(typeof x === "string" ? JSON.parse(x) : x); if(r && r.id && !m.has(r.id)) m.set(r.id, r); }catch(e){} };
+    try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.startsWith(GLOG_ONE)) add(localStorage.getItem(k)); } }catch(e){}
+    try{ const a = JSON.parse(localStorage.getItem(GLOG_KEY) || "[]"); if(Array.isArray(a)) a.forEach(add); }catch(e){}   // まだ写せていない分
+    GLOG_CACHE = [...m.values()].sort((x, y) => (y.start || 0) - (x.start || 0));
+  }
+  return [...GLOG_HOLD, ...GLOG_CACHE];
+}
+window.addEventListener("storage", e => { if(!e.key || e.key === GLOG_KEY || e.key.startsWith(GLOG_ONE)) GLOG_CACHE = null; });
+function glogAddLog(r){
+  let ok = glogPut(r);
+  if(!ok){   // 記録中の控え（縮めていない）をどければ入ることが多い。入らなければ控えを戻す
+    let rec = null; try{ rec = localStorage.getItem(GLOG_REC); localStorage.removeItem(GLOG_REC); }catch(e){}
+    ok = glogPut(r); if(!ok && rec != null) try{ localStorage.setItem(GLOG_REC, rec); }catch(e){}
+  }
+  if(ok){ try{ localStorage.removeItem(GLOG_REC); }catch(e){} } else GLOG_HOLD.unshift(r);
+  GLOG_CACHE = null; return ok;
+}
+function glogDel(id){
+  const h = GLOG_HOLD.findIndex(x => x.id === id);
+  if(h >= 0) GLOG_HOLD.splice(h, 1);
+  else try{
+    localStorage.removeItem(GLOG_ONE + id);
+    const raw = localStorage.getItem(GLOG_KEY), a = raw && JSON.parse(raw);
+    if(Array.isArray(a) && a.some(x => x && x.id === id)) localStorage.setItem(GLOG_KEY, JSON.stringify(a.filter(x => !(x && x.id === id))));
+  }catch(e){}
+  GLOG_OLD = null; GLOG_CACHE = null; GLOG_LOWS = null;
+  for(let i = GLOG_HOLD.length - 1; i >= 0; i--) if(glogPut(GLOG_HOLD[i])) GLOG_HOLD.splice(i, 1);   // 空いたので、しまえていなかった分をしまう
+}
+// 空きが少ないか（およそ10便ぶん）。試しに書いて、すぐ消す
+function glogLow(){
+  const k = "soramemo.glogtest"; let low = false;
+  try{ localStorage.setItem(k, "x".repeat(GLOG_LOW)); }catch(e){ low = true; }
+  try{ localStorage.removeItem(k); }catch(e){} return low;
+}
+let GLOG_LOWS = null;   // 測り直すのは1分に1回まで（画面は3秒ごとに描き直す）
+function glogLowNow(){ if(!GLOG_LOWS || Date.now() - GLOG_LOWS.t > 60000) GLOG_LOWS = { t:Date.now(), v:glogLow() }; return GLOG_LOWS.v; }
+function glogRoomHTML(){
+  if(GLOG_HOLD.length) return `<p class="gpsst warn" role="alert">この端末の空きが足りず、${GLOG_HOLD.length}本のログをまだ保存できていません。アプリを閉じると消えます。下のいらないログを開いて消すと、保存します。</p>`;
+  return glogLow() ? `<p class="gpsst warn" role="status">この端末でログを残せる空きが少なくなっています。ログが勝手に消えることはありません。新しいログを残せるように、いらないログを開いて消してください。</p>` : "";
+}
+let GLOG_R = (() => { try{ const r = glogUnpack(JSON.parse(localStorage.getItem(GLOG_REC) || "null")); return r && Array.isArray(r.p) ? r : null; }catch(e){ return null; } })();
 let GLOG_SAVED = 0;
-function glogPersist(force){ if(!GLOG_R || (!force && Date.now() - GLOG_SAVED < 10000)) return; GLOG_SAVED = Date.now(); try{ localStorage.setItem(GLOG_REC, JSON.stringify(GLOG_R)); }catch(e){} }
+function glogPersist(force){
+  if(!GLOG_R || (!force && Date.now() - GLOG_SAVED < 10000)) return; GLOG_SAVED = Date.now();
+  try{ localStorage.setItem(GLOG_REC, JSON.stringify(GLOG_R)); }catch(e){ try{ localStorage.setItem(GLOG_REC, JSON.stringify(glogPack(GLOG_R))); }catch(_){} }   // 空きが少ないときは縮めて控える
+}
 // 乗る便（今日か昨日）。行き先までの道のりと、ログの名前に使う
 function gpsRide(){
   try{ const p = typeof ridePlan === "function" ? ridePlan() : null; if(!p) return null;
@@ -14424,11 +14526,11 @@ function glogStart(){
   GPS_FL_FRESH = true; if(GPS_W == null || GPS_BG || GPS_FL) gpsStart(); gpsRender();   // iPhone のアプリでは裏でも読む方に切り替える
 }
 function glogStop(){
-  const r = GLOG_R; GLOG_R = null; try{ localStorage.removeItem(GLOG_REC); }catch(e){} gpsWake(false);
+  const r = GLOG_R; GLOG_R = null; gpsWake(false);
   if(r && r.p.length >= 2){ r.end = r.p[r.p.length - 1][0]; r.stop = Date.now();
-    if(glogSaveList([r, ...glogList()])){ GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
-    else GPS.msg = "この端末の空きが足りず、ログを保存できませんでした。"; }
-  else { GPS.msg = "記録した点が少ないため、ログは残しませんでした（GPS が届いているときに、しばらく記録してください）。"; }
+    if(glogAddLog(r)){ GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
+    else GPS.view = "logs"; }   // 一覧の上で、保存できていないことと直し方を伝える
+  else { try{ localStorage.removeItem(GLOG_REC); }catch(e){} GPS.msg = "記録した点が少ないため、ログは残しませんでした（GPS が届いているときに、しばらく記録してください）。"; }
   if((GPS_BG || GPS_FL) && GPS_W != null){ if($("dGps").open) gpsStart(); else gpsStop(); }   // 裏で読むのをやめて、元の読み方に戻す
   gpsRender();
 }
@@ -14512,7 +14614,7 @@ function gpsLiveHTML(){
   const dest = g.dest && c ? km(c, g.dest) : null, nLog = glogList().length;
   const rec = GLOG_R ? (() => { const s = glogStats(GLOG_R); return `<div class="glogrec" role="status"><b><i aria-hidden="true"></i>記録中 ${glogHM(GLOG_R.start)}から</b><span>${glogDur((Date.now() - GLOG_R.start) / 1000)}・${n(s.d)} km・${GLOG_R.p.length}点</span></div>
       <button type="button" class="btn1" data-glog="stop">記録を止めて、ログに残す</button>`; })()
-    : `<button type="button" class="btn1" data-glog="start">フライトログの記録を始める</button>`;
+    : `${glogLowNow() ? `<p class="gpsst warn">この端末でログを残せる空きが少なくなっています。下の「これまでのフライトログ」から、いらないログを消してから記録してください。</p>` : ""}<button type="button" class="btn1" data-glog="start">フライトログの記録を始める</button>`;
   return `<h3 id="gpsT">機内の速度・高度</h3>${wf ? ifwStatusHTML(wf) : st}${g.msg ? `<p class="gpsst">${esc(g.msg)}</p>` : ""}
     <div class="gpsgrid">
       <div><small>速さ（対地速度）</small><b>${v != null ? n(v) : "—"}<i>km/h</i></b><span>${v != null ? `${n(v / 1.852)} kt` : "　"}</span></div>
@@ -14529,7 +14631,7 @@ function gpsLiveHTML(){
 function gpsLogsHTML(){
   const a = glogList();
   const items = a.map(r => { const s = glogStats(r); return `<li><button type="button" data-glog="open" data-id="${esc(r.id)}"><b>${esc(r.label || "フライト")}</b><span>${glogDay(r.start)} ${glogHM(r.start)}〜${glogHM(r.end || r.start)}</span><small>${glogDur(s.dur)}・${fmtKm(s.d)} km${s.maxA != null ? `・最高 ${fmtKm(s.maxA * 3.28084)} ft` : ""}</small></button></li>`; }).join("");
-  return `<h3 id="gpsT">フライトログ</h3>
+  return `<h3 id="gpsT">フライトログ</h3>${glogRoomHTML()}
     ${a.length ? `<ul class="glogls">${items}</ul>` : `<p class="gpsst">まだログはありません。機内で「フライトログの記録を始める」を押すと、飛んだ道すじと速さ・高さを残せます。</p>`}
     <button type="button" class="btn2" data-glog="live">速度・高度にもどる</button><button type="button" class="btn2" data-gps-close>閉じる</button>`;
 }
@@ -15057,7 +15159,7 @@ document.addEventListener("click", e => {
   if(k === "logs"){ GPS.view = "logs"; }
   else if(k === "live"){ GPS.view = "live"; GPS.msg = ""; if(GPS_W == null) gpsStart(); }
   else if(k === "open"){ GPS.view = "log:" + id; }
-  else if(k === "del"){ if(GPS.delAsk !== id){ GPS.delAsk = id; } else { glogSaveList(glogList().filter(x => x.id !== id)); GPS.delAsk = null; GPS.view = "logs"; } }
+  else if(k === "del"){ if(GPS.delAsk !== id){ GPS.delAsk = id; } else { glogDel(id); GPS.delAsk = null; GPS.view = "logs"; } }
   $("gpsBody").innerHTML = gpsHTML(); if(k !== "del" || GPS.delAsk == null) $("dGps").scrollTop = 0; glogMapAfter(); glogCardRender();
 });
 $("dGps").addEventListener("close", () => { glogPlayStop(); glog3Free(); if(!GLOG_R) gpsStop(); });   // 記録中は閉じても GPS を止めない
