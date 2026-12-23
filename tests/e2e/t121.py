@@ -75,12 +75,12 @@ async def main():
         check('667：はみ出さない:', over == 0, str(over))
         await pg.screenshot(path=os.path.join(SHOTS, '05-667-hnd.png'))
         allerr += errs; await c.close()
-        # 図鑑の上の「索引」「ほかの図鑑・実績」はツメにかぶらない（390・375）
+        # 図鑑の上の切り替え・「索引」「実績」はツメにかぶらない（390・375）
         for w in (390, 375):
             c, pg, errs = await open_app(b)
             await pg.set_viewport_size({'width': w, 'height': 844}); await pg.evaluate("setBookSeg('main'); render()"); await pg.wait_for_timeout(300)
             g = await pg.evaluate("(() => { const ps = [...document.querySelectorAll('#v-book .zk-ttl .zk-pill')], t = document.querySelector('#v-book .zk-tsume button'); if(!t || getComputedStyle(document.querySelector('#v-book .zk-tsume')).display === 'none') return 'no-tsume'; const tl = t.getBoundingClientRect().left; return {right: Math.max(...ps.map(p => p.getBoundingClientRect().right)), tl, wrap: ps.some(p => p.scrollWidth > p.clientWidth + 1 || p.getBoundingClientRect().height > 46)}; })()")
-            check(f'{w}：「ほかの図鑑・実績」はツメの左で止まり、字が切れない:', isinstance(g, dict) and g['right'] <= g['tl'] and not g['wrap'], str(g))
+            check(f'{w}：「実績」はツメの左で止まり、字が切れない:', isinstance(g, dict) and g['right'] <= g['tl'] and not g['wrap'], str(g))
             if w == 390: await pg.screenshot(path=os.path.join(SHOTS, '07-844-book-top.png'))
             allerr += errs; await c.close()
         c, pg, errs = await open_app(b, night=True)

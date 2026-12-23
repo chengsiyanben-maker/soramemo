@@ -69,6 +69,21 @@ async def main():
         r = await pg.evaluate("({ o:window.__signOut, u:user, m:$('msg').textContent })")
         check('4 ログアウトはこの端末だけ・期限切れの文は出ない', r['o'] == {'scope':'local'} and r['u'] is None and '期限' not in r['m'], r)
         await c.close()
+        # 4b すべての端末からログアウト：聞いてから。サーバーに届かなければ、どの端末も切らない
+        c = await ctx(b); pg, e = await openp(c, 'window.__startSession = true; window.__signOutEvent = true;'); allerr += e
+        await pg.evaluate("openMyPage('acct')"); await pg.wait_for_timeout(300); await pg.click('#outAll'); await pg.wait_for_timeout(200)
+        check('4b 押しただけでは切れず、確かめの画面が出る', await pg.is_visible('#dOutAll') and not await pg.evaluate('window.__signOuts'))
+        await pg.click('#dOutAll [data-close]'); await pg.wait_for_timeout(200)
+        check('4b 「やめる」で閉じる・ログインしたまま', not await pg.is_visible('#dOutAll') and await pg.evaluate('user && user.id') == 'u1' and not await pg.evaluate('window.__signOuts'))
+        for name, js in [('札を確かめられない', "window.__userErr = { status:403, message:'x' }"), ('ほかの端末を切れない', "window.__userErr = null; window.__outErr = { status:0, message:'x' }")]:
+            await pg.evaluate(js); await pg.click('#outAll'); await pg.click('#oaYes'); await pg.wait_for_timeout(400)
+            r = await pg.evaluate("({ u:user && user.id, m:$('oaMsg').textContent, s:window.__signOuts || [], dis:$('oaYes').disabled })")
+            check('4b ' + name + 'ときは、この端末も切らずに伝える', r['u'] == 'u1' and '確かめられませんでした' in r['m'] and 'local' not in r['s'] and not r['dis'], r)
+            await pg.click('#dOutAll [data-close]'); await pg.wait_for_timeout(200)
+        await pg.evaluate("window.__outErr = null; window.__signOuts = []; window.__startSession = false"); await pg.click('#outAll'); await pg.click('#oaYes'); await pg.wait_for_timeout(1000)
+        r = await pg.evaluate("({ s:window.__signOuts, u:user, m:$('msg').textContent, d:$('dOutAll').open, my:$('dSettings').open, c:localStorage.getItem('soramemo.cache.u1') })")
+        check('4b ほかの端末、この端末の順に切る・残した記録も消す', r['s'] == ['others', 'local'] and r['u'] is None and 'すべての端末' in r['m'] and not r['d'] and not r['my'] and r['c'] is None, r)
+        await c.close()
         # 5 iPhone のアプリ：画面の保存領域が消えても、キーチェーンの控えから戻る
         c = await ctx(b); pg, e = await openp(c, CAP % json.dumps(TOK) + 'window.__noSession = true;'); allerr += e
         r = await pg.evaluate(f"({{ u:user && user.id, t:!!localStorage.getItem('{KEY}'), dlg:$('dAuth').open }})")

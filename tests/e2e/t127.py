@@ -198,7 +198,7 @@ async def main():
             check(f'{hh} 図鑑：86 の数は変わらない（1 / 86）', (await pg.inner_text('#bookProg')).strip() == '1')
             await pg.click('#zkBody .zx-entry'); await pg.wait_for_timeout(600)
             check(f'{hh} 飛行場の図鑑：開く・地方の扉と枠・ツメ', await pg.evaluate('!$("bookAir").hidden && document.querySelectorAll("#bookAir .zk-rg").length == 8 && document.querySelectorAll("#bookAir .zk-ap").length == 75') and await pg.is_visible('#zkxTsume'))
-            # 題（11/12 14時49分 本人「A」）：入口・図鑑の題・扉の札・ほかの図鑑の行で同じ名前。「ヘリポート」は語の途中で折れない
+            # 題（11/12 14時49分 本人「A」）：入口・図鑑の題・扉の札で同じ名前。「ヘリポート」は語の途中で折れない
             tt = await pg.evaluate('''(() => { const one = el => { const t = el.textContent, i = t.indexOf("ヘリポート"); if(i < 0) return null; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, o = 0, s = null; while((n = w.nextNode())){ if(o + n.length > i){ s = [n, i - o]; break; } o += n.length; } const r = document.createRange(); r.setStart(s[0], s[1]); r.setEnd(s[0], s[1] + 5); return r.getClientRects().length; };
               const h = document.querySelector("#bookAir .book-head h2"), en = document.querySelector("#zkBody .zx-entry .zx-t"), tg = [...document.querySelectorAll("#bookAir .zx-dtag")];
               return { h:h.textContent, hl:one(h), en:en.textContent, enl:one(en), tags:[...new Set(tg.map(x => x.textContent))], tagl:tg.filter(x => x.offsetParent).map(one), aria:document.querySelector("#zkBody .zx-entry").getAttribute("aria-label") }; })()''')
@@ -206,8 +206,6 @@ async def main():
             dr = await pg.evaluate('[...document.querySelectorAll("#bookAir .zk-door")].map(d => { const r = d.getBoundingClientRect(), u = d.querySelector(".zk-up").getBoundingClientRect(); return u.right <= r.right + 1 && u.width >= 44 ? null : d.dataset.rg || d.querySelector("h3").textContent; }).filter(Boolean)')
             check(f'{hh} 飛行場の図鑑：上へのボタンが扉からはみ出さない（北海道も）', not dr, dr)
             check(f'{hh} 飛行場の図鑑：「ヘリポート」が語の途中で折れない', tt['hl'] == 1 and all(x == 1 for x in tt['tagl']), tt)
-            oth = await pg.evaluate('(() => { renderZkOthers(); return [...document.querySelectorAll("#bookOthers [data-zkseg=air] .tx b")].map(x => x.textContent); })()')
-            check(f'{hh} ほかの図鑑・実績：行の名前も新しい名前', oth == ['飛行場・滑空場・ヘリポートの図鑑'], oth)
             check(f'{hh} 飛行場の図鑑：四国のツメは押せない', await pg.evaluate('document.querySelector("#zkxTsume [data-zkj=\'四国\']").disabled'))
             await pg.screenshot(path=os.path.join(SHOTS, f'11-airbook-{hh}.png'))
             await pg.click('#zkxTsume [data-zkj="関東"]'); await pg.wait_for_timeout(900)
@@ -223,10 +221,6 @@ async def main():
             await pg.evaluate('document.documentElement.dataset.night = "on"'); await pg.wait_for_timeout(200)
             await pg.screenshot(path=os.path.join(SHOTS, f'13-airbook-kanto-night-{hh}.png'))
             await pg.evaluate('delete document.documentElement.dataset.night')
-            await pg.evaluate('document.querySelector("[data-zkseg=others]").click()'); await pg.wait_for_timeout(500)
-            orow = await pg.evaluate('(() => { const b = document.querySelector("#bookOthers [data-zkseg=air]"); return b && b.offsetParent ? [b.querySelector(".tx b").textContent, Math.round(b.getBoundingClientRect().height)] : null; })()')
-            check(f'{hh} ほかの図鑑・実績：開いて行が見える（新しい名前）', orow and orow[0] == '飛行場・滑空場・ヘリポートの図鑑', orow)
-            await pg.screenshot(path=os.path.join(SHOTS, f'14-others-{hh}.png'))
             check(f'{hh} 図鑑：エラーなし', not errs, errs); await c.close()
         await b.close()
     print('errors', fails)

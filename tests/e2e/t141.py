@@ -3,7 +3,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); WORK=os.environ.get('SORAMEMO_T
 # 図鑑の飛行場・滑空場（決定事項【11/17】・design/zukan-airfields）の残り
 #   「番外編」の言葉は使わない（基地の図鑑は「基地」・空港ページの説明・実績の見出し・記録の選ぶ欄）
 #   夜の小さな地図で滑空場は四角（昼は今までどおり丸だけ）
-#   入口は黒いカードのすぐ下・「ほかの図鑑・実績」の行も残す（PR #75 のまま）・ヘリポートの札はデータが入ったので出す
+#   入口は空港の側のいちばん下（12/23・12/24）・ヘリポートの札はデータが入ったので出す
 #   偽のサーバー（fake_sb.js）を使う。本物の Supabase には接続しない
 import asyncio
 from playwright.async_api import async_playwright
@@ -49,15 +49,13 @@ async def main():
         # 入口・ヘリポートの札（データが入ったので出す）
         e = await pg.inner_text('#zkBody .zx-entry')
         check('入口：図鑑のいちばん下・内訳にヘリポート', await pg.evaluate('!!document.querySelector("#zkBody .zk-main > .zx-entry:last-child") && !document.querySelector("#zkBody .zk-hero + .zx-entry")') and 'ヘリポート' in e, e.replace('\n', ' '))
-        # ほかの図鑑・実績：飛行場の行が残る・基地の図鑑は「基地」
-        await pg.click('#bookMain [data-zkseg="others"]'); await pg.wait_for_timeout(300)
-        t = await pg.inner_text('#bookOthers')
-        check('ほかの図鑑・実績：「番外編」の字がない・「基地」の行・飛行場の図鑑の行', '番外編' not in t and '基地' in t and '飛行場・滑空場・ヘリポートの図鑑' in t.replace('\n', ''), t.replace('\n', ' ')[:200])
-        await pg.screenshot(path=os.path.join(SHOTS, '03-others.png'))
-        await pg.click('#bookOthers [data-zkseg="extra"]'); await pg.wait_for_timeout(300)
+        # 空港の側のいちばん下：基地の行（12/24 「ほかの図鑑・実績」の一覧はやめた）
+        t = await pg.inner_text('#zkBody [data-zkseg="extra"]')
+        check('「番外編」の字がない・「基地」の行', '番外編' not in t and '基地' in t, t.replace('\n', ' '))
+        await pg.click('#zkBody [data-zkseg="extra"]'); await pg.wait_for_timeout(300)
         h = await pg.inner_text('#bookExtra .book-head h2')
         check('基地の図鑑の題は「基地」', h == '基地', h)
-        await pg.click('#bookExtra [data-zkseg="others"]'); await pg.wait_for_timeout(200)
+        await pg.click('#bookExtra [data-zkseg="main"]'); await pg.wait_for_timeout(200)
         # 実績の見出し
         cats = await pg.evaluate('[...new Set(ACH.map(x => x.cat))]')
         check('実績の見出しに「番外編」がない', not any('番外編' in x for x in cats), [x for x in cats if '番外' in x or x in ('基地', '滑空場', '飛行場')])

@@ -97,6 +97,11 @@ async def main():
             import re as _re
             check('6 共有画像の出典に時刻表の日付', bool(_re.fullmatch(r'（時刻表 \d+月\d+日時点）', yd['at'])), yd['at'])
             check('6 共有画像が描ける', yd['ok'] is True, yd['ok'])
+            # 運用の地図の下地：MapLibre の層が乗り、国土地理院の出典が残る（12/24：部品を新しくしたら、出典が消えたことがある）
+            mp = await pg.evaluate("""async () => { const el = document.createElement('div'); el.style.cssText = 'width:300px;height:300px'; document.body.appendChild(el);
+              const keep = OPS_MAP, m = OPS_MAP = L.map(el).setView([35.6, 139.8], 10); await opsBaseMap(); await new Promise(r => setTimeout(r, 500));
+              const o = { gl:!!el.querySelector('.maplibregl-canvas'), at:el.querySelector('.leaflet-control-attribution').textContent }; m.remove(); el.remove(); OPS_MAP = keep; return o; }""")
+            check('7 運用の地図の下地と、国土地理院の出典', mp['gl'] and mp['at'].count('国土地理院') == 1, mp)
             csp = await pg.evaluate('window.__csp')
             check('3 CSP の違反がない', not [x for x in csp if 'supabase' not in x and 'gsi' not in x], csp[:4])
             check('3 ページのエラーがない', not [e for e in errs if 'fetch' not in e.lower() and 'network' not in e.lower()], errs[:3])
