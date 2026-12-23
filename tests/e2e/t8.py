@@ -8,11 +8,8 @@ async def run(scheme):
         c=await b.new_context(viewport={'width':400,'height':860}, color_scheme=scheme, device_scale_factor=2)
         pg=await c.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type=='error' and (None if ('woff2' in m.text or m.text.startswith('Failed to load resource')) else errs.append(m.text)))
         await pg.goto('file://'+os.path.join(WEB,'index.html')); await pg.wait_for_load_state('load'); await pg.wait_for_function('document.readyState === "complete" && typeof render === "function"'); await pg.wait_for_timeout(1200)
-        print(scheme,'onboarding open:', await pg.evaluate('$("dAuth").open && AU.flow === "onb"'))   # 案B（11/26）：はじめての流れ（12/23 から1画面だけ）
+        print(scheme,'first open is home:', not await pg.evaluate('$("dAuth").open') and await pg.evaluate('currentView()') == 'home')   # 12/23 から、はじめての画面は出さない
         await pg.screenshot(path=os.path.join(WORK,f'u_guide_{scheme}.png'))
-        await pg.click('[data-ob=start]')
-        await pg.wait_for_timeout(300)
-        print('onboarding closed:', not await pg.is_visible('#dAuth'))
         await pg.screenshot(path=os.path.join(WORK,f'u_home_{scheme}.png'))
         await pg.evaluate('openMyPage("adv")'); await pg.click('#toggleDemo')
         cts = await pg.evaluate("'a:'+A.find(a=>a.iata=='CTS').id"); oka = await pg.evaluate("'a:'+A.find(a=>a.iata=='ISG').id")

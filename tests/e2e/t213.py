@@ -36,18 +36,15 @@ async def main():
     day = (datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=9) + datetime.timedelta(days=14)).strftime('%Y-%m-%d')
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        # 1. はじめて開く：O1 → ホーム
+        # 1. はじめて開く：そのままホーム
         c, pg, errs = await page(b, init=f"window.__profiles = {NEW}; window.__viewPrefs = []; {FRESH}")
-        check('はじめて開くと O1（ログインの画面ではない）', await step(pg) == 'onb:o1'); await shot(pg, 'o1-intro')
-        t = await pg.inner_text('#dAuth')
-        check('O1：「はじめる」と、ログイン・デモで試す・登録しなくても使える', 'はじめる' in t and 'ログイン' in t and 'デモで試す' in t and '登録しなくても使えます' in t)
-        check('今までの3枚の案内は出ない', not await pg.evaluate("$('dGuide').open")); await lint(pg, 'O1')
-        await pg.click('[data-ob=start]'); await pg.wait_for_timeout(900)
-        check('「はじめる」1回でホーム（次からは出ない）', await step(pg) == 'closed' and await pg.evaluate("localStorage.getItem('soramemo.onboarded')") == '1' and await pg.evaluate('currentView()') == 'home')
+        check('はじめて開くと、そのままホーム（あいさつ・ログイン・案内の画面は出ない）', await step(pg) == 'closed' and await pg.evaluate('currentView()') == 'home' and not await pg.evaluate("$('dGuide').open"))
+        check('ホームだけで入口がそろう：半券・試せます・デモ・ログイン・登録はいらない', await pg.is_visible('#checkin') and await pg.is_visible('#obTryGo') and await pg.is_visible('[data-gate-demo]') and 'ログイン' in await pg.inner_text('#openSettings') and '登録はいりません' in await pg.inner_text('#obTry')); await shot(pg, 'o1-intro')
+        check('開いた記録は1回だけ', await pg.evaluate("localStorage.getItem('soramemo.onboarded')") == '1')
         check('ホームに重ねて何も聞かない', await pg.locator('dialog[open]').count() == 0)
         # メモと予定はマイページの入口から（ここでは同じ画面を直に開く）
         hnd, cts, fuk = [await pg.evaluate(f"IATA.{x}.id") for x in ('HND', 'CTS', 'FUK')]
-        await pg.evaluate("obnOpen('o3', true)"); await pg.wait_for_timeout(100)
+        await pg.evaluate("obnOpen('o3')"); await pg.wait_for_timeout(100)
         check('メモ：0件は「これから最初の1空港へ」', await step(pg) == 'onb:o3' and 'これから最初の1空港へ' in await pg.inner_text('#dAuth'))
         await pg.click(f'[data-ob-memo="{hnd}"]'); await pg.click(f'[data-ob-memo="{cts}"]')
         await pg.click('[data-ob-rg="九州"]'); await pg.wait_for_timeout(50)
@@ -56,7 +53,7 @@ async def main():
         check('メモ：選んだ空港は淡いピン（押した状態）', await pg.evaluate(f"document.querySelector('[data-ob-memo=\"{hnd}\"]').getAttribute('aria-pressed')") == 'true')
         await shot(pg, 'o3-visited'); await lint(pg, 'メモ')
         await pg.click('[data-ob=save]'); await pg.wait_for_timeout(300)
-        await pg.evaluate("obnOpen('o4', true)"); await pg.wait_for_timeout(100)
+        await pg.evaluate("obnOpen('o4')"); await pg.wait_for_timeout(100)
         await pg.select_option('#obFrom', str(hnd)); await pg.wait_for_timeout(50)
         await pg.click('[data-ob=save]'); await pg.wait_for_timeout(100)
         check('予定：出発だけでは保存しない', await step(pg) == 'onb:o4')
@@ -84,6 +81,7 @@ async def main():
         t = await pg.inner_text('#dObReg')
         check('範囲の中で切ると b1（印を残すために登録）', '記録をバックアップ' in t and '登録しないと' in t and '印は押されません' in t and '無料' in t, t[:120])
         check('b1：登録とログインを選ばせない（パスワードの入口だけ残す）', '登録済みの方は' not in t and 'パスワードでログイン' in t)
+        check('b1：何に同意するかがボタンのそばにある', '同意したことになります' in await pg.inner_text('#obRegAgree') and await pg.locator('#obRegAgree a').count() == 2)
         check('b1：メモ（3空港）と予定はこの端末にだけ残る、と書く', '3空港' in t and 'この端末にだけ' in t)
         await shot(pg, 'b1-backup'); await lint(pg, 'b1')
         await pg.click('[data-obreg=later]'); await pg.wait_for_timeout(200)
@@ -95,10 +93,8 @@ async def main():
         await pg.fill('#obRegEmail', 'sora@example.jp'); await pg.click('[data-obreg=send]'); await pg.wait_for_timeout(400)
         o = await pg.evaluate('JSON.stringify(window.__otp)')
         check('確認コードを送る（アカウントを作る）→ コードの画面', await step(pg) == 'login:code' and '"shouldCreateUser":true' in o and 'sora@example.jp' in o, o[:120])
-        await pg.fill('#auCode', '12345678'); await pg.dispatch_event('#auCode', 'input'); await pg.click('#dAuth [data-au=verify]'); await pg.wait_for_timeout(700)
-        check('コード → 同意（名前・使い方は聞かない）', await step(pg) == 'signup:terms'); await lint(pg, '同意')
-        await pg.click('#dAuth [data-au=agree]'); await pg.wait_for_timeout(1500)
-        check('同意 → ホームへ', await step(pg) == 'closed')
+        await pg.fill('#auCode', '12345678'); await pg.dispatch_event('#auCode', 'input'); await pg.click('#dAuth [data-au=verify]'); await pg.wait_for_timeout(1500)
+        check('コード → そのままホーム（同意・名前・使い方の画面は出ない）。同意は記録される', await step(pg) == 'closed' and await pg.evaluate('!!window.__agree'))
         await pg.wait_for_function(f'__fake.db.checkins.length > {n0}', timeout=10000)
         check('登録を終えると、その印を押す（サーバーで判定し直す）', await pg.evaluate('__fake.db.checkins.length') == n0 + 1 and await pg.evaluate(f'__fake.db.checkins[__fake.db.checkins.length - 1].airport_id === {hnd}'))
         await pg.wait_for_timeout(600); await shot(pg, 'b1-after-stamp')
@@ -111,14 +107,15 @@ async def main():
         check('範囲の外：b1 は出さず、押せない理由を出す（ログインした人と同じ文）', not await pg.evaluate('$("dObReg").open') and len((await pg.inner_text('#msg')).strip()) > 0 and await pg.evaluate('__fake.db.checkins.length') == 1, await pg.inner_text('#msg'))
         check('範囲の外：エラーなし', not errs, errs); await c.close()
 
-        # 5. O1 の「ログイン」は今のログインの画面・「あとで」を押した段は飛ばせる・Esc で閉じても次は出ない
+        # 5. ホームの「ログイン」「デモで試す」・マイページからメモと予定を直す
         c, pg, errs = await page(b, shots=False)
-        await pg.click('[data-ob=login]'); await pg.wait_for_timeout(200)
-        check('O1 の「ログイン」→ 今のログインの画面（6けたのコード）', await step(pg) == 'login:login' and await pg.evaluate("localStorage.getItem('soramemo.onboarded')") == '1')
-        await pg.evaluate("authClose(); localStorage.removeItem('soramemo.onboarded'); obnOpen('o1')"); await pg.wait_for_timeout(50)
+        await pg.click('#openSettings'); await pg.wait_for_timeout(200)
+        check('ホームの「ログイン」→ ログイン・登録の画面', await step(pg) == 'login:login')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         check('Esc で閉じるとホーム', await step(pg) == 'closed')
-        await pg.evaluate("localStorage.setItem('soramemo.onboarded','1')")
+        await pg.click('[data-gate-demo]'); await pg.wait_for_timeout(900)
+        check('ホームの「デモで試す」1回でデモが始まる', await pg.evaluate('demo') is True)
+        await pg.evaluate("$('toggleDemo').click()"); await pg.wait_for_timeout(700)
         await pg.evaluate("__fake.login()"); await pg.wait_for_timeout(1200)
         await pg.evaluate("openMyPage && openMyPage('acct')"); await pg.wait_for_timeout(300)
         await pg.evaluate("$('memoEdit').click()"); await pg.wait_for_timeout(200)
@@ -133,8 +130,8 @@ async def main():
 
         # 6. 375×667：全部の段が送らずにボタンまで届く
         c, pg, errs = await page(b, 375, 667)
-        for s in ('o1', 'o3', 'o4'):
-            await pg.evaluate(f"OBS.single = '{s}' !== 'o1'; OBS.step = '{s}'; AU.step = '{s}'; authRender()"); await pg.wait_for_timeout(80)
+        for s in ('o3', 'o4'):
+            await pg.evaluate(f"obnOpen('{s}')"); await pg.wait_for_timeout(80)
             await shot(pg, f'{s}-667'); await lint(pg, f'667 {s}')
             r = await pg.evaluate("(() => { const b = document.querySelector('#auFoot .cta').getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), innerHeight]; })()")
             check(f'667 {s}：下のボタンは送らずに押せる（画面の中）', r[1] <= r[2] and r[0] >= 0, r)
