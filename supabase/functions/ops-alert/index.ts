@@ -5,7 +5,7 @@
 //   送り先：秘密の設定 OPS_ALERT_TO（メールアドレスか https:// の Webhook。カンマ区切り）。メールは OPS_SMTP_USER・OPS_SMTP_PASS（ほかは任意）
 //   ログには宛先・鍵を出さない（何通届いたかだけ）
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
-import nodemailer from "npm:nodemailer@6.9.16";
+import nodemailer from "npm:nodemailer@11.1.0";
 import { alertText, type HealthItem, parseTargets, resultText, smtpConfig } from "../_shared/ops_alert.ts";
 import { jobGate } from "../_shared/job_gate.ts";
 
