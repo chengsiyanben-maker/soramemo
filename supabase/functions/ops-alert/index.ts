@@ -7,11 +7,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.2";
 import nodemailer from "npm:nodemailer@6.9.16";
 import { alertText, type HealthItem, parseTargets, resultText, smtpConfig } from "../_shared/ops_alert.ts";
+import { jobGate } from "../_shared/job_gate.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const no = await jobGate(req, admin); if (no) return no;   // 定期の仕事だけ
   const { data, error } = await admin.rpc("ops_alert_claim");
   if (error) { console.error("ops_alert_claim", error.message); return json({ ok: false }, 500); }
   if (!data?.send) return json({ ok: true, sent: 0, reason: data?.reason ?? "none" });
