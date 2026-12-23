@@ -14306,6 +14306,7 @@ const GLOG_KEY = "soramemo.gpslog", GLOG_REC = "soramemo.gpslog.rec", GLOG_ONE =
      1 本数の上限はなし。勝手に消さない。消すのは「このログを消す」を2回押したときだけ
      2 1本ずつ別の鍵（soramemo.glog1.<id>）に、点を前の点との差で縮めてしまう（およそ4分の1）。縮めて元に戻らないときは縮めずにしまう
      3 前の版の1つの箱（soramemo.gpslog）は、1本ずつ写して読み返せた分だけ箱から外す。空きがなければ箱の中で縮めてから写す。読めない箱には触らない
+       写す前の箱は、そのままの形で別の置き場（IndexedDB の soramemo-glogkeep）に控える。控えを読み返せるまで写さない。開いたときに控えにあって一覧にないログは、控えから戻す。自分で消したログは控えからも消す
      4 空きが少なくなったら知らせる。入りきらない新しいログは GLOG_HOLD に持っておき、ログを消して空いたらしまう */
 const GLOG_ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", GLOG_LOW = 2e5, GLOG_HOLD = [];
 let GLOG_CACHE = null, GLOG_OLD = null;   // 読んだログ・最後に写そうとした前の版の箱
@@ -14336,21 +14337,55 @@ function glogUnpack(o){
   r.p = p; return r;
 }
 // 1本しまう。読み返して同じと確かめられたら true。中身の違うログが同じ id で先にあれば、別の id でしまう
-function glogPut(r){
+function glogPut(r, keep){   // keep：同じ点のログがもうあれば、そのまま使う（前の箱から写すとき）
   try{ let o = glogPack(r), k = GLOG_ONE + o.id; const was = localStorage.getItem(k);
-    if(was != null){ let w = null; try{ w = JSON.parse(was); }catch(e){} if(!w || JSON.stringify([w.z, w.p]) !== JSON.stringify([o.z, o.p])){ o = { ...o, id:o.id + "-" + glogHash(JSON.stringify(o)) }; k = GLOG_ONE + o.id; } }
+    if(was != null){ let w = null; try{ w = JSON.parse(was); }catch(e){} if(!w || JSON.stringify([w.z, w.p]) !== JSON.stringify([o.z, o.p])){ o = { ...o, id:o.id + "-" + glogHash(JSON.stringify(o)) }; k = GLOG_ONE + o.id; } else if(keep) return true; }
     const s = JSON.stringify(o); localStorage.setItem(k, s); return localStorage.getItem(k) === s; }catch(e){ return false; }
 }
 function glogHash(s){ let h = 0; for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+// 写す前の控え（IndexedDB）。1つずつ順に行う
+let GLOG_BKED = null, GLOG_BKING = null, GLOG_BQ = Promise.resolve();   // 控えを確かめた箱・控えている途中の箱
+function glogKeepDo(mode, f){
+  return new Promise((ok, ng) => { const o = indexedDB.open("soramemo-glogkeep", 1); o.onupgradeneeded = () => o.result.createObjectStore("box"); o.onerror = o.onblocked = () => ng(o.error);
+    o.onsuccess = () => { const db = o.result; let q; try{ const t = db.transaction("box", mode); q = f(t.objectStore("box")); t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = t.onabort = () => { db.close(); ng(t.error); }; }catch(e){ db.close(); ng(e); } }; });
+}
+function glogKeepQ(f){ return GLOG_BQ = GLOG_BQ.then(f).catch(() => {}); }
+function glogKeep(raw){
+  if(GLOG_BKING === raw) return; GLOG_BKING = raw;
+  glogKeepQ(async () => { const k = glogHash(raw);
+    await glogKeepDo("readwrite", b => b.put({ raw, at:Date.now() }, k)); const x = await glogKeepDo("readonly", b => b.get(k));
+    if(!x || x.raw !== raw) return; GLOG_BKED = raw; glogMove(); GLOG_CACHE = null; glogCardRender(); });   // 控えられなければ、前の箱のまま使い続ける
+}
+const GLOG_DELS = "soramemo.glogdel";   // 消したログの id。控えから消し終わるまで覚えておく（すぐ閉じても戻らないように）
+function glogDels(){ try{ const a = JSON.parse(localStorage.getItem(GLOG_DELS) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function glogDelsSet(a){ try{ if(a.length) localStorage.setItem(GLOG_DELS, JSON.stringify(a)); else localStorage.removeItem(GLOG_DELS); }catch(e){} }
+function glogKeepDrop(id){
+  if(!glogDels().includes(id)) glogDelsSet([...glogDels(), id]);
+  const me = r => !!r && !!r.id && (r.id === id || String(id).startsWith(r.id + "-"));
+  return glogKeepQ(async () => { const ks = await glogKeepDo("readonly", b => b.getAllKeys());
+    for(const k of ks || []){ const x = await glogKeepDo("readonly", b => b.get(k)); let a = null; try{ a = JSON.parse(x.raw); }catch(e){} if(!Array.isArray(a) || !a.some(me)) continue;
+      await glogKeepDo("readwrite", b => b.put({ ...x, raw:JSON.stringify(a.filter(r => !me(r))) }, k)); }
+    glogDelsSet(glogDels().filter(x => x !== id)); });
+}
+// 控えにあって一覧にないログを戻す
+function glogHeal(){
+  glogDels().forEach(glogKeepDrop);
+  return glogKeepQ(async () => { let n = 0; const all = await glogKeepDo("readonly", b => b.getAll()), ids = new Set(glogList().map(r => r.id));
+    for(const x of all || []){ let a = null; try{ a = JSON.parse(x.raw); }catch(e){} if(!Array.isArray(a)) continue;
+      for(const y of a){ let r = null; try{ r = glogUnpack(y); }catch(e){} if(!r || !r.id || ids.has(r.id) || [...ids].some(i => i.startsWith(r.id + "-"))) continue; if(glogPut(r)){ ids.add(r.id); n++; } } }
+    if(n){ GLOG_CACHE = null; glogCardRender(); } });
+}
+setTimeout(() => { glogList(); if(window.indexedDB) glogHeal(); }, 0);
 // 前の版の箱から写す。途中で閉じても、箱か新しい鍵のどちらかに必ずある
 function glogMove(){
   let raw = null; try{ raw = localStorage.getItem(GLOG_KEY); }catch(e){}
   if(raw == null || raw === GLOG_OLD) return;
+  if(raw !== GLOG_BKED){ if(GLOG_BKING !== raw) GLOG_CACHE = null; glogKeep(raw); return; }   // 控えてから写す
   GLOG_CACHE = null;
   for(let n = 0; n < 3; n++){
     let a = null; try{ a = JSON.parse(raw); }catch(e){}
     if(!Array.isArray(a)) break;   // 読めない箱は、そのまま残す
-    const left = a.filter(x => { let r = null; try{ r = glogUnpack(x); }catch(e){} return !(r && r.id && glogPut(r)); });
+    const left = a.filter(x => { let r = null; try{ r = glogUnpack(x); }catch(e){} return !(r && r.id && glogPut(r, true)); });
     try{
       if(!left.length){ localStorage.removeItem(GLOG_KEY); GLOG_OLD = null; return; }
       const s = JSON.stringify(left.map(x => x && x.id && Array.isArray(x.p) ? glogPack(x) : x));
@@ -14388,7 +14423,7 @@ function glogDel(id){
     const raw = localStorage.getItem(GLOG_KEY), a = raw && JSON.parse(raw);
     if(Array.isArray(a) && a.some(x => x && x.id === id)) localStorage.setItem(GLOG_KEY, JSON.stringify(a.filter(x => !(x && x.id === id))));
   }catch(e){}
-  GLOG_OLD = null; GLOG_CACHE = null; GLOG_LOWS = null;
+  glogKeepDrop(id); GLOG_OLD = null; GLOG_CACHE = null; GLOG_LOWS = null;
   for(let i = GLOG_HOLD.length - 1; i >= 0; i--) if(glogPut(GLOG_HOLD[i])) GLOG_HOLD.splice(i, 1);   // 空いたので、しまえていなかった分をしまう
 }
 // 空きが少ないか（およそ10便ぶん）。試しに書いて、すぐ消す

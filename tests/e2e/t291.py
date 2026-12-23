@@ -28,7 +28,7 @@ async def main2():
         cdp = await c.new_cdp_session(pg); await cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets':{'top':TOP,'bottom':34}})
         await pg.evaluate(LOG)
         await pg.evaluate("""(() => { const L = glogList(); L[0].wx = { intelsat:{ n:12, use:9, first:{ aboveSeaLevel:'28000.5' }, keys:['flightInfo.latitude'] }, panasonic:{ n:0, use:0, err:'net -1003' } };
-          localStorage.setItem('soramemo.gpslog', JSON.stringify(L)); document.querySelectorAll('dialog[open]').forEach(d => d.close()); gpsOpen('log'); })()""")
+          glogPut(L[0]); GLOG_CACHE = null; document.querySelectorAll('dialog[open]').forEach(d => d.close()); gpsOpen('log'); })()""")
         await pg.tap('[data-glog="open"][data-id="gk"]'); await pg.wait_for_timeout(500)
         async def drag(x, y, dy, dx=0):
             await cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x,'y':y}]})

@@ -4,6 +4,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.joi
 #   1 前の版の30本が、開き直したあとも1点も変わらず全部ある（Wi‑Fi の印・高さなし・道中の記録も）。31本目からも消えない
 #   2 端末の空きが0でも、前の版のログは全部ある。写す途中のどこで書けなくなっても、1本もなくならない
 #   3 新しいログが入らないときは、消さずに持っておいて知らせる。いらないログを消すと保存する
+#   7 写す前の箱は控えに残り、欠けたログは開いたときに戻る。自分で消したログは戻らない。控えられない端末では前の箱のまま使える
 #   4 空きが少なくなったら、一覧と記録の画面で知らせる  5 読めない箱には触らない
 # 端末の記録は file:// だと取りこぼすことがあるので http で開く
 from playwright.async_api import async_playwright
@@ -45,7 +46,7 @@ async def main():
             for _ in range(60):
                 if await pg.evaluate('typeof render === "function" && typeof gpsOpen === "function" && document.readyState === "complete"'): break
                 await pg.wait_for_timeout(250)
-            await pg.wait_for_timeout(700); return pg
+            await pg.wait_for_timeout(700); await pg.evaluate('GLOG_BQ'); return pg   # 控えと写しが終わるまで待つ
         OLD = "(n => { const L = []; for(let i = 0; i < n; i++) L.unshift(mk(i, 700)); localStorage.setItem('soramemo.gpslog', JSON.stringify(L)); window.name = ''; return canon(L); })"
         # 1
         c, pg = await ctx(); want = await pg.evaluate(OLD + '(30)'); pg = await app(c, pg)
@@ -67,8 +68,8 @@ async def main():
           for(const full of [false, true]) for(let k = 0; k < 20; k++){
             localStorage.clear(); const L = []; for(let i = 0; i < 12; i++) L.unshift(mk(i, 120)); const w = canon(L); localStorage.setItem('soramemo.gpslog', JSON.stringify(L)); if(full) fill();
             let n = 0; Storage.prototype.setItem = function(a, v){ if(n++ >= k) throw new DOMException('q', 'QuotaExceededError'); return set.call(this, a, v); };
-            GLOG_CACHE = null; GLOG_OLD = null; if(canon(glogList()) !== w) bad.push([full, k, '途中']);
-            Storage.prototype.setItem = set; GLOG_CACHE = null; GLOG_OLD = null; if(canon(glogList()) !== w) bad.push([full, k, 'あと']); runs++; }
+            GLOG_CACHE = null; GLOG_OLD = null; GLOG_BKED = localStorage.getItem('soramemo.gpslog'); if(canon(glogList()) !== w) bad.push([full, k, '途中']);
+            Storage.prototype.setItem = set; GLOG_CACHE = null; GLOG_OLD = null; GLOG_BKED = localStorage.getItem('soramemo.gpslog'); if(canon(glogList()) !== w) bad.push([full, k, 'あと']); runs++; }
           localStorage.clear(); return { bad, runs }; }"""); check('2 写す途中のどこで書けなくなっても、1本もなくならない', not r['bad'] and r['runs'] == 40, r); await c.close()
         # 3
         c, pg = await ctx(); want = await pg.evaluate(OLD + '(30)'); pg = await app(c, pg); await pg.evaluate('glogList(), fill()')
@@ -101,6 +102,16 @@ async def main():
         c, pg = await ctx(); pg = await app(c, pg)
         r = await pg.evaluate("(() => { let n = 0; while(n < 1000){ if(!glogPut(mk(n % 90, 1350, 17e11 + n * 1e8))) break; n++; } const t = performance.now(); GLOG_CACHE = null; const k = glogList().length, ms = Math.round(performance.now() - t); const raw = JSON.stringify(mk(1, 1350)).length; return { n, k, ms, raw }; })()")
         check('6 1時間半の便を200本より多く残せる', r['n'] > 200 and r['k'] == r['n'], r); await c.close()
+        # 7
+        c, pg = await ctx(); want = await pg.evaluate(OLD + '(30)'); raw = await pg.evaluate("localStorage.getItem('soramemo.gpslog')"); pg = await app(c, pg)
+        r = await pg.evaluate("glogKeepDo('readonly', b => b.getAll())"); check('7 写す前の箱が、そのままの形で控えに残る', len(r) == 1 and r[0]['raw'] == raw and await pg.evaluate("localStorage.getItem('soramemo.gpslog') === null"))
+        await pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('soramemo.glog1.')).forEach((k, i) => i % 2 ? localStorage.removeItem(k) : localStorage.setItem(k, '{\"id\":\"こわれた'))"); pg = await app(c, pg)
+        check('7 写した方が全部消えたり壊れたりしても、開くと30本とも戻る', await pg.evaluate("w => glogList().length === 30 && glogList().every(r => r.p.length === 700) && JSON.stringify(JSON.parse(w).map(r => r.slice(1))) === JSON.stringify(JSON.parse(canon(glogList())).map(r => r.slice(1)))", want))
+        idd = await pg.evaluate("(() => { const id = glogList()[3].id; glogDel(id); return id; })()"); pg = await app(c, pg); pg = await app(c, pg)
+        check('7 自分で消したログは戻らない', await pg.evaluate("id => glogList().length === 29 && !glogList().some(r => r.id === id)", idd)); await c.close()
+        c, pg = await ctx(); want = await pg.evaluate(OLD + '(30)'); await c.add_init_script("IDBFactory.prototype.open = () => { throw new Error('no idb'); }"); pg = await app(c, pg)
+        r = await pg.evaluate("w => { const same = canon(glogList()) === w; gpsOpen(); glogStart(); GLOG_R.p = mk(9, 300, Date.now()).p; glogStop(); return { same, n:glogList().length, box:JSON.parse(localStorage.getItem('soramemo.gpslog')).length }; }", want)
+        check('7 控えられない端末：前の箱を変えずに全部出し、31本目も残る', r == {'same':True,'n':31,'box':30}, r); await c.close()
         await b.close()
     check('JS のエラーがない', not errs, errs[:3])
     if fails: print('NG:', fails); sys.exit(1)
