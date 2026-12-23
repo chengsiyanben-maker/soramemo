@@ -115,7 +115,7 @@ const mm = dep.find((x) => x.flight === 'MM302');
 check('今日の実績があれば actual', mm && mm.actual && Math.abs(Date.parse(mm.actual) - (Date.now() - 300e3)) < 60e3, mm);
 check('国内線・国際線の絞り込み', (await us('intl', 'arr')).every((x) => x.intl) && (await us('dom', 'arr')).every((x) => !x.intl) && (await us('intl', 'arr')).some((x) => x.flight === 'KE703'), null);
 const late = await us('all', 'arr', new Date(Date.now() + 90 * 60e3).toISOString(), new Date(Date.now() + 5 * 3600e3).toISOString());
-check('範囲の外の便は出ない（90分より後だけ）', late.some((x) => x.flight === 'KE703') && !late.some((x) => x.flight === 'BC101'), late.map((x) => x.flight));
+check('範囲の外の便は出ない（90分より後だけ）', late.some((x) => x.flight === 'KE703') && !late.some((x) => x.flight === 'BC101' && !x.any_dow), late.map((x) => x.flight));   // 22:00〜22:30 に流すと、次の日の0時の BC101（曜日を問わない値）が正しく範囲に入る
 const two = await us('all', 'arr', new Date(Date.now() - 3600e3).toISOString(), new Date(Date.now() + 30 * 3600e3).toISOString());
 check('長くても24時間（次の日の同じ便は1回だけ）', two.filter((x) => x.flight === 'KE703').length <= 2 && two.every((x) => Date.parse(x.sched) <= Date.now() + 23 * 3600e3 + 60e3), two.map((x) => [x.flight, x.sched]));
 
