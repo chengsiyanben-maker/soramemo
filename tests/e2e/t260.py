@@ -58,7 +58,7 @@ async def main():
         r = await pg.evaluate("({ cap:__cap.map(x => x[0]), alt:GLOG_R.p[GLOG_R.p.length - 1][3] })")
         check('3 アプリに戻ったら take() する', 'fl.take' in r['cap'] and r['alt'] == 6500, r)
         await pg.evaluate("__cap.length = 0"); await pg.click('[data-glog="stop"]'); await pg.wait_for_timeout(300)
-        r = await pg.evaluate("({ cap:__cap.map(x => x[0]), saved:JSON.parse(localStorage.getItem('soramemo.gpslog') || '[]').length })")
+        r = await pg.evaluate("({ cap:__cap.map(x => x[0]), saved:glogList().length })")
         check('4 止めると FlightLog.stop() して、ふだんの読み方に戻す', r['cap'][:1] == ['fl.stop'] and 'geo.watch' in r['cap'] and r['saved'] == 1, r)
         await pg.evaluate("__flNG = true; __cap.length = 0; glogStart()"); await pg.wait_for_timeout(400)
         r = await pg.evaluate("__cap.map(x => x[0])")

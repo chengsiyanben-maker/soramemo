@@ -4495,6 +4495,20 @@ nav.tabs .mxdot.mxnow{transition:none}
 .mxskel i{position:relative;display:block;height:56px;border-radius:22px;background:#E9ECF0;overflow:hidden}
 .mxskel i:nth-child(3n+2){height:44px;width:82%}
 .mxskel i::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,#F5F7F9,transparent);animation:mxShine 1.4s ease-in-out infinite}
+/* 記録の読み込み中（12/24 本人「飛行機のホールディングが回るように」）：着陸を待つ長円の道を、小さな飛行機が右回りで回る（holdHTML） */
+.hold{--hold:#C23A2B;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 8px;font-size:14px;font-weight:700}
+.hold svg{display:block;width:150px;height:auto;flex:none;overflow:visible}
+.hold .tk{fill:none;stroke:currentColor;stroke-opacity:.28;stroke-width:1.4;stroke-dasharray:.1 3.6;stroke-linecap:round}
+.hold .tr{fill:none;stroke:var(--hold);stroke-width:1.8;stroke-linecap:round}
+.hold .pl{fill:var(--hold)}
+.hold.sm{flex-direction:row;gap:12px;padding:0;white-space:nowrap}
+.hold.sm svg{width:64px}
+.hold.sm .tk{stroke-opacity:.5;stroke-width:2;stroke-dasharray:.1 5}
+.hold.sm .tr{stroke-width:2.6}
+:root[data-night=on] .hold,[data-palette="board"] .hold,.zk-hero .hold{--hold:#FF8A75}
+#v-home .hstrip.wait>:not(.hold){display:none!important}
+#v-home .hstrip.wait>.hold{align-items:center;color:var(--h3-strong)}
+#homeSheet[data-snap="full"] .hstrip.wait{display:flex;height:64px;padding:0 16px;border-radius:22px;background:var(--h3-card);box-shadow:var(--h3-shadow)}
 [data-palette="board"] .mxskel i,:root[data-night="on"] .mxskel i{background:#232830}
 [data-palette="board"] .mxskel i::after,:root[data-night="on"] .mxskel i::after{background:linear-gradient(90deg,transparent,#2C323B,transparent)}
 @keyframes mxShow{to{opacity:1}}
@@ -5637,6 +5651,10 @@ function capPlugin(name){
 // 自前の部品 SoraDevice（ios-app の SceneDelegate.swift。12/22）：ファイルの書き出し・写真に保存・印の振動。
 //   アプリの画面（WKWebView）は <a download> と navigator.vibrate を受け取らないため
 let DEV = null;
+// iPhone のアプリの起動の絵（SceneDelegate の SkyLaunchView）を外す合図。画面が描けたらすぐ1回。
+//   ログインの控えがある人は最初の画面が描けたとき。ない人は、ホームが一瞬見えてから登録の画面に変わらないよう、入口が決まったとき（長くても1.5秒）
+let SKY_DONE = false;
+function skyDone(){ if(SKY_DONE || !NATIVE) return; SKY_DONE = true; requestAnimationFrame(() => requestAnimationFrame(() => devCall("ready").catch(() => {}))); }
 async function devCall(fn, arg){ DEV = DEV || { p:capPlugin("SoraDevice") }; if(!DEV.p) throw new Error("no device plugin"); return DEV.p[fn](arg || {}); }
 const blobB64 = blob => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(",")[1] || ""); f.onerror = () => rej(f.error); f.readAsDataURL(blob); });
 // 位置：@capacitor/geolocation（「使用中のみ」）。ブラウザの形（コールバック・code 1=拒否 3=時間切れ）に合わせて返す
@@ -8820,8 +8838,22 @@ async function applyPlan(){
 }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 var SRV_ST = "";   // サーバーの記録："load" 読んでいる途中・"err" 読めなかった・"" 読めた。0便を「まだない」と言わないため（12/24 点検）
+// 起動のとき、ログインの控えがあれば、読み終わるまで「読んでいる途中」（ログアウトした・記録が消えた、と見えないように。12/24）
+const srvWait = () => SERVER && !demo && SRV_ST === "load";
+const srvMiss = () => SERVER && !demo && !!SRV_ST;   // 途中か、読めなかった：0 や「まだない」と言わない
+const HOLD_D = "M26 8H70A16 16 0 0 1 70 40H26A16 16 0 0 1 26 8Z", HOLD_S = 4.4;
+function holdHTML(sm){
+  const err = SRV_ST === "err", still = err || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pl = `<path class="pl" d="M8 0C8-.9 6.8-1.3 5.6-1.3H2L-1.8-7.6H-3.8L-2-1.3H-5.2L-6.8-3.4H-8.2L-7.3 0-8.2 3.4H-6.8L-5.2 1.3H-2L-3.8 7.6H-1.8L2 1.3H5.6C6.8 1.3 8 .9 8 0Z"${still ? ' transform="translate(48 8)"' : ""}>${still ? "" : `<animateMotion dur="${HOLD_S}s" repeatCount="indefinite" rotate="auto" path="${HOLD_D}"/>`}</path>`;
+  const tr = still ? "" : `<path class="tr" d="${HOLD_D}" pathLength="100" stroke-dasharray="12 88" stroke-dashoffset="16"><animate attributeName="stroke-dashoffset" from="16" to="-84" dur="${HOLD_S}s" repeatCount="indefinite"/></path>`;
+  return `<div class="hold${sm ? " sm" : ""}" role="status"><svg viewBox="0 0 96 48" aria-hidden="true"><path class="tk" d="${HOLD_D}"/>${tr}${pl}</svg><span>${err ? "記録を読み込めませんでした" : "記録を読み込んでいます…"}</span></div>`;
+}
+function holdStrip(){   // ホームの数字の帯：0 の代わりに出す。同じ状態のあいだは作り直さない（回っている絵が戻らないように）
+  const st = $("homeStrip"), k = srvMiss() ? SRV_ST : ""; if(!st || (st.dataset.wait || "") === k) return;
+  st.dataset.wait = k; st.classList.toggle("wait", !!k); const o = st.querySelector(".hold"); if(o) o.remove(); if(k) st.insertAdjacentHTML("beforeend", holdHTML(true));
+}
 async function loadServer(){
-  const uid = user && user.id; if(!srvAny()) SRV_ST = "load";
+  const uid = user && user.id; if(!srvAny() && SRV_ST !== "load"){ SRV_ST = "load"; homeState(); }
   const all = authLive().then(ok => !ok ? [{ error:{ message:"no session" } }, {}, {}, {}, null] : Promise.all([
     fetchAll("checkins", "id,airport_id,terminal_id,created_at,accuracy_m,weather,wind_kt,ops", "created_at"),
     // 実際の出発・到着（11/20 data/flight-actual・移行187）。列がまだないサーバーでは前の列で読み直す
@@ -8890,7 +8922,7 @@ function srvCacheDrop(uid){ if(!uid) return; try{ localStorage.removeItem(srvCac
 window.addEventListener("online", () => setTimeout(() => { if((S_CACHE_AT || SRV_ST === "err") && SERVER && user && !demo && !flushing) reload(); }, 1200));
 async function reload(){
   S_CACHE_AT = 0;
-  if(SERVER && !demo){ if(user) await loadServer(); else S = blank(); } else load();
+  if(SERVER && !demo){ if(user) await loadServer(); else { S = blank(); SRV_ST = ""; } } else load();
   render(); updateAuthUI(); applyPlan(); renderRide();
   if(SERVER && user && !demo) authAfterLoad(); else renderWelcome();
   try{ if(SERVER && user && !demo) pinsPull(); else { PIN_SRV.ready = false; PIN_SRV.rev = null; } }catch(e){}   // 知らせのピン止めをアカウントから読む（11/24）
@@ -8953,7 +8985,7 @@ async function authSignOutAll(){
   await authSignOut(); return true;
 }
 async function initServer(){
-  try{ await loadScript(SUPABASE_JS); if(!window.supabase || !window.supabase.createClient) throw new Error("supabase-js missing"); }catch(e){ say("サーバーにつながりませんでした。電波のよい場所で開き直してください。", true); return; }
+  try{ await loadScript(SUPABASE_JS); if(!window.supabase || !window.supabase.createClient) throw new Error("supabase-js missing"); }catch(e){ if(SRV_ST === "load"){ SRV_ST = "err"; render(); } say("サーバーにつながりませんでした。電波のよい場所で開き直してください。", true); return; }
   await authKeepRestore();
   sb = window.supabase.createClient(SORAMEMO_CONFIG.supabaseUrl, SORAMEMO_CONFIG.supabaseAnonKey);
   loadAppStatus(); loadNotices(); loadEvents();   // 3つは待たずに並べて呼ぶ（どれもログインの確かめより先）
@@ -9511,7 +9543,7 @@ const homeKm = k => k < 1 ? Math.round(k * 1000) + "m" : k < 100 ? k.toFixed(1) 
 // ホームの状態の出し分け：ログインしていない ＞ 判定範囲の外 ＞ 範囲の中（位置がまだ分からないときは、切って調べる）
 function homeState(){
   const b = $("bpass"), ck = $("checkin"); if(!b || !ck) return;
-  const guest = SERVER && !user && !demo;
+  const guest = SERVER && !user && !demo && !srvMiss();
   const paused = SERVER && !demo && typeof APP_STATUS !== "undefined" && (APP_STATUS.maintenance || !APP_STATUS.checkin_enabled);
   // 案B（11/26）：ログインしていなくても半券は同じ形（範囲の中なら切れる）。切ったときに登録の画面（b1）を出す
   const n = (() => { try{ return HOME_NEAR; }catch(e){ return null; } })(), st = paused ? "paused" : n && !n.within ? "out" : n ? "in" : "idle";
@@ -9524,7 +9556,7 @@ function homeState(){
   bpRow(st === "in" ? n : null);
   if(NATIVE) nvGeoApply();   // iPhone のアプリ：許可しなかった人は半券の代わりに I1c
   const gate = $("homeGate"), strip = $("homeStrip"), layoutChanged = gate.hidden === guest;
-  gate.hidden = !guest; strip.hidden = guest;
+  gate.hidden = !guest; strip.hidden = guest; holdStrip();
   $("mpLabel").textContent = guest ? "ログイン" : "マイページ";
   $("openSettings").setAttribute("aria-label", guest ? "ログイン・登録" : "マイページ");
   try{ f3Render(); }catch(e){}   // 起動の途中は、下の定義がまだのことがある
@@ -9554,7 +9586,7 @@ function bpRow(n){
   b.dataset.lay = "row"; if(done) b.dataset.done = "1"; else delete b.dataset.done;
   $("nearLabel").textContent = `いま${n.term ? n.term.name : a.kind ? kn : "空港"}にいます`;   // ターミナルが分かるときは「いま第1ターミナルにいます」（下の行を1行に収める）
   const v = bpVisits(a, now), el = $("nearDist");
-  el.innerHTML = (v.first ? `<span class="first">はじめての${a.kind ? esc(kn) : "空港"}</span>` : `<span class="vis"><b>${v.n}</b>回目の訪問${v.prev ? `・前回 ${bpMD(v.prev)}` : ""}</span>`)
+  el.innerHTML = (v.first && srvMiss() ? "" : v.first ? `<span class="first">はじめての${a.kind ? esc(kn) : "空港"}</span>` : `<span class="vis"><b>${v.n}</b>回目の訪問${v.prev ? `・前回 ${bpMD(v.prev)}` : ""}</span>`)
     + (NEAR_XK.includes(a.kind) ? `<span class="nbook">${ZKX_TITLE}に入ります</span>` : "");
   dn.hidden = !done;
   if(done){
@@ -9810,7 +9842,7 @@ function renderHome(){
 
   const rec = [...v.entries()].sort((x,y)=>y[1]-x[1]).slice(0,6);
   $("recent").innerHTML = rec.length ? rec.map(([id,t]) => `<button class="cell got" data-a="${id}"><div class="slot">${stampSVG(BY[id], t)}</div><div class="nm">${stripesMini(tierOf(S.checkins.filter(c => c.a === id).length))}${BY[id].name}</div></button>`).join("")
-    : `<p class="none">まだスタンプはありません。空港に着いたら、もらってください。</p>`;
+    : srvMiss() ? holdHTML() : `<p class="none">まだスタンプはありません。空港に着いたら、もらってください。</p>`;
   const as = achState(), tn = titleName();
   $("titlePill").hidden = !tn; $("titlePill").textContent = tn ? `称号　${tn}` : "";
   $("streak").innerHTML = S.checkins.length ? `毎月の連続記録 <b>${as.curStreak}か月</b>（最長 ${as.bestStreak}か月）` : "";
@@ -9828,8 +9860,8 @@ const zkRegionList = rg => { const r = REGION.find(x => x[0] === rg); return r ?
 // 1つの枠：コード・短い名前・行った（✓ と回数）／まだ（点線の丸）
 function zkTile(a, o){
   const c = code(a), jp = /[^\x00-\x7f]/.test(c), n = o.n || 0, on = o.on, memo = !on && !a.kind && !demo && obMemo().has(a.id);   // 行ったことがある（メモ・案B）：印のない空港を淡く
-  const ft = on ? `${o.total ? "" : ZK_CHECK}${o.total ? "計" : ""}<b>${n}</b>回` : memo ? `<i class="zk-memo" aria-hidden="true"></i>メモ` : `${ZK_YET}まだ`;   // 行った順は行った空港だけなので ✓ の丸を出さない
-  const lbl = `${a.name}、${on ? (o.total ? "計" : "") + n + "回" : memo ? "スタンプはまだ・行ったことがある（メモ）" : "まだ"}`;
+  const ft = on ? `${o.total ? "" : ZK_CHECK}${o.total ? "計" : ""}<b>${n}</b>回` : memo ? `<i class="zk-memo" aria-hidden="true"></i>メモ` : o.miss ? ZK_YET : `${ZK_YET}まだ`;   // 行った順は行った空港だけなので ✓ の丸を出さない
+  const lbl = `${a.name}、${on ? (o.total ? "計" : "") + n + "回" : memo ? "スタンプはまだ・行ったことがある（メモ）" : o.miss ? "記録を読めていません" : "まだ"}`;
   return `<button class="zk-ap${on ? "" : " no"}${memo ? " memo" : ""}${o.dim ? " dim" : ""}" type="button" data-zka="${a.id}" style="--c:${zkCol(regionOf(a))}" aria-label="${esc(lbl)}${o.sub ? "、" + esc(o.sub) : ""}">
     <span class="cd${jp ? " jp" : ""}">${esc(jp ? godShort(a) : c)}</span><span class="nm${jp ? " nc" : ""}">${jp ? "コードなし" : esc(godShort(a))}${o.pend ? `<small class="pend">便が未記録</small>` : ""}</span>${o.sub ? `<span class="sb">${esc(o.sub)}</span>` : ""}<span class="ft">${ft}</span></button>`;
 }
@@ -9837,13 +9869,13 @@ function zkTile(a, o){
 const zkTermName = t => t.short + " " + (/^T(\d)$/.test(t.tag) ? "第" + t.tag.slice(1) : t.tag);
 function zkTermTile(t, first, n){
   const a = BY[t.a];
-  return `<button class="zk-ap${first ? "" : " no"}" type="button" ${first ? `data-zkt="${t.id}"` : `data-zka="${a.id}"`} style="--c:${zkCol(regionOf(a))}" aria-label="${esc(t.short + " " + t.name)}、${first ? n + "回" : "まだ"}">
-    <span class="cd">${esc(t.iata)}<small class="tg">${esc(t.tag)}</small></span><span class="nm">${esc(zkTermName(t))}</span><span class="ft">${first ? `${ZK_CHECK}<b>${n}</b>回` : `${ZK_YET}まだ`}</span></button>`;
+  return `<button class="zk-ap${first ? "" : " no"}" type="button" ${first ? `data-zkt="${t.id}"` : `data-zka="${a.id}"`} style="--c:${zkCol(regionOf(a))}" aria-label="${esc(t.short + " " + t.name)}、${first ? n + "回" : srvMiss() ? "記録を読めていません" : "まだ"}">
+    <span class="cd">${esc(t.iata)}<small class="tg">${esc(t.tag)}</small></span><span class="nm">${esc(zkTermName(t))}</span><span class="ft">${first ? `${ZK_CHECK}<b>${n}</b>回` : srvMiss() ? ZK_YET : `${ZK_YET}まだ`}</span></button>`;
 }
 function zkTermBlock(prefs){
   const vt = visitedTerms(), tc = new Map(); for(const c of S.checkins) if(c.term) tc.set(c.term, (tc.get(c.term) || 0) + 1);
   return TERM_AIRPORTS.filter(id => prefs.includes(BY[id].pref)).map(id => { const ts = TERMS.filter(t => t.a === id), got = ts.filter(t => vt.has(t.id)).length;
-    return `<h4 class="zk-sec">${esc(godShort(BY[id]))}のターミナル <b>${got}</b><small>/${ts.length}</small></h4><div class="zk-grid">${ts.map(t => zkTermTile(t, vt.get(t.id), tc.get(t.id) || 0)).join("")}</div>`; }).join("");
+    return `<h4 class="zk-sec">${esc(godShort(BY[id]))}のターミナル <b>${!got && srvMiss() ? "–" : got}</b><small>/${ts.length}</small></h4><div class="zk-grid">${ts.map(t => zkTermTile(t, vt.get(t.id), tc.get(t.id) || 0)).join("")}</div>`; }).join("");
 }
 // 開いたままの面の状態
 let ZK_JUMP = null;
@@ -9871,8 +9903,9 @@ function renderBook(){
 function zkRegionHTML(v, vc, shown, fa, ua){
   const n = shown.size, vt = visitedTerms();
   const rgs = REGION.map(([rg, prefs]) => { const list = zkRegionList(rg); return { rg, prefs, list, got:list.filter(a => shown.has(a.id)).length }; });
-  let hero;
-  if(!n){
+  const miss = !n && srvMiss(); let hero;   // 読めていないあいだは、どの空港も「まだ」・0 と言わない
+  if(miss) hero = `<div class="zk-hero first">${holdHTML()}</div>`;
+  else if(!n){
     const near = HOME_POS ? A.map(a => [a, km(HOME_POS, a)]).sort((x, y) => x[1] - y[1])[0] : null;
     hero = `<div class="zk-hero first"><div class="ht"><span class="lab">集めた空港</span><b class="num">0</b><span class="u">/ ${A.length}</span></div>
       <p class="fx">空港でスタンプをもらうと、ここに付きます。</p>${near ? `<button class="zk-near" type="button" data-zk-near="${near[0].id}"><span>いちばん近い</span><b>${esc(godShort(near[0]))}</b><small>${fmtKm(near[1])}km</small><span aria-hidden="true">›</span></button>` : ""}</div>`;
@@ -9882,9 +9915,9 @@ function zkRegionHTML(v, vc, shown, fa, ua){
   }
   const note = FOCUS === "ALL" ? "" : `<p class="hint zk-note">薄い枠は、${FOCUS}グループのフライトで行っていない空港です。${[...ua].some(id => !fa.has(id)) ? `「便が未記録」の空港は、フライトの画面でそのフライトに航空会社を記録すると${FOCUS}の数に入ります。` : ""}</p>`;
   const body = rgs.map(r => `<section class="zk-rg" id="zkrg-${r.rg}" data-rg="${r.rg}" style="--c:${zkCol(r.rg)}">
-    <div class="zk-door"><h3>${r.rg}</h3><b class="num">${r.got}</b><span class="u">/ ${r.list.length}</span><span class="bar"><i style="width:${Math.round(r.got / r.list.length * 100)}%"></i></span><button class="zk-up" type="button" data-zk-up aria-label="図鑑の上へ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button></div>
+    <div class="zk-door"><h3>${r.rg}</h3><b class="num">${miss ? "–" : r.got}</b><span class="u">/ ${r.list.length}</span><span class="bar"><i style="width:${Math.round(r.got / r.list.length * 100)}%"></i></span><button class="zk-up" type="button" data-zk-up aria-label="図鑑の上へ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button></div>
     <div class="zk-grid">${r.list.map(a => { const on = v.has(a.id), dim = on && FOCUS !== "ALL" && !fa.has(a.id) && !ua.has(a.id), pend = on && FOCUS !== "ALL" && !fa.has(a.id) && ua.has(a.id);
-      return zkTile(a, { on, n:vc.get(a.id) || 0, dim, pend }); }).join("")}</div>${zkTermBlock(r.prefs)}</section>`).join("");
+      return zkTile(a, { on, n:vc.get(a.id) || 0, dim, pend, miss }); }).join("")}</div>${zkTermBlock(r.prefs)}</section>`).join("");
   const tsume = `<nav class="zk-tsume" id="zkTsume" aria-label="地方へ飛ぶ">${REGION.map(([rg]) => `<button type="button" data-zkj="${rg}" style="--c:${zkCol(rg)}" aria-label="${rg}へ"><span>${rg}</span></button>`).join("")}</nav>`;
   return `<div class="zk-main">${hero}${note}${body}<p class="zk-foot"><span class="zk-tn">ターミナル ${TERMS.filter(t => vt.has(t.id)).length}/${TERMS.length}</span><button class="zk-link" type="button" data-zkseg="kigou">記号の意味</button></p>${zkMoreHTML()}</div>${tsume}`;
 }
@@ -9939,6 +9972,7 @@ function zkMapHTML(v, vc, shown){
 // 行った順：はじめて押した日の新しい順。見出しは月、日付は枠の中。回数は「計」（その日の回数に読めないように）
 function zkChronHTML(v, vc, shown){
   const first = [...v.entries()].filter(([id]) => shown.has(id) && BY[id]).sort((x, y) => y[1] - x[1]);
+  if(!first.length && srvMiss()) return `<div class="vwcard">${holdHTML()}</div>`;
   if(!first.length) return `<div class="vwcard"><p class="none" style="margin:0">まだスタンプはありません。空港でもらうと、はじめてもらった日の順に並びます。</p></div>`;
   const groups = []; for(const [id, t] of first){ const d = new Date(t), k = `${d.getFullYear()}年${d.getMonth() + 1}月`; if(!groups.length || groups[groups.length - 1][0] !== k) groups.push([k, []]); groups[groups.length - 1][1].push([id, t]); }
   return `<p class="zk-lead">はじめて押した日の順。新しい日が上です。</p>` + groups.map(([k, list]) => `<h3 class="zk-mon">${k}<small>${list.length}空港</small></h3>
@@ -10452,7 +10486,7 @@ function fbYrHTML(ys, withNums){
   return `<div class="yrsw"><button type="button" data-fby="${older ?? ""}" aria-label="${older ? older + "年へ" : "これより前の年はありません"}"${older ? "" : " disabled"}>‹</button>
       <button type="button" class="yrname" data-fbyears aria-haspopup="dialog" aria-label="${FB_Y}年。押すと年を選べます"><b>${FB_Y}年</b><span aria-hidden="true">▾</span></button>
       <button type="button" data-fby="${newer ?? ""}" aria-label="${newer ? newer + "年へ" : "いちばん新しい年です"}"${newer ? "" : " disabled"}>›</button></div>`
-    + (withNums ? `<div class="yrnums"><span><b>${st.n}</b><small>便</small></span><span><b>${fmtKm(st.km)}</b><small>km</small></span><span><small>空の上</small>${fbDur(st.min)}${st.est ? `<small class="fbest">（推定を含む）</small>` : ""}</span></div>`
+    + (withNums && !(srvMiss() && !FB_ES.length) ? `<div class="yrnums"><span><b>${st.n}</b><small>便</small></span><span><b>${fmtKm(st.km)}</b><small>km</small></span><span><small>空の上</small>${fbDur(st.min)}${st.est ? `<small class="fbest">（推定を含む）</small>` : ""}</span></div>`
       + (st.car ? `<p class="yrcar">車など ${st.car}（${fmtKm(st.carKm)} km）は別に数えています</p>` : "") : "");
 }
 // 日誌の1行：日付が左・区間は名前で大きく・2行目に出発の時刻と便名・右に時間と距離。左の細い帯が会社の色（夜は出さない）
@@ -10470,7 +10504,7 @@ function fbRowHTML(e){
 }
 // 日誌：年をまたいで1本につながる。年が変わる所に年の帯（便の数・距離・押すと年のまとめ）
 function fbDiaryHTML(es){
-  if(!es.length && SERVER && user && !demo && SRV_ST) return `<div class="fbnone" role="status"><p>${SRV_ST === "err" ? "記録を読み込めませんでした。" : "記録を読み込んでいます…"}</p>${SRV_ST === "err" ? `<p class="hint">記録は消えていません。電波が戻ると、読み直します。</p>` : ""}</div>`;
+  if(!es.length && srvMiss()) return `<div class="fbnone">${holdHTML()}${SRV_ST === "err" ? `<p class="hint">記録は消えていません。電波が戻ると、読み直します。</p>` : ""}</div>`;
   if(!es.length) return `<div class="fbnone"><p>まだフライトはありません。</p><p class="hint">出発する空港と着いた空港の両方でスタンプをもらうと、ここに1便ずつ記録されます。乗った便は右上の ＋ からも足せます。</p></div>`;
   const shown = es.slice(0, FL_SHOW), top = fbYOf(es[0]), groups = [];
   for(const e of shown){ const y = fbYOf(e), m = new Date(e.t).getMonth(), g = groups[groups.length - 1];
@@ -12852,7 +12886,8 @@ function mpIdxHTML(){
     + `<li><button type="button" data-fb-open="mypage"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="t"><b>意見を送る</b><small>不具合・ほしい機能・空港データの直し</small></span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`;   // 11/27 不具合・意見を送る（F1）
 }
 // ログインしていないときの右上は「ログイン」。押すとログインの画面（そこから「あとで」「デモで試す」も選べる）
-$("openSettings").onclick = () => { if(SERVER && !user && !demo){ track("mp", "guest"); authOpen("login", "way"); return; } openMyPage(); };
+$("openSettings").onclick = () => { if(SERVER && !user && !demo && srvWait()) return;   // 読んでいる途中：ログインの画面を出さない
+  if(SERVER && !user && !demo){ track("mp", "guest"); authOpen("login", "way"); return; } openMyPage(); };
 // マイページのいちばん上のタイル：アカウント・称号・記録の保存先
 function renderMyPage(){
   const mail = SERVER && user ? (user.email || "") : "", tn = titleName();
@@ -14365,13 +14400,150 @@ function gpsKick(force){
 const GPS_DIR16 = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
 const gpsDir = d => GPS_DIR16[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
 const gpsBrg = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r); return (Math.atan2(y, x) / r + 360) % 360; };
-const GLOG_KEY = "soramemo.gpslog", GLOG_REC = "soramemo.gpslog.rec", GLOG_MAX = 30;
-// ログ：{ id, start, end, label, p:[[時刻ms, 緯度, 経度, 高さm|null, 速さm/s|null], …] }
-function glogList(){ try{ const a = JSON.parse(localStorage.getItem(GLOG_KEY) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
-function glogSaveList(a){ a = a.slice(0, GLOG_MAX); for(;;){ try{ localStorage.setItem(GLOG_KEY, JSON.stringify(a)); return true; }catch(e){ if(a.length <= 1) return false; a = a.slice(0, -1); } } }   // 入りきらないときは古いものから外す
-let GLOG_R = (() => { try{ const r = JSON.parse(localStorage.getItem(GLOG_REC) || "null"); return r && Array.isArray(r.p) ? r : null; }catch(e){ return null; } })();
+const GLOG_KEY = "soramemo.gpslog", GLOG_REC = "soramemo.gpslog.rec", GLOG_ONE = "soramemo.glog1.";
+// ログ：{ id, start, end, label, p:[[時刻ms, 緯度, 経度, 高さm|null, 速さm/s|null, "w"（機内 Wi‑Fi）], …] }
+/* しまい方（12/24 本人「すべていいよー！」＝31本目から古い順に黙って消えるのを直す）
+     1 本数の上限はなし。勝手に消さない。消すのは「このログを消す」を2回押したときだけ
+     2 1本ずつ別の鍵（soramemo.glog1.<id>）に、点を前の点との差で縮めてしまう（およそ4分の1）。縮めて元に戻らないときは縮めずにしまう
+     3 前の版の1つの箱（soramemo.gpslog）は、1本ずつ写して読み返せた分だけ箱から外す。空きがなければ箱の中で縮めてから写す。読めない箱には触らない
+       写す前の箱は、そのままの形で別の置き場（IndexedDB の soramemo-glogkeep）に控える。控えを読み返せるまで写さない。開いたときに控えにあって一覧にないログは、控えから戻す。自分で消したログは控えからも消す
+     4 空きが少なくなったら知らせる。入りきらない新しいログは GLOG_HOLD に持っておき、ログを消して空いたらしまう */
+const GLOG_ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", GLOG_LOW = 2e5, GLOG_HOLD = [];
+let GLOG_CACHE = null, GLOG_OLD = null;   // 読んだログ・最後に写そうとした前の版の箱
+function glogPack(r){
+  const { p, ...o } = r; let z = "", a = [0, 0, 0, 0, 0], b = [0, 0, 0];   // a：前の値、b：前の差（時刻・緯度・経度は差の差）
+  const put = (v, f) => { let n = (v < 0 ? -v * 2 - 1 : v * 2); if(f != null) n = n * 8 + f; do{ const d = n % 32; n = Math.floor(n / 32); z += GLOG_ABC[d + (n ? 32 : 0)]; }while(n); };
+  for(const q of p){
+    const v = [Math.round(q[0]), Math.round(q[1] * 1e5), Math.round(q[2] * 1e5), q[3], q[4] == null ? null : Math.round(q[4] * 10)];
+    for(let k = 0; k < 3; k++){ const d = v[k] - a[k]; put(d - b[k], k ? null : (v[3] == null ? 1 : 0) + (v[4] == null ? 2 : 0) + (q[5] === "w" ? 4 : 0)); a[k] = v[k]; b[k] = d; }
+    for(let k = 3; k < 5; k++) if(v[k] != null){ put(v[k] - a[k]); a[k] = v[k]; }
+  }
+  o.z = z; const same = p.map(q => [Math.round(q[0]), ...q.slice(1)]);
+  try{ if(JSON.stringify(glogUnpack(o).p) === JSON.stringify(same)) return o; }catch(e){}
+  return r;
+}
+function glogUnpack(o){
+  if(!o || typeof o !== "object") return null;
+  if(Array.isArray(o.p)) return o;
+  if(typeof o.z !== "string") return null;
+  const { z, ...r } = o, p = [], a = [0, 0, 0, 0, 0], b = [0, 0, 0]; let i = 0, f = 0;
+  const get = first => { let n = 0, m = 1, d; do{ d = GLOG_ABC.indexOf(z[i++]); if(d < 0) throw new Error("glog"); n += (d % 32) * m; m *= 32; }while(d >= 32); if(first){ f = n % 8; n = Math.floor(n / 8); } return n % 2 ? -(n + 1) / 2 : n / 2; };
+  while(i < z.length){
+    for(let k = 0; k < 3; k++){ b[k] += get(!k); a[k] += b[k]; }
+    const w = f & 4, q = [a[0], a[1] / 1e5, a[2] / 1e5, null, null];
+    if(!(f & 1)) q[3] = a[3] += get(); if(!(f & 2)) q[4] = (a[4] += get()) / 10;
+    if(w) q[5] = "w"; p.push(q);
+  }
+  r.p = p; return r;
+}
+// 1本しまう。読み返して同じと確かめられたら true。中身の違うログが同じ id で先にあれば、別の id でしまう
+function glogPut(r, keep){   // keep：同じ点のログがもうあれば、そのまま使う（前の箱から写すとき）
+  try{ let o = glogPack(r), k = GLOG_ONE + o.id; const was = localStorage.getItem(k);
+    if(was != null){ let w = null; try{ w = JSON.parse(was); }catch(e){} if(!w || JSON.stringify([w.z, w.p]) !== JSON.stringify([o.z, o.p])){ o = { ...o, id:o.id + "-" + glogHash(JSON.stringify(o)) }; k = GLOG_ONE + o.id; } else if(keep) return true; }
+    const s = JSON.stringify(o); localStorage.setItem(k, s); return localStorage.getItem(k) === s; }catch(e){ return false; }
+}
+function glogHash(s){ let h = 0; for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+// 写す前の控え（IndexedDB）。1つずつ順に行う
+let GLOG_BKED = null, GLOG_BKING = null, GLOG_BQ = Promise.resolve();   // 控えを確かめた箱・控えている途中の箱
+function glogKeepDo(mode, f){
+  return new Promise((ok, ng) => { const o = indexedDB.open("soramemo-glogkeep", 1); o.onupgradeneeded = () => o.result.createObjectStore("box"); o.onerror = o.onblocked = () => ng(o.error);
+    o.onsuccess = () => { const db = o.result; let q; try{ const t = db.transaction("box", mode); q = f(t.objectStore("box")); t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onerror = t.onabort = () => { db.close(); ng(t.error); }; }catch(e){ db.close(); ng(e); } }; });
+}
+function glogKeepQ(f){ return GLOG_BQ = GLOG_BQ.then(f).catch(() => {}); }
+function glogKeep(raw){
+  if(GLOG_BKING === raw) return; GLOG_BKING = raw;
+  glogKeepQ(async () => { const k = glogHash(raw);
+    await glogKeepDo("readwrite", b => b.put({ raw, at:Date.now() }, k)); const x = await glogKeepDo("readonly", b => b.get(k));
+    if(!x || x.raw !== raw) return; GLOG_BKED = raw; glogMove(); GLOG_CACHE = null; glogCardRender(); });   // 控えられなければ、前の箱のまま使い続ける
+}
+const GLOG_DELS = "soramemo.glogdel";   // 消したログの id。控えから消し終わるまで覚えておく（すぐ閉じても戻らないように）
+function glogDels(){ try{ const a = JSON.parse(localStorage.getItem(GLOG_DELS) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function glogDelsSet(a){ try{ if(a.length) localStorage.setItem(GLOG_DELS, JSON.stringify(a)); else localStorage.removeItem(GLOG_DELS); }catch(e){} }
+function glogKeepDrop(id){
+  if(!glogDels().includes(id)) glogDelsSet([...glogDels(), id]);
+  const me = r => !!r && !!r.id && (r.id === id || String(id).startsWith(r.id + "-"));
+  return glogKeepQ(async () => { const ks = await glogKeepDo("readonly", b => b.getAllKeys());
+    for(const k of ks || []){ const x = await glogKeepDo("readonly", b => b.get(k)); let a = null; try{ a = JSON.parse(x.raw); }catch(e){} if(!Array.isArray(a) || !a.some(me)) continue;
+      await glogKeepDo("readwrite", b => b.put({ ...x, raw:JSON.stringify(a.filter(r => !me(r))) }, k)); }
+    glogDelsSet(glogDels().filter(x => x !== id)); });
+}
+// 控えにあって一覧にないログを戻す
+function glogHeal(){
+  glogDels().forEach(glogKeepDrop);
+  return glogKeepQ(async () => { let n = 0; const all = await glogKeepDo("readonly", b => b.getAll()), ids = new Set(glogList().map(r => r.id));
+    for(const x of all || []){ let a = null; try{ a = JSON.parse(x.raw); }catch(e){} if(!Array.isArray(a)) continue;
+      for(const y of a){ let r = null; try{ r = glogUnpack(y); }catch(e){} if(!r || !r.id || ids.has(r.id) || [...ids].some(i => i.startsWith(r.id + "-"))) continue; if(glogPut(r)){ ids.add(r.id); n++; } } }
+    if(n){ GLOG_CACHE = null; glogCardRender(); } });
+}
+setTimeout(() => { glogList(); if(window.indexedDB) glogHeal(); }, 0);
+// 前の版の箱から写す。途中で閉じても、箱か新しい鍵のどちらかに必ずある
+function glogMove(){
+  let raw = null; try{ raw = localStorage.getItem(GLOG_KEY); }catch(e){}
+  if(raw == null || raw === GLOG_OLD) return;
+  if(raw !== GLOG_BKED){ if(GLOG_BKING !== raw) GLOG_CACHE = null; glogKeep(raw); return; }   // 控えてから写す
+  GLOG_CACHE = null;
+  for(let n = 0; n < 3; n++){
+    let a = null; try{ a = JSON.parse(raw); }catch(e){}
+    if(!Array.isArray(a)) break;   // 読めない箱は、そのまま残す
+    const left = a.filter(x => { let r = null; try{ r = glogUnpack(x); }catch(e){} return !(r && r.id && glogPut(r, true)); });
+    try{
+      if(!left.length){ localStorage.removeItem(GLOG_KEY); GLOG_OLD = null; return; }
+      const s = JSON.stringify(left.map(x => x && x.id && Array.isArray(x.p) ? glogPack(x) : x));
+      if(s === raw) break;
+      localStorage.setItem(GLOG_KEY, s); raw = s;
+    }catch(e){ break; }
+  }
+  GLOG_OLD = raw;
+}
+function glogList(){
+  glogMove();
+  if(!GLOG_CACHE){
+    const m = new Map(), add = x => { try{ const r = glogUnpack(typeof x === "string" ? JSON.parse(x) : x); if(r && r.id && !m.has(r.id)) m.set(r.id, r); }catch(e){} };
+    try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.startsWith(GLOG_ONE)) add(localStorage.getItem(k)); } }catch(e){}
+    try{ const a = JSON.parse(localStorage.getItem(GLOG_KEY) || "[]"); if(Array.isArray(a)) a.forEach(add); }catch(e){}   // まだ写せていない分
+    GLOG_CACHE = [...m.values()].sort((x, y) => (y.start || 0) - (x.start || 0));
+  }
+  return [...GLOG_HOLD, ...GLOG_CACHE];
+}
+window.addEventListener("storage", e => { if(!e.key || e.key === GLOG_KEY || e.key.startsWith(GLOG_ONE)) GLOG_CACHE = null; });
+function glogAddLog(r){
+  let ok = glogPut(r);
+  if(!ok){   // 記録中の控え（縮めていない）をどければ入ることが多い。入らなければ控えを戻す
+    let rec = null; try{ rec = localStorage.getItem(GLOG_REC); localStorage.removeItem(GLOG_REC); }catch(e){}
+    ok = glogPut(r); if(!ok && rec != null) try{ localStorage.setItem(GLOG_REC, rec); }catch(e){}
+  }
+  if(ok){ try{ localStorage.removeItem(GLOG_REC); }catch(e){} } else GLOG_HOLD.unshift(r);
+  GLOG_CACHE = null; return ok;
+}
+function glogDel(id){
+  const h = GLOG_HOLD.findIndex(x => x.id === id);
+  if(h >= 0) GLOG_HOLD.splice(h, 1);
+  else try{
+    localStorage.removeItem(GLOG_ONE + id);
+    const raw = localStorage.getItem(GLOG_KEY), a = raw && JSON.parse(raw);
+    if(Array.isArray(a) && a.some(x => x && x.id === id)) localStorage.setItem(GLOG_KEY, JSON.stringify(a.filter(x => !(x && x.id === id))));
+  }catch(e){}
+  glogKeepDrop(id); GLOG_OLD = null; GLOG_CACHE = null; GLOG_LOWS = null;
+  for(let i = GLOG_HOLD.length - 1; i >= 0; i--) if(glogPut(GLOG_HOLD[i])) GLOG_HOLD.splice(i, 1);   // 空いたので、しまえていなかった分をしまう
+}
+// 空きが少ないか（およそ10便ぶん）。試しに書いて、すぐ消す
+function glogLow(){
+  const k = "soramemo.glogtest"; let low = false;
+  try{ localStorage.setItem(k, "x".repeat(GLOG_LOW)); }catch(e){ low = true; }
+  try{ localStorage.removeItem(k); }catch(e){} return low;
+}
+let GLOG_LOWS = null;   // 測り直すのは1分に1回まで（画面は3秒ごとに描き直す）
+function glogLowNow(){ if(!GLOG_LOWS || Date.now() - GLOG_LOWS.t > 60000) GLOG_LOWS = { t:Date.now(), v:glogLow() }; return GLOG_LOWS.v; }
+function glogRoomHTML(){
+  if(GLOG_HOLD.length) return `<p class="gpsst warn" role="alert">この端末の空きが足りず、${GLOG_HOLD.length}本の記録をまだ保存できていません。アプリを閉じると消えます。下のいらない記録を開いて消すと、保存します。</p>`;
+  return glogLow() ? `<p class="gpsst warn" role="status">この端末でGPS記録を残せる空きが少なくなっています。記録が勝手に消えることはありません。新しい記録を残せるように、いらない記録を開いて消してください。</p>` : "";
+}
+let GLOG_R = (() => { try{ const r = glogUnpack(JSON.parse(localStorage.getItem(GLOG_REC) || "null")); return r && Array.isArray(r.p) ? r : null; }catch(e){ return null; } })();
 let GLOG_SAVED = 0;
-function glogPersist(force){ if(!GLOG_R || (!force && Date.now() - GLOG_SAVED < 10000)) return; GLOG_SAVED = Date.now(); try{ localStorage.setItem(GLOG_REC, JSON.stringify(GLOG_R)); }catch(e){} }
+function glogPersist(force){
+  if(!GLOG_R || (!force && Date.now() - GLOG_SAVED < 10000)) return; GLOG_SAVED = Date.now();
+  try{ localStorage.setItem(GLOG_REC, JSON.stringify(GLOG_R)); }catch(e){ try{ localStorage.setItem(GLOG_REC, JSON.stringify(glogPack(GLOG_R))); }catch(_){} }   // 空きが少ないときは縮めて控える
+}
 // 乗る便（今日か昨日）。行き先までの道のりと、ログの名前に使う
 function gpsRide(){
   try{ const p = typeof ridePlan === "function" ? ridePlan() : null; if(!p) return null;
@@ -14489,11 +14661,11 @@ function glogStart(){
   GPS_FL_FRESH = true; if(GPS_W == null || GPS_BG || GPS_FL) gpsStart(); gpsRender();   // iPhone のアプリでは裏でも読む方に切り替える
 }
 function glogStop(){
-  const r = GLOG_R; GLOG_R = null; try{ localStorage.removeItem(GLOG_REC); }catch(e){} gpsWake(false);
+  const r = GLOG_R; GLOG_R = null; gpsWake(false);
   if(r && r.p.length >= 2){ r.end = r.p[r.p.length - 1][0]; r.stop = Date.now();
-    if(glogSaveList([r, ...glogList()])){ GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
-    else GPS.msg = "この端末の空きが足りず、GPS記録を保存できませんでした。"; }
-  else { GPS.msg = "記録した点が少ないため、残しませんでした（GPS が届いているときに、しばらく記録してください）。"; }
+    if(glogAddLog(r)){ GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
+    else GPS.view = "logs"; }   // 一覧の上で、保存できていないことと直し方を伝える
+  else { try{ localStorage.removeItem(GLOG_REC); }catch(e){} GPS.msg = "記録した点が少ないため、残しませんでした（GPS が届いているときに、しばらく記録してください）。"; }
   if((GPS_BG || GPS_FL) && GPS_W != null){ if($("dGps").open) gpsStart(); else gpsStop(); }   // 裏で読むのをやめて、元の読み方に戻す
   gpsRender();
 }
@@ -14577,7 +14749,7 @@ function gpsLiveHTML(){
   const dest = g.dest && c ? km(c, g.dest) : null, nLog = glogList().length;
   const rec = GLOG_R ? (() => { const s = glogStats(GLOG_R); return `<div class="glogrec" role="status"><b><i aria-hidden="true"></i>記録中 ${glogHM(GLOG_R.start)}から</b><span>${glogDur((Date.now() - GLOG_R.start) / 1000)}・${n(s.d)} km・${GLOG_R.p.length}点</span></div>
       <button type="button" class="btn1" data-glog="stop">記録を止めて、残す</button>`; })()
-    : `<button type="button" class="btn1" data-glog="start">GPS記録を始める</button>`;
+    : `${glogLowNow() ? `<p class="gpsst warn">この端末でGPS記録を残せる空きが少なくなっています。下の「これまでのGPS記録」から、いらない記録を消してから始めてください。</p>` : ""}<button type="button" class="btn1" data-glog="start">GPS記録を始める</button>`;
   return `<h3 id="gpsT">機内の速度・高度</h3>${wf ? ifwStatusHTML(wf) : st}${g.msg ? `<p class="gpsst">${esc(g.msg)}</p>` : ""}
     <div class="gpsgrid">
       <div><small>速さ（対地速度）</small><b>${v != null ? n(v) : "—"}<i>km/h</i></b><span>${v != null ? `${n(v / 1.852)} kt` : "　"}</span></div>
@@ -14594,7 +14766,7 @@ function gpsLiveHTML(){
 function gpsLogsHTML(){
   const a = glogList();
   const items = a.map(r => { const s = glogStats(r); return `<li><button type="button" data-glog="open" data-id="${esc(r.id)}"><b>${esc(r.label || "フライト")}</b><span>${glogDay(r.start)} ${glogHM(r.start)}〜${glogHM(r.end || r.start)}</span><small>${glogDur(s.dur)}・${fmtKm(s.d)} km${s.maxA != null ? `・最高 ${fmtKm(s.maxA * 3.28084)} ft` : ""}</small></button></li>`; }).join("");
-  return `<h3 id="gpsT">GPS記録</h3>
+  return `<h3 id="gpsT">GPS記録</h3>${glogRoomHTML()}
     ${a.length ? `<ul class="glogls">${items}</ul>` : `<p class="gpsst">まだ記録はありません。機内で「GPS記録を始める」を押すと、飛んだ道すじと速さ・高さを残せます。</p>`}
     <button type="button" class="btn2" data-glog="live">速度・高度にもどる</button><button type="button" class="btn2" data-gps-close>閉じる</button>`;
 }
@@ -15122,7 +15294,7 @@ document.addEventListener("click", e => {
   if(k === "logs"){ GPS.view = "logs"; }
   else if(k === "live"){ GPS.view = "live"; GPS.msg = ""; if(GPS_W == null) gpsStart(); }
   else if(k === "open"){ GPS.view = "log:" + id; }
-  else if(k === "del"){ if(GPS.delAsk !== id){ GPS.delAsk = id; } else { glogSaveList(glogList().filter(x => x.id !== id)); GPS.delAsk = null; GPS.view = "logs"; } }
+  else if(k === "del"){ if(GPS.delAsk !== id){ GPS.delAsk = id; } else { glogDel(id); GPS.delAsk = null; GPS.view = "logs"; } }
   $("gpsBody").innerHTML = gpsHTML(); if(k !== "del" || GPS.delAsk == null) $("dGps").scrollTop = 0; glogMapAfter(); glogCardRender();
 });
 $("dGps").addEventListener("close", () => { glogPlayStop(); glog3Free(); if(!GLOG_R) gpsStop(); });   // 記録中は閉じても GPS を止めない
@@ -22484,7 +22656,7 @@ document.addEventListener("click", async e => {
 });
 
 fillSelects(); showVlog();
-if(SERVER){ S = blank(); render(); updateAuthUI(); initServer(); } else { load(); render(); updateAuthUI(); }
+if(SERVER){ S = blank(); if(authStored()) SRV_ST = "load"; render(); updateAuthUI(); const boot = initServer().catch(e => console.error(e)); if(SRV_ST) skyDone(); else { boot.then(skyDone); setTimeout(skyDone, 1500); } } else { load(); render(); updateAuthUI(); skyDone(); }
 applyLayout(); renderPersonaSettings(); LAST_TAB.rally = loStart();   // 構成：タブの並びと、はじめに開くタブ
 setGameOn(GAME_ON); setAnalytics(ANALYTICS_ON); $("anaRow").hidden = !SERVER; renderInstall();
 track("open", MODE); trackScreen("tab_" + currentView());
@@ -23082,7 +23254,7 @@ function f3Done(){
 }
 function f3Render(){
   const box = $("first3"); if(!box) return;
-  let on = MODE === "rally" && obTryOn() && f3New(); const d = f3Done(), n = F3_ROWS.filter(([k]) => d[k]).length;
+  let on = MODE === "rally" && obTryOn() && f3New() && !srvMiss(); const d = f3Done(), n = F3_ROWS.filter(([k]) => d[k]).length;
   if(on && n === F3_ROWS.length){ on = false; try{ localStorage.setItem(OB_TRY_KEY, "0"); }catch(e){} track("first3", "all"); }
   const pl = obGet().plan, left = d.plan && obPlanOk(pl) ? obDaysTo(pl.day) : null;   // 予定を入れたら、その行に「あと◯日」（下のカードはタブ帯に隠れて見えないことがある）
   const next = (F3_ROWS.find(([k]) => !d[k]) || [])[0], html = !on ? "" : `<div class="hd"><b>はじめの3つ</b><span>${n} / 3</span><button type="button" id="obTryX" aria-label="はじめの3つを閉じる">×</button></div>`
@@ -23397,7 +23569,7 @@ function mxSkel(n, label){ return `<div class="mxskel" role="status"><span class
 // 07 数字の繰り上がり＋「＋1」：印が増えたときだけ（はじめの表示・見本の入れ直し・絞り込みの切り替えでは動かさない）
 var MX_CK = null;   // render から先に呼ばれるので var
 function mxNums(list){
-  const n = (S && S.checkins || []).length, grew = MX_CK != null && n > MX_CK && n - MX_CK <= 3; MX_CK = n;
+  const n = (S && S.checkins || []).length, grew = MX_CK != null && n > MX_CK && n - MX_CK <= 3; MX_CK = srvMiss() ? null : n;   // 読み終わっただけのときは「+1」を出さない
   for(const [el, v] of list){ if(!el) continue; const old = +el.textContent; el.textContent = v;
     if(!grew || !(+v > old)) continue;
     el.classList.remove("mxup"); void el.offsetWidth; el.classList.add("mxup");
