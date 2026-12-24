@@ -61,7 +61,7 @@ async def main():
             h = await pg.inner_text('#glogNow > div:nth-child(2) b'); check(f'3 再生の高さ：{i}', want in h and (i == 'alt' or 'ft' not in h), h)
             await pg.evaluate("$('dGps').close()"); await pg.wait_for_timeout(200)
         await pg.evaluate("gpsOpen(); glogStart(); for(let i = 0; i < 20; i++) GLOG_R.p.push([Date.now() + i * 5000, 35 + i * .01, 139, 1000, 200]); Storage.prototype.setItem = function(){ throw new DOMException('q', 'QuotaExceededError'); }; glogStop();"); await pg.wait_for_timeout(300)
-        check('3 保存できなかったら、そう言う', '保存できませんでした' in await pg.inner_text('#gpsBody'), (await pg.inner_text('#gpsBody'))[:80]); await c.close()
+        check('3 保存できなかったら、そう言う', 'まだ保存できていません' in await pg.inner_text('#gpsBody'), (await pg.inner_text('#gpsBody'))[:80]); await c.close()
         await b.close()
     check('JS のエラーがない', not errs, errs[:3])
     print('errors', fails)
