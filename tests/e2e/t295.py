@@ -1,9 +1,10 @@
-import os, sys, asyncio, json, shutil
-HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
+import os, sys, asyncio, json, shutil, subprocess, base64
+HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True); ROOT=os.path.dirname(WEB)
 # t295 12/24 本人「ロード画面を作りたい」「記録の読み込みは、飛行機のホールディングが回るように」
 #   1 ログインの控えがある人：読み終わるまで「ログイン」・0・「まだない」・「はじめての空港」と言わず、ホールディングの絵を出す（ホーム・図鑑・フライト）
 #   2 読めたら絵が消えて数字が出る  3 読めなかったときはそう言い、絵は止まる  4 控えのない人は今までどおり  5 動きを減らす設定では回らない
 #   6 iPhone のアプリ：起動の絵を外す合図（SoraDevice.ready）を1回だけ送る
+#   7 起動の静止画（Splash.png）が SceneDelegate.swift の形と同じ（ずれると、動きだすときに絵が跳ぶ。直すとき：node tools/sky_launch.mjs）
 from playwright.async_api import async_playwright
 fails = []
 def check(name, ok, detail=''):
@@ -64,6 +65,13 @@ async def main():
             c, pg = await page(init + """ window.__rdy = 0; const px = new Proxy({}, { get:(_, k) => k === 'then' ? undefined : async () => { if(k === 'ready') window.__rdy++; return {}; } });
               window.Capacitor = { isNativePlatform:() => true, getPlatform:() => 'ios', Plugins:new Proxy({}, { get:() => px }), registerPlugin:() => px };""")
             await pg.wait_for_timeout(1000); n = await pg.evaluate('[NATIVE, window.__rdy]'); check(f'6 アプリ：起動の絵を外す合図を1回（{nm}）', n == [True, 1], n); await c.close()
+        # 7
+        svg = subprocess.run(['node', os.path.join(ROOT, 'tools/sky_launch.mjs'), '--svg'], capture_output=True, text=True, check=True).stdout
+        png = base64.b64encode(open(os.path.join(ROOT, 'ios-app/ios/App/App/Assets.xcassets/Splash.imageset/Splash.png'), 'rb').read()).decode()
+        pg = await b.new_page()
+        n = await pg.evaluate('''async ([svg, png]) => { const px = async src => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 422; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 422, 422); return x.getImageData(0, 0, 422, 422).data; };
+          const a = await px('data:image/svg+xml;base64,' + btoa(svg)), b = await px('data:image/png;base64,' + png); let n = 0; for(let i = 0; i < a.length; i++) if(Math.abs(a[i] - b[i]) > 90) n++; return n; }''', [svg, png])
+        check('7 起動の静止画と動く絵の形が同じ', n < 200, n); await pg.close()
         await b.close()
     check('エラーなし', not errs, errs[:3])
     print('NG:' + ', '.join(fails) if fails else 'ALL OK'); sys.exit(1 if fails else 0)
