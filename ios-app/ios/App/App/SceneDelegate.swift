@@ -36,6 +36,125 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(StoreReviewPlugin())
         bridge?.registerPluginInstance(SoraDevicePlugin())
     }
+
+    // 起動の絵（12/24 本人「B 夜明けの空」「動かしてほしい」）。LaunchScreen の静止画と同じ絵を web の上に重ね、飛行機を動かす。
+    //   わざと待たせない：web から SoraDevice.ready() が来たらすぐ外す。合図が来なくても 6 秒で外す
+    private var sky: SkyLaunchView?
+
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        let v = SkyLaunchView(frame: view.bounds)
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(v)
+        sky = v
+        setNeedsStatusBarAppearanceUpdate()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.endSky() }
+    }
+
+    func endSky() {
+        guard let v = sky else { return }
+        sky = nil
+        v.leave()
+        setNeedsStatusBarAppearanceUpdate()
+    }
+
+    // 絵が出ているあいだは、時計などを白にする（上が紺のため）。Info.plist の UIStatusBarStyle（白）は LaunchScreen の間だけのもの
+    override open var preferredStatusBarStyle: UIStatusBarStyle {
+        return sky == nil ? .default : .lightContent
+    }
+}
+
+// 夜明けの空の動く絵。座標は 844×844 の正方形（tools/sky_launch.mjs の絵と同じ）で、画面いっぱいに広げて真ん中を見せる（LaunchScreen の scaleAspectFill と同じ）
+//   SkyBase＝飛行機のない絵。飛行機だけを Core Animation で動かす（web の読み込みで手がふさがっていても、なめらかに動く）
+final class SkyLaunchView: UIView {
+    private static let side: CGFloat = 844
+    private let stage = CALayer()
+    private let plane = CAShapeLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false   // 下のボタンは、消えていくあいだも押せる
+        isAccessibilityElement = false
+        clipsToBounds = true
+        backgroundColor = UIColor(red: 20 / 255, green: 38 / 255, blue: 79 / 255, alpha: 1)
+        let side = SkyLaunchView.side
+        stage.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        stage.contents = UIImage(named: "SkyBase")?.cgImage
+        stage.contentsGravity = .resizeAspectFill
+        layer.addSublayer(stage)
+        plane.path = SkyLaunchView.planePath()
+        plane.fillColor = UIColor.white.cgColor
+        plane.position = SkyLaunchView.start
+        stage.addSublayer(plane)
+        if UIAccessibility.isReduceMotionEnabled {
+            plane.setAffineTransform(CGAffineTransform(rotationAngle: SkyLaunchView.startAngle))   // 動きを減らす設定では、静止画のまま
+        } else {
+            fly()   // 向きは道すじに合わせて付く
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) は使わない") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let k = max(bounds.width, bounds.height) / SkyLaunchView.side
+        stage.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        stage.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
+        CATransaction.commit()
+    }
+
+    // 静止画の場所から右上へ。画面の外へ出たら、左下からもう一度
+    private func fly() {
+        let first = CAKeyframeAnimation(keyPath: "position")
+        first.path = SkyLaunchView.route(fromLeft: false)
+        first.duration = 3.4
+        first.calculationMode = .paced
+        first.rotationMode = .rotateAuto
+        first.fillMode = .forwards
+        first.isRemovedOnCompletion = false
+        plane.add(first, forKey: "first")
+        let again = CAKeyframeAnimation(keyPath: "position")
+        again.path = SkyLaunchView.route(fromLeft: true)
+        again.beginTime = CACurrentMediaTime() + 3.4
+        again.duration = 5.2
+        again.calculationMode = .paced
+        again.rotationMode = .rotateAuto
+        again.repeatCount = .infinity
+        plane.add(again, forKey: "again")
+    }
+
+    // すっと消える（0.45 秒）。飛行機は飛びながら消える
+    func leave() {
+        UIView.animate(withDuration: 0.45, delay: 0, options: [.curveEaseOut, .allowUserInteraction], animations: { self.alpha = 0 }, completion: { _ in self.removeFromSuperview() })
+    }
+
+    // ---- 絵の形（tools/sky_launch.mjs と同じ数） ----
+    private static let start = CGPoint(x: 267.19, y: 405.34)
+    private static let startAngle: CGFloat = -0.7370
+
+    private static func route(fromLeft: Bool) -> CGPath {
+        let p = CGMutablePath()
+        if fromLeft {
+            p.move(to: CGPoint(x: -40, y: 800))
+            p.addCurve(to: CGPoint(x: 207, y: 470), control1: CGPoint(x: 60, y: 700), control2: CGPoint(x: 152, y: 540))
+            p.addCurve(to: CGPoint(x: 637, y: 250), control1: CGPoint(x: 317, y: 330), control2: CGPoint(x: 477, y: 270))
+        } else {
+            p.move(to: start)
+            p.addCurve(to: CGPoint(x: 637, y: 250), control1: CGPoint(x: 371.40, y: 310.76), control2: CGPoint(x: 504.20, y: 266.60))
+        }
+        p.addCurve(to: CGPoint(x: 900, y: 236), control1: CGPoint(x: 717, y: 240), control2: CGPoint(x: 800, y: 236))
+        return p
+    }
+
+    // 機首が +x を向く形（アイコンの飛行機を 21 度戻したもの）
+    private static func planePath() -> CGPath {
+        let p = CGMutablePath()
+        p.addLines(between: [CGPoint(x: -31.62, y: -5.90), CGPoint(x: 28.80, y: -5.90), CGPoint(x: 2.56, y: 21.31), CGPoint(x: -1.51, y: 3.94)])
+        p.closeSubpath()
+        return p
+    }
 }
 
 // 評価のお願い（12/22）。Apple の標準の窓を頼むだけ（審査 5.6.1）。頼む時機は web の側（src/index.html の rvArm）が決める。
@@ -368,6 +487,7 @@ public class SoraDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "tap", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepGet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepClear", returnType: CAPPluginReturnPromise)
@@ -465,6 +585,14 @@ public class SoraDevicePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func keepClear(_ call: CAPPluginCall) {
         SecItemDelete(keepQuery as CFDictionary)
         call.resolve()
+    }
+
+    // 最初の画面が描けた（web の skyDone）。起動の絵を外す
+    @objc func ready(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            (self.bridge?.viewController as? AppViewController)?.endSky()
+            call.resolve()
+        }
     }
 
     @objc func tap(_ call: CAPPluginCall) {
