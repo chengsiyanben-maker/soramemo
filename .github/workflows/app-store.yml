@@ -10,6 +10,8 @@
 #   what=tf-invite   … TestFlight の内部テストに、アカウントの持ち主を入れる（招待のメールが届く）
 #   what=submit      … 版 1.0 を審査に出す（本人が「出して」と言ったときだけ）
 #   what=listing     … docs/store/listing-ja.json の値を空の欄に入れ、ビルドを版に付ける（「審査に提出」はしない。本人が押す）
+#   what=iap-read    … そらメモ＋の商品（サブスクリプション）の登録を読むだけ
+#   what=iap         … docs/store/iap.json のとおりに、そらメモ＋の商品を登録する（ないものだけ作る。「審査に提出」はしない）
 #   必要な設定（リポジトリの Settings → Secrets and variables → Actions → Secrets）。値はこのファイル・ログ・プルリクエストに書かない：
 #     ASC_KEY_ID     … App Store Connect API の鍵の Key ID
 #     ASC_ISSUER_ID  … 同じ画面の Issuer ID
@@ -24,7 +26,7 @@ on:
         required: true
         default: both
         type: choice
-        options: [both, testflight, screenshots, read, listing, auth-read, captcha-off, apple-on, tf-invite, submit]
+        options: [both, testflight, screenshots, read, listing, auth-read, captcha-off, apple-on, tf-invite, submit, iap-read, iap]
 concurrency:
   group: app-store
   cancel-in-progress: false
@@ -52,7 +54,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          ASC_VERSION: "1.0"
+          ASC_VERSION: "1.0.1"
         run: >
           node tools/asc_screenshots.mjs jp.soramemo.app ja
           shots/docs/design/store-shots/png/S1-checkin.png
@@ -65,9 +67,9 @@ jobs:
 
   listing:
     name: 掲載の中身
-    if: ${{ inputs.what == 'read' || inputs.what == 'listing' || inputs.what == 'tf-invite' || inputs.what == 'submit' }}
+    if: ${{ inputs.what == 'read' || inputs.what == 'listing' || inputs.what == 'tf-invite' || inputs.what == 'submit' || inputs.what == 'iap-read' || inputs.what == 'iap' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -80,6 +82,8 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           WHAT: ${{ inputs.what }}
         run: |
+          if [ "$WHAT" = "iap-read" ]; then node tools/asc_iap.mjs read; exit; fi
+          if [ "$WHAT" = "iap" ]; then node tools/asc_iap.mjs apply docs/store/iap.json; exit; fi
           if [ "$WHAT" = "submit" ]; then node tools/asc_listing.mjs submit; exit; fi
           if [ "$WHAT" = "tf-invite" ]; then node tools/asc_testflight.mjs jp.soramemo.app; exit; fi
           if [ "$WHAT" = "read" ]; then node tools/asc_listing.mjs read; else node tools/asc_listing.mjs apply docs/store/listing-ja.json; fi

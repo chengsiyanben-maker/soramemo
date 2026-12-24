@@ -35,6 +35,228 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FlightLogPlugin())
         bridge?.registerPluginInstance(StoreReviewPlugin())
         bridge?.registerPluginInstance(SoraDevicePlugin())
+        bridge?.registerPluginInstance(StorePlugin())   // そらメモ＋の App Store のサブスクリプション
+    }
+
+    // 起動の絵（12/24 本人「アニメーションとか、スタイリッシュなデザインにして」→「H 機体が目の前を抜ける」）。LaunchScreen の静止画と同じ絵を web の上に重ねて動かす。
+    //   web から SoraDevice.ready() が来るまで滑走し、来たらすぐ飛び立つ（0.7 秒。尾翼の後ろからアプリの画面が出る）。合図が来なくても 6 秒で飛び立つ
+    private var sky: SkyLaunchView?
+
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        let v = SkyLaunchView(frame: view.bounds)
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(v)
+        sky = v
+        setNeedsStatusBarAppearanceUpdate()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.endSky() }
+    }
+
+    func endSky() {
+        guard let v = sky else { return }
+        v.leave { [weak self] in
+            self?.sky = nil
+            self?.setNeedsStatusBarAppearanceUpdate()
+        }
+    }
+
+    // 絵が出ているあいだは、時計などを白にする（地が紺のため）。Info.plist の UIStatusBarStyle（白）は LaunchScreen の間だけのもの
+    override open var preferredStatusBarStyle: UIStatusBarStyle {
+        return sky == nil ? .default : .lightContent
+    }
+}
+
+// 起動の絵「機体が目の前を抜ける」。座標は 844×844 の正方形で、画面いっぱいに広げて真ん中を見せる（LaunchScreen の scaleAspectFill と同じ）
+//   形（shapes・letters）と場所の数は、静止画 Splash.png を作る tools/sky_launch.mjs がこのファイルから読む。変えたら作り直す
+//   動きはすべて Core Animation（web の読み込みで手がふさがっていても、なめらかに動く）
+final class SkyLaunchView: UIView {
+    private static let side: CGFloat = 844
+    private static let center = CGPoint(x: 422, y: 424)   // 機体の座標の原点（文字の真ん中あたり）
+    private static let startAngle: CGFloat = -0.12
+    private static let goTime: Double = 0.7
+    private let stage = CALayer()
+    private let night = CALayer()   // 地の紺。左の端が機体の後ろについていき、そこから後ろはアプリの画面が見える
+    private let lines = CAShapeLayer()
+    private let plane = CALayer()
+    private var leaving = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false   // 下のボタンは、抜けていくあいだも押せる
+        isAccessibilityElement = false
+        clipsToBounds = true
+        backgroundColor = .clear
+        let side = SkyLaunchView.side
+        stage.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        layer.addSublayer(stage)
+        // 機体の座標で x ＝ -1080 から右を塗る（原点を軸に、機体と同じに動かす）
+        night.backgroundColor = SkyLaunchView.color("ink")
+        night.bounds = CGRect(x: 0, y: 0, width: 3000, height: 3600)
+        night.anchorPoint = CGPoint(x: 1080.0 / 3000.0, y: 0.5)
+        night.allowsEdgeAntialiasing = true
+        stage.addSublayer(night)
+        // 滑走路の線。6 秒流しても足りる長さ
+        let dash = CGMutablePath()
+        for i in 0..<80 { dash.addRect(CGRect(x: 37 + CGFloat(i - 1) * 190, y: 772, width: 120, height: 9)) }
+        lines.path = dash
+        lines.fillColor = SkyLaunchView.color("gold")
+        stage.addSublayer(lines)
+        for (name, color, d) in SkyLaunchView.shapes {
+            let s = CAShapeLayer()
+            s.path = SkyLaunchView.path(d)
+            s.fillColor = SkyLaunchView.color(color)
+            plane.addSublayer(s)
+            if name == "fin" {
+                let ring = CAShapeLayer()
+                ring.path = CGPath(ellipseIn: CGRect(x: -1059, y: -424, width: 148, height: 148), transform: nil)
+                ring.fillColor = nil
+                ring.strokeColor = SkyLaunchView.color("paper")
+                ring.lineWidth = 26
+                plane.addSublayer(ring)
+            }
+            if name == "body" {
+                let w = CAShapeLayer()
+                let windows = CGMutablePath()
+                for x in stride(from: CGFloat(-860), to: 250, by: 47) { windows.addRoundedRect(in: CGRect(x: x, y: -116, width: 21, height: 33), cornerWidth: 10, cornerHeight: 10) }
+                w.path = windows
+                w.fillColor = SkyLaunchView.color("ink")
+                plane.addSublayer(w)
+                // 「そらメモ」：このために描いた字。1字 100、字の間 5。少し右へ傾ける
+                let t = CGAffineTransform(translationX: -207.5, y: -50).concatenating(CGAffineTransform(scaleX: 0.83, y: 0.83))
+                    .concatenating(CGAffineTransform(a: 1, b: 0, c: -0.12, d: 1, tx: -12, ty: 36))
+                for (i, strokes) in SkyLaunchView.letters.enumerated() {
+                    let l = CAShapeLayer()
+                    let all = CGMutablePath()
+                    for d in strokes { all.addPath(SkyLaunchView.path(d), transform: CGAffineTransform(translationX: CGFloat(i) * 105, y: 0)) }
+                    l.path = all
+                    l.fillColor = nil
+                    l.strokeColor = SkyLaunchView.color("ink")
+                    l.lineWidth = 17
+                    l.lineCap = .butt
+                    l.lineJoin = .miter
+                    l.anchorPoint = .zero
+                    l.setAffineTransform(t)
+                    plane.addSublayer(l)
+                }
+            }
+        }
+        stage.addSublayer(plane)
+        for l in [night, plane] {
+            l.position = SkyLaunchView.center
+            l.setAffineTransform(CGAffineTransform(rotationAngle: SkyLaunchView.startAngle))
+        }
+        if !UIAccessibility.isReduceMotionEnabled { roll() }   // 動きを減らす設定では、静止画のまま
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) は使わない") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let k = max(bounds.width, bounds.height) / SkyLaunchView.side
+        stage.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        stage.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
+        CATransaction.commit()
+    }
+
+    // 滑走：少し沈んでから、線が速くなり、機体がこまかく揺れる
+    private func roll() {
+        let time = 8.0, n = 480
+        let ts = (0...n).map { time * Double($0) / Double(n) }
+        play(lines, "transform.translation.x", ts.map { SkyLaunchView.rollLine($0) }, time)
+        for l in [night, plane] { play(l, "position", ts.map { NSValue(cgPoint: SkyLaunchView.point(SkyLaunchView.rollAhead($0), SkyLaunchView.startAngle, SkyLaunchView.rollShake($0))) }, time) }
+    }
+
+    // 飛び立つ：機首を上げながら一気に加速して右上へ抜ける。抜けきったら外す
+    func leave(_ done: @escaping () -> Void) {
+        if leaving { return }
+        leaving = true
+        let finish = { [weak self] in
+            self?.removeFromSuperview()
+            done()
+        }
+        if UIAccessibility.isReduceMotionEnabled {
+            UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseOut, .allowUserInteraction], animations: { self.alpha = 0 }, completion: { _ in finish() })
+            return
+        }
+        // いまの場所から続ける
+        let now = plane.presentation()?.position ?? plane.position
+        let from = CGPoint(x: now.x - SkyLaunchView.center.x, y: now.y - SkyLaunchView.center.y)
+        let time = SkyLaunchView.goTime, n = 84
+        let us = (0...n).map { Double($0) / Double(n) }
+        CATransaction.begin()
+        CATransaction.setCompletionBlock(finish)
+        for l in [night, plane] {
+            play(l, "position", us.map { (u: Double) -> NSValue in
+                let p = SkyLaunchView.point(SkyLaunchView.goAhead(u), SkyLaunchView.goAngle(u), 0)
+                return NSValue(cgPoint: CGPoint(x: p.x + from.x * CGFloat(1 - u), y: p.y + from.y * CGFloat(1 - u)))
+            }, time)
+            play(l, "transform.rotation.z", us.map { SkyLaunchView.goAngle($0) }, time)
+        }
+        play(lines, "transform.translation.y", us.map { SkyLaunchView.goDrop($0) }, time)
+        CATransaction.commit()
+    }
+
+    private func play(_ layer: CALayer, _ key: String, _ values: [Any], _ time: Double) {
+        let a = CAKeyframeAnimation(keyPath: key)
+        a.values = values
+        a.duration = time
+        a.fillMode = .forwards
+        a.isRemovedOnCompletion = false
+        layer.add(a, forKey: key)   // 同じ名前の動き（滑走の position）は置きかわる
+    }
+
+    // ---- 動きの式 ----
+    private static func ease(_ v: Double) -> Double { let u = min(1, max(0, v)); return u * u * (3 - 2 * u) }
+    private static func rollAhead(_ t: Double) -> Double { return t < 0.34 ? -7 * sin(t / 0.34 * Double.pi) : 0 }
+    private static func rollShake(_ t: Double) -> Double { return 1.3 * ease((t - 0.3) / 0.7) * sin(t * 71) }
+    private static func rollLine(_ t: Double) -> Double { return -(t < 0.9 ? 1000 * t * t : 810 + 1800 * (t - 0.9)) }
+    private static func goAhead(_ u: Double) -> Double { return 1960 * (exp(4.4 * u) - 1) / (exp(4.4) - 1) }
+    private static func goAngle(_ u: Double) -> CGFloat { return startAngle - CGFloat(0.24 * ease(u / 0.8)) }
+    private static func goDrop(_ u: Double) -> Double { return 330 * min(1, u / 0.55) * min(1, u / 0.55) }
+    private static func point(_ ahead: Double, _ angle: CGFloat, _ down: Double) -> CGPoint {
+        return CGPoint(x: center.x + CGFloat(ahead) * cos(angle), y: center.y + CGFloat(ahead) * sin(angle) + CGFloat(down))
+    }
+
+    // ---- 形（M・L・C・Z だけの道すじ） ----
+    private static let palette: [String: Int] = ["ink": 0x101A2C, "gold": 0xEBC468, "paper": 0xEEF1F5, "red": 0xC9301F]
+    private static let shapes: [(String, String, String)] = [
+        ("fin", "red", "M-640 -150L-985 -640L-1235 -640L-1080 -60Z"),
+        ("body", "gold", "M-1130 -128C-980 -150 -860 -168 -700 -168L270 -168C430 -168 560 -60 590 30C560 130 420 168 270 168L-420 168C-700 166 -980 20 -1130 -90Z"),
+        ("cockpit", "ink", "M400 -118L478 -92L520 -48L420 -48Z"),
+        ("engine", "paper", "M-400 190L-248 190C-216 190 -190 216 -190 248L-190 262C-190 294 -216 320 -248 320L-400 320C-422 320 -440 302 -440 280L-440 230C-440 208 -422 190 -400 190Z"),
+        ("band", "red", "M-238 190L-224 192L-224 318L-238 320Z"),
+        ("wing", "paper", "M-235 96L-560 96L-1190 760L-1050 760Z")
+    ]
+    private static let letters: [[String]] = [
+        ["M24 13L80 13", "M72 15L21 50", "M13 51L87 51", "M64 51C30 54 26 91 72 91"],
+        ["M42 7L66 17", "M30 27L24.5 73", "M26 64C38 46 80 42 80 67C80 86 60 91 34 91"],
+        ["M76 8C70 50 48 78 17 92", "M27 33L82 77"],
+        ["M20 15L82 15", "M11 48L90 48", "M47 15L47 70C47 86 53 91 66 91L86 91"]
+    ]
+
+    private static func color(_ name: String) -> CGColor {
+        let v = palette[name] ?? 0
+        return UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1).cgColor
+    }
+
+    private static func path(_ d: String) -> CGPath {
+        let p = CGMutablePath()
+        let scan = Scanner(string: d)
+        scan.charactersToBeSkipped = CharacterSet(charactersIn: " ")
+        func pt() -> CGPoint { return CGPoint(x: scan.scanDouble() ?? 0, y: scan.scanDouble() ?? 0) }
+        while let c = scan.scanCharacter() {
+            switch c {
+            case "M": p.move(to: pt())
+            case "L": p.addLine(to: pt())
+            case "C":
+                let a = pt(), b = pt(), e = pt()
+                p.addCurve(to: e, control1: a, control2: b)
+            default: p.closeSubpath()
+            }
+        }
+        return p
     }
 }
 
@@ -368,6 +590,7 @@ public class SoraDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "tap", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepGet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepClear", returnType: CAPPluginReturnPromise)
@@ -465,6 +688,14 @@ public class SoraDevicePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func keepClear(_ call: CAPPluginCall) {
         SecItemDelete(keepQuery as CFDictionary)
         call.resolve()
+    }
+
+    // 最初の画面が描けた（web の skyDone）。起動の絵を外す
+    @objc func ready(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            (self.bridge?.viewController as? AppViewController)?.endSky()
+            call.resolve()
+        }
     }
 
     @objc func tap(_ call: CAPPluginCall) {
