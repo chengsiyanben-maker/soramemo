@@ -119,6 +119,19 @@ check('範囲の外の便は出ない（90分より後だけ）', late.some((x) 
 const two = await us('all', 'arr', new Date(Date.now() - 3600e3).toISOString(), new Date(Date.now() + 30 * 3600e3).toISOString());
 check('長くても24時間（次の日の同じ便は1回だけ）', two.filter((x) => x.flight === 'KE703').length <= 2 && two.every((x) => Date.parse(x.sched) <= Date.now() + 23 * 3600e3 + 60e3), two.map((x) => [x.flight, x.sched]));
 
+// 4b（移行235・12/24）：国内便を「海外」にしない
+const m1 = `((extract(hour from (now() + interval '1 hour') at time zone 'Asia/Tokyo') * 60 + extract(minute from (now() + interval '1 hour') at time zone 'Asia/Tokyo')))::int`;
+await db.exec(`insert into public.foreign_usual (callsign, iata, dep_here, dow, mins, n, spread, last_day) values
+  ('SNJ56', 'HND', 0, -1, ${m1}, 9, 12, current_date - 1), ('SKY304', 'HND', 0, -1, ${m1}, 9, 12, current_date - 1);
+insert into public.foreign_legs (day, callsign, iata, dep_here, at, flight, airline, reg, type, other) values
+  (current_date - 1, 'SNJ56', 'HND', 0, now() - interval '1 day', '6J56', '6J', 'JA803X', 'B738', null),
+  (current_date - 8, 'SNJ56', 'HND', 0, now() - interval '8 days', '6J56', '6J', 'JA804X', 'B737', 'KMI'),
+  (current_date - 1, 'SKY304', 'HND', 0, now() - interval '1 day', 'BC304', 'BC', 'JA73AB', 'B738', null);`);
+const d4 = await us('all', 'arr'), s56 = d4.find((x) => x.flight === '6J56'), b304 = d4.find((x) => x.flight === 'BC304');
+check('いちばん新しい実績で相手が分からなくても、前の実績の空港を使う（機種は新しい方）', s56 && s56.other === 'KMI' && s56.intl === false && s56.aircraft === 'B738', s56);
+check('相手が一度も分からない国内線の会社は、国内線', b304 && b304.other === null && b304.intl === false, b304);
+check('国内線の絞り込みに入り、国際線には入らない', (await us('dom', 'arr')).some((x) => x.flight === 'BC304') && !(await us('intl', 'arr')).some((x) => ['BC304', '6J56'].includes(x.flight)), null);
+
 // 5
 for (const fn of ['airport_board_more(text, text, text, timestamptz, text, int)', 'airport_board_usual(text, text, text, timestamptz, timestamptz)']) {
   const priv = await q(`select r, has_function_privilege(r, 'public.${fn}', 'execute') e from unnest(array['anon','authenticated']) r`);
@@ -133,7 +146,7 @@ await db.exec(`reset role`);
 check('anon で呼べて、表は読めないまま', a1.flights.length > 0 && a2.flights.length > 0, null);
 await db.exec(`set role anon`); let denied = false; try { await q(`select * from public.foreign_usual limit 1`); } catch (e) { denied = true; } await db.exec(`reset role`);
 check('anon は foreign_usual を直接読めない', denied, null);
-await db.exec(fs.readFileSync(dir + more, 'utf8')); await db.exec(fs.readFileSync(dir + usual, 'utf8'));
+await db.exec(fs.readFileSync(dir + more, 'utf8')); await db.exec(fs.readFileSync(dir + usual, 'utf8')); await db.exec(fs.readFileSync(dir + files.find((f) => f.endsWith('_board_usual_domestic.sql')), 'utf8'));
 check('もう一度流しても同じ（関数は1つずつ）', await q1(`select count(*)::int from pg_proc where proname in ('airport_board_more', 'airport_board_usual') and pronamespace = 'public'::regnamespace`) === 2, null);
 check('移行のあと lock_timeout は元に戻る', (await q1(`show lock_timeout`)) === '0', null);
 

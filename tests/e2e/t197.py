@@ -91,7 +91,7 @@ async def main():
             await pg.click('#fsugBook [data-fsug="0"]'); await pg.wait_for_timeout(300)
             ct = await pg.inner_text('#dFsugBody')
             ok(await pg.evaluate("$('dFsug').open") and '509' in ct and '新千歳' in ct and '738' in ct and NOWD['flights']['dep'][0]['time'] in ct, f'{sz} 2 確認に便名・区間・時刻・機材が入っている')
-            ok(await pg.evaluate("document.querySelectorAll('#dFsugBody [data-fsug-go]').length") == 1 and 'チェックインすると' in ct, f'{sz} 2 確認は「記録する」1つ・乗る便の説明')
+            ok(await pg.evaluate("document.querySelectorAll('#dFsugBody [data-fsug-go]').length") == 1 and 'スタンプをもらうと' in ct, f'{sz} 2 確認は「記録する」1つ・乗る便の説明')
             await pg.screenshot(path=os.path.join(SHOTS, f'confirm-dep-{w}.png'))
             await pg.click('[data-fsug-go]'); await pg.wait_for_timeout(400)
             plan = await pg.evaluate("JSON.parse(localStorage.getItem('soramemo.plan') || 'null')")
@@ -109,7 +109,7 @@ async def main():
             # 2 いま着いた便：フライトがなく、もうチェックインした → 日誌（便名の列がないサーバーでも入る）
             await pg.evaluate('window.__mfNoCol = true'); await open_book(pg)
             await pg.click('#fsugBook [data-fsug="3"]'); await pg.wait_for_timeout(300)
-            ct = await pg.inner_text('#dFsugBody'); ok('日誌に今日の便として残します' in ct, f'{sz} 2 フライトがない到着は日誌に残す確認')
+            ct = await pg.inner_text('#dFsugBody'); ok('今日乗った便として残します' in ct, f'{sz} 2 フライトがない到着は日誌に残す確認')
             n0 = await pg.evaluate('__fake.db.manual_flights.length')
             await pg.click('[data-fsug-go]'); await pg.wait_for_timeout(800)
             mf = await pg.evaluate('__fake.db.manual_flights.slice(-1)[0] || null')
@@ -118,7 +118,7 @@ async def main():
             # 3 印のあとの「今日の便を記録」
             await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); FSUG.cache.clear(); goTab('home')"); await pg.wait_for_timeout(300)
             await pg.evaluate("showStamp(BY[%s], Date.now(), false, null, null, false)" % await pg.evaluate(ID % 'HND')); await pg.wait_for_timeout(600)
-            ok(await pg.evaluate("!!document.querySelector('#dStamp [data-fsug-open]')"), f'{sz} 3 印の画面に「今日の便を記録」')
+            ok(await pg.evaluate("!!document.querySelector('#dStamp [data-fsug-open]')"), f'{sz} 3 スタンプの画面に「今日の便を記録」')
             await pg.click('#dStamp [data-fsug-open]'); await pg.wait_for_timeout(800)
             st = await pg.inner_text('#dFsugBody')
             ok(await pg.evaluate("$('dFsug').open") and 'これから出る便' in st and '509' in st, f'{sz} 3 シートで候補が出る')

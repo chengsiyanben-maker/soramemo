@@ -48,7 +48,7 @@ async def main():
             async with pg.expect_download() as d: await pg.click(f'[data-export={k}]')
             x = open(await (await d.value).path(), encoding='utf-8-sig').read(); await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
             if k == 'csv': L = x.strip().splitlines(); check('1 CSV：1行＝1便', len(L) == 4 and '記録帳' not in x and '12A,15800' in L[2], L)
-            else: j = json.loads(x); check('1 JSON：全部残して印', len(j['manual']) == 2 and all(m['same_as_checkin'] for m in j['manual']) and len(j['flights']) == 3)
+            else: j = json.loads(x); check('1 JSON：全部残してスタンプ', len(j['manual']) == 2 and all(m['same_as_checkin'] for m in j['manual']) and len(j['flights']) == 3)
         # ---- 2 別の便は別のまま
         await pg.evaluate(SETUP, True)
         r = await pg.evaluate("fbEntries().filter(e => e.kind === 'book').map(e => e.m.id).sort()")
@@ -62,10 +62,10 @@ async def main():
         async def add(no):
             await pg.evaluate("(no) => { $('mFrom').value = IATA.HND.id; $('mTo').value = IATA.CTS.id; $('mDate').value = '2026-12-16'; $('mAirline').value = 'JL'; $('mNo').value = no; }", no)
             await pg.evaluate("$('mAdd').onclick()"); return await pg.inner_text('#mMsg'), await pg.evaluate("__fake.db.manual_flights.length - __n0")
-        r = await add('521'); check('3 同じ便は足さない', 'もう日誌にあります' in r[0] and r[1] == 0, r)
-        r = await add(''); check('3 便名なしも足さない', 'もう日誌にあります' in r[0] and r[1] == 0, r)
+        r = await add('521'); check('3 同じ便は足さない', 'もう入っています' in r[0] and r[1] == 0, r)
+        r = await add(''); check('3 便名なしも足さない', 'もう入っています' in r[0] and r[1] == 0, r)
         r = await add('505'); check('3 便名が違えば足せる', '追加しました' in r[0] and r[1] == 1, r)
-        r = await add('0505'); check('3 手で足した便と便名まで同じなら足さない', 'もう日誌にあります' in r[0] and r[1] == 1, r)
+        r = await add('0505'); check('3 手で足した便と便名まで同じなら足さない', 'もう入っています' in r[0] and r[1] == 1, r)
         # ---- 4 iPhone の上の余白
         cdp = await c.new_cdp_session(pg); await cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets':{'top':62,'bottom':34}})
         await pg.evaluate(SETUP, True); await pg.evaluate("setLogSeg('list'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('flights').style.minHeight = '3000px'")

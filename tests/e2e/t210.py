@@ -1,7 +1,7 @@
 # 空港にいるときのホームの半券（11/26 checkin/home-stub・本人「B」・画面案 design/home-airport 案B の B1・B1b・B2・B3）
 #   1 判定範囲の中：黒いカードの下に横長の半券（つまみ＋「右へ引いて印をもらう」）。上の行は「いま空港にいます」。はじめての所は「はじめての空港」
 #   2 前に来た空港は「○回目の訪問・前回 ○月○日」
-#   3 つまみを右へ引くとつまみだけが動き、切れる所で印。押したあと30分は半券の代わりに「本日チェックイン済み ○時○分」
+#   3 つまみを右へ引くとつまみだけが動き、切れる所で印。押したあと30分は半券の代わりに「今日はもらいました ○時○分」
 #   4 押すだけでも印にできる（確かめの画面→はい）。キーボード（Enter）でも押せる
 #   5 電波がないとき：半券の色を落とし「電波が戻ったら、あとで送ります」
 #   6 動きを減らす設定：引いてもつまみは動かず、切れる所で字が「離すとチェックイン」、離すと印
@@ -54,13 +54,13 @@ async def main():
         # 7 範囲の外は縦のまま
         await goto(pg, FAR)
         r = await pg.evaluate(ROW)
-        ok(r['lay'] == '' and r['ckvis'], '7 判定範囲の外は今までの縦の半券のまま', r)
+        ok(r['lay'] == '' and r['ckvis'], '7 もらえる範囲の外は今までの縦の半券のまま', r)
         # 1 はじめての空港（新千歳）
         await goto(pg, CTS)
         r = await pg.evaluate(ROW)
         ok(r['lay'] == 'row' and r['done'] == '' and r['label'] == 'いま空港にいます', '1 範囲の中は横長の半券・「いま空港にいます」', r)
         ok('はじめての空港' in r['dist'], '1 はじめての所は「はじめての空港」', r['dist'])
-        ok('右へ引いて印をもらう' in r['rt'] and '半券を切るとチェックイン' in r['rt'], '1 半券の字「右へ引いて印をもらう／半券を切るとチェックイン」', r['rt'])
+        ok('右へスライドしてスタンプをもらう' in r['rt'] and '空港の中でだけもらえます' in r['rt'], '1 半券の字「右へスライドしてスタンプをもらう／空港の中でだけもらえます」', r['rt'])
         await pg.screenshot(path=os.path.join(SHOTS, '01-first-390.png'))
         # 3 引く：つまみだけ動き、切れる所で印
         n0 = await pg.evaluate('S.checkins.length')
@@ -69,11 +69,11 @@ async def main():
         ok(mid['k'] not in ('none', '') and mid['b'] == '', '3 引いている間はつまみだけが右へ動く（半券は傾けない）', mid)
         await pg.screenshot(path=os.path.join(SHOTS, '02-drag-390.png'))
         await pg.mouse.up()
-        ok(await stamped(pg, n0), '3 切れる所まで引くと印（ハンコの画面）')
+        ok(await stamped(pg, n0), '3 切れる所まで引くとスタンプ（ハンコの画面）')
         await pg.wait_for_timeout(800)
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())"); await pg.wait_for_timeout(300)
         r = await pg.evaluate(ROW)
-        ok(r['done'] == '1' and not r['ckvis'] and '本日チェックイン済み' in r['dn'] and __import__('re').search(r'\d\d:\d\d', r['dn']), '3 押したあとは「本日チェックイン済み ○時○分」（半券は隠す）', r)
+        ok(r['done'] == '1' and not r['ckvis'] and '今日はもらいました' in r['dn'] and __import__('re').search(r'\d\d:\d\d', r['dn']), '3 押したあとは「今日はもらいました ○時○分」（半券は隠す）', r)
         await pg.screenshot(path=os.path.join(SHOTS, '03-done-390.png'))
         ok(await pg.evaluate("$('bpDone').getAttribute('role')") == 'status', '3 済みの行は role=status')
         # 30分たつと半券に戻る
@@ -92,14 +92,14 @@ async def main():
         n0 = await pg.evaluate('S.checkins.length')
         await pg.click('#checkin .rt'); await pg.wait_for_timeout(300)
         ok(await pg.evaluate("$('dCkConfirm').open"), '4 押すだけで確かめの画面が開く')
-        yes = pg.locator('#dCkConfirm [value="yes"], #dCkConfirm button:has-text("チェックイン")').first
+        yes = pg.locator('#dCkConfirm [value="yes"], #dCkConfirm button:has-text("スタンプをもらう")').first
         await yes.click()
-        ok(await stamped(pg, n0), '4 確かめの画面で「はい」→ 印')
+        ok(await stamped(pg, n0), '4 確かめの画面で「はい」→ スタンプ')
         # 4 キーボード
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); S.checkins.forEach(x => x.t -= 3*36e5); __fake.db.checkins.forEach(x => x.created_at = new Date(Date.parse(x.created_at) - 3*36e5).toISOString()); homeState()")
         n0 = await pg.evaluate('S.checkins.length')
         await pg.focus('#checkin'); await pg.keyboard.press('Enter')
-        ok(await stamped(pg, n0), '4 キーボード（Enter）でも印')
+        ok(await stamped(pg, n0), '4 キーボード（Enter）でもスタンプ')
         # 5 電波がないとき
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); S.checkins.forEach(x => x.t -= 3*36e5); __fake.db.checkins.forEach(x => x.created_at = new Date(Date.parse(x.created_at) - 3*36e5).toISOString()); homeState()")
         await pg.evaluate("document.querySelector('#homeSheet .sbody').scrollTop = 0")
@@ -108,7 +108,7 @@ async def main():
         ok(net and '電波が戻ったら、あとで送ります' in r['rt'], '5 電波がないときは色を落とし「電波が戻ったら、あとで送ります」', r['rt'])
         await pg.screenshot(path=os.path.join(SHOTS, '05-offline-390.png'))
         await c.set_offline(False); await pg.wait_for_timeout(400)
-        ok(not await pg.evaluate("$('checkin').classList.contains('net')") and '半券を切るとチェックイン' in (await pg.evaluate(ROW))['rt'], '5 電波が戻ると元の字')
+        ok(not await pg.evaluate("$('checkin').classList.contains('net')") and '空港の中でだけもらえます' in (await pg.evaluate(ROW))['rt'], '5 電波が戻ると元の字')
         allerrs += errs; await b.close()
         # 6 動きを減らす設定
         b, c, pg, errs = await page(p, rm=True)
@@ -116,9 +116,9 @@ async def main():
         n0 = await pg.evaluate('S.checkins.length')
         await drag(pg, 70)
         r = await pg.evaluate("({ k: getComputedStyle(document.querySelector('#checkin .kn')).transform, b: $('checkin').style.transform, t: $('stubRt').firstElementChild.textContent })")
-        ok(r['k'] in ('none', '') and r['b'] == '' and r['t'] == '離すとチェックイン', '6 動きを減らす設定：つまみは動かず、字が「離すとチェックイン」', r)
+        ok(r['k'] in ('none', '') and r['b'] == '' and r['t'] == '離すとスタンプがもらえます', '6 動きを減らす設定：つまみは動かず、字が「離すとスタンプがもらえます」', r)
         await pg.mouse.up()
-        ok(await stamped(pg, n0), '6 離すと印')
+        ok(await stamped(pg, n0), '6 離すとスタンプ')
         allerrs += errs; await b.close()
         # 8 幅ごと
         for w, h in [(390, 844), (375, 667)]:

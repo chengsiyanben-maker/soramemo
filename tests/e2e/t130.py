@@ -74,7 +74,7 @@ async def main():
                 reqs.clear(); await pg.click('[data-vw="ops:strip"]'); await pg.wait_for_timeout(800)
                 await pg.click('[data-vw="ops:day"]'); await pg.wait_for_timeout(800)
                 n = collections.Counter(reqs)
-                check('短冊・1日の山にしても案内板・海外の便を読み直さない（1日の山は昨日だけ読む）', n['/rest/v1/rpc/airport_board'] == 0 and n['/functions/v1/airport-foreign'] == 0 and n['/rest/v1/rpc/airport_yesterday'] == 1, dict(n))
+                check('次の飛行機・1日の山にしても案内板・海外の便を読み直さない（1日の山は昨日だけ読む）', n['/rest/v1/rpc/airport_board'] == 0 and n['/functions/v1/airport-foreign'] == 0 and n['/rest/v1/rpc/airport_yesterday'] == 1, dict(n))
                 reqs.clear(); await pg.click('[data-vw="ops:board"]'); await pg.wait_for_timeout(800)
                 await pg.click('[data-vw="ops:runway"]'); await pg.wait_for_timeout(800)
                 n = collections.Counter(reqs)

@@ -153,7 +153,7 @@ Deno.serve(async (req) => {
     }),
   ]);
   if (!allowed) {
-    return json({ ok: false, reason: "paused", message: "ただいまチェックインを一時停止しています。しばらくしてからもう一度お試しください。" }, 503);
+    return json({ ok: false, reason: "paused", message: "ただいまスタンプの受付を一時停止しています。しばらくしてからもう一度お試しください。" }, 503);
   }
   if (rate.data === false) return json({ ok: false, reason: "rate", message: "短い時間に何度も押されています。少し待ってからもう一度押してください。" }, 429);
 

@@ -72,7 +72,7 @@ async def main():
         await pg.evaluate("""(() => { const d = __ifw.data; d.td_id_fltdata_present_position_latitude = "00041305"; IFW.next = 0; return ifwTick(); })()"""); await pg.wait_for_timeout(200)
         await pg.evaluate("""(() => { const d = __ifw.data; d.td_id_fltdata_present_position_latitude = "00041500"; IFW.next = 0; const t0 = Date.now; Date.now = () => t0() + 30000; return ifwTick().then(() => { Date.now = t0; }); })()"""); await pg.wait_for_timeout(200)
         r = await pg.evaluate("({ p:GLOG_R.p.map(q => q[5] || ''), alt:GLOG_R.p.map(q => q[3]) })")
-        check('3 記録中は機内 Wi‑Fi の点がログに入り "w" の印', len(r['p']) >= 2 and all(x == 'w' for x in r['p']) and r['alt'][-1] == round(37000*0.3048), r)
+        check('3 記録中は機内 Wi‑Fi の点がログに入り "w" のスタンプ', len(r['p']) >= 2 and all(x == 'w' for x in r['p']) and r['alt'][-1] == round(37000*0.3048), r)
         await pg.click('[data-glog="stop"]'); await pg.wait_for_timeout(300)
         t = await pg.evaluate("$('gpsBody').textContent")
         check('3 ログの画面に「機内 Wi‑Fi の値で記録」', '機内 Wi‑Fi の値で記録' in t, t[:120])
