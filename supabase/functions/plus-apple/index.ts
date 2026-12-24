@@ -4,6 +4,11 @@
 import { appleRow, JwsError, keepsStripe, staleApple, verifyAppleJws, type AppleTx } from "../_shared/apple_iap.ts";
 import { admin, CORS, json, rateOk, userFrom } from "../_shared/plus.ts";
 
+// そのアカウントが削除ずみか。確かめられないときは「ある」とみなす（ほかの人の購入を付けない）
+async function accountGone(id: string): Promise<boolean> {
+  try { const { data, error } = await admin.auth.admin.getUserById(id); return !data?.user && error?.status === 404; } catch { return false; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const user = await userFrom(req);
@@ -17,7 +22,12 @@ Deno.serve(async (req) => {
     console.error("購入の記録を確かめられません", e instanceof JwsError ? e.message : e);
     return json({ error: "購入の記録を確かめられませんでした。" }, 400);
   }
-  const r = appleRow(tx, user.id);
+  let r = appleRow(tx, user.id);
+  if ("reason" in r && r.reason === "account") {
+    // 申し込んだアカウントがまだあれば、そちらで使ってもらう。削除ずみなら（App Store の支払いは続いているので）いまのアカウントに付ける
+    if (!(await accountGone(tx.appAccountToken!))) return json({ error: "この購入は、申し込んだときのそらメモのアカウントで使えます。そのアカウントでログインしてください。" }, 409);
+    r = appleRow({ ...tx, appAccountToken: undefined }, user.id);
+  }
   if ("reason" in r) { console.error("この購入は使えません", r.reason); return json({ error: "この購入はそらメモ＋に使えません。" }, 400); }
   try {
     // 同じ購入（originalTransactionId）がほかの人に付いていたら書かない（Apple ID を共有している場合など）
