@@ -5,6 +5,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.joi
 #   2 ON・未加入：新しい1便は見える・前の便は鍵・押すとそらメモ＋の欄。比べる画面も鍵
 #   3 ON・加入：全部の便・比べる表・年の切り替え・月を押す・順位。今年は同じ月日までで比べる
 #   4 ON・iPhone のアプリ：未加入の人には、案内も鍵も出さない（買えないため）
+#   5 機体の図鑑：特別塗装機は無料、通常塗装はそらメモ＋（集めた数は見せる）。OFF・加入・買えないアプリでは今までどおり全部
 #   偽のサーバーを使う。本物の Supabase には接続しない
 from playwright.async_api import async_playwright
 SHOTS = os.environ.get('SORAMEMO_SHOTS'); fails = []
@@ -50,7 +51,7 @@ async def main():
         # 1 OFF
         for plus in (False, True):
             c, pg = await page('plus_off.html', plus=plus); await view(pg, 'NH462'); await pg.wait_for_timeout(300)
-            r = await pg.evaluate("({ cmp:$('yrCmp').innerHTML, af:$('fvAfter').innerHTML, n:__af.length, sec:$('mpPlus').closest('section').hidden, li:$('plusNew').hidden })")
+            r = await pg.evaluate("({ cmp:$('yrCmp').innerHTML, af:$('fvAfter').innerHTML, n:__af.length, sec:$('mpPlus').closest('section').hidden, li:[...document.querySelectorAll('.plusnew')].every(x => x.hidden) })")
             check(f'1 OFF（{"加入" if plus else "未加入"}）：何も出さず、サーバーにも聞かない', r == {'cmp':'', 'af':'', 'n':0, 'sec':True, 'li':True}, r); await c.close()
         # 2 ON・未加入
         for w in (390, 320):
@@ -62,7 +63,7 @@ async def main():
             await pg.click('#fvAfter [data-af-open]'); await pg.wait_for_timeout(400); t = await pg.inner_text('#dAfter')
             check(f'2 {w}：一覧は新しい順・見えるのは1便・案内は1枚', t.index('JA873A') < t.index('JA15XJ') and t.count('飛んだ便') == 1 and t.count('で見られます') == 4 and await pg.locator('#dAfter .pllock').count() == 1, t); check(f'2 {w}：一覧がはみ出さない', await pg.evaluate(WIDE)); await shot(pg, f'free-list-{w}')
             await pg.click('#dAfter [data-plus-join]'); await pg.wait_for_timeout(400)
-            r = await pg.evaluate("({ set:$('dSettings').open, vis:$('mpPlus').closest('section').offsetHeight > 0, other:$('dAfter').open || $('dFbView').open, li:!$('plusNew').hidden })"); check(f'2 {w}：押すとそらメモ＋の欄が見える', r == {'set':True, 'vis':True, 'other':False, 'li':True}, r); await c.close()
+            r = await pg.evaluate("({ set:$('dSettings').open, vis:$('mpPlus').closest('section').offsetHeight > 0, other:$('dAfter').open || $('dFbView').open, li:[...document.querySelectorAll('.plusnew')].every(x => !x.hidden) })"); check(f'2 {w}：押すとそらメモ＋の欄が見える', r == {'set':True, 'vis':True, 'other':False, 'li':True}, r); await c.close()
         # 3 ON・加入
         for w, night in ((390, False), (320, False), (390, True)):
             tag = f'3 {w}{"夜" if night else ""}：'; c, pg = await page('plus_on.html', w=w, plus=True, night=night)
@@ -88,6 +89,22 @@ async def main():
         c, pg = await page('plus_on.html', CAP); await view(pg, 'JL907'); await pg.wait_for_timeout(300)
         r = await pg.evaluate("({ cmp:$('yrCmp').innerHTML, af:$('fvAfter').innerHTML, n:__af.length, sec:$('mpPlus').closest('section').hidden })"); check('4 アプリ・未加入：案内も鍵も出さない', r == {'cmp':'', 'af':'', 'n':0, 'sec':True}, r); await c.close()
         c, pg = await page('plus_on.html', CAP, plus=True); await view(pg, 'JL907'); await pg.wait_for_timeout(300); check('4 アプリ・加入中の人は使える', 'JA' in await pg.inner_text('#fvReg') and '飛んだ便' in await pg.inner_text('#fvAfter') and '比べる' in await pg.inner_text('#yrCmp')); await c.close()
+        # 5 機体の図鑑
+        BOOK = "() => { goTab('book', 'main'); document.querySelector('#bookHead [data-zkside=liv]').click(); }"
+        KIND = "[...document.querySelectorAll('#bookLiv .flakind')].map(x => x.dataset.fla + '/' + x.getAttribute('aria-pressed') + '/' + !!x.querySelector('.plustag')).join()"
+        ALL = 'mode:all/true/false,mode:normal/false/false,mode:special/false/false'
+        for name, html, init, plus in (('OFF', 'plus_off.html', '', False), ('加入', 'plus_on.html', '', True), ('買えないアプリ', 'plus_on.html', CAP, False)):
+            c, pg = await page(html, init, plus=plus); await pg.evaluate(BOOK); await pg.wait_for_timeout(300); k = await pg.evaluate(KIND); await pg.click('[data-fla="mode:normal"]')
+            check(f'5 図鑑・{name}：今までどおり通常塗装も見える', k == ALL and await pg.locator('#bookLiv .pllock').count() == 0 and await pg.locator('#bookLiv .flahd').count() > 5, k); await c.close()
+        for w, night in ((390, False), (320, False), (390, True)):
+            tag = f'5 図鑑・未加入 {w}{"夜" if night else ""}：'; c, pg = await page('plus_on.html', w=w, night=night); await pg.evaluate(BOOK); await pg.wait_for_timeout(300)
+            k = await pg.evaluate(KIND); sp = await pg.evaluate("flaBook().filter(x => x.sp).length")
+            check(tag + 'はじめは特別塗装・全部は出さない', k == 'mode:special/true/false,mode:normal/false/true', k); check(tag + '特別塗装機は全部見える', await pg.locator('#bookLiv .lvcard').count() == sp and sp > 100 and await pg.locator('#bookLiv .flaone').count() == 0, sp); await shot(pg, f'book-sp-{w}{"n" if night else ""}')
+            await pg.click('[data-fla="mode:normal"]'); await pg.wait_for_timeout(200); t = await pg.inner_text('#bookLiv')
+            r = [await pg.locator('#bookLiv ' + q).count() for q in ('.pllock', '.flaone', '.lvcard', '.flahd', '[data-fla^="st:"]')]; n = await pg.evaluate("flaBook().filter(x => !x.sp && flaGot(x)).length")
+            check(tag + '通常塗装は鍵・機体は出さない・集めた数は見せる', r == [1, 0, 0, 0, 0] and n > 0 and await pg.evaluate("document.querySelector('.k-normal b').firstChild.data") == str(n) and '一覧にない機体' not in t, [r, n])
+            check(tag + 'はみ出さない', await pg.evaluate("document.documentElement.scrollWidth <= innerWidth && ![...document.querySelectorAll('.flakinds *,.pllock *')].some(e => { const k = e.closest('.flakind,.pllock').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.right > k.right + 1 || r.bottom > k.bottom + 1; })")); await shot(pg, f'book-lock-{w}{"n" if night else ""}')
+            await pg.click('#bookLiv [data-plus-join]'); await pg.wait_for_timeout(300); check(tag + '押すとそらメモ＋の欄', await pg.evaluate("$('dSettings').open && $('mpPlus').closest('section').offsetHeight > 0 && $('mpPlus').closest('section').innerText.includes('通常塗装の機体図鑑')")); await c.close()
         await b.close(); check('JS のエラーがない', not allerr, allerr[:3])
     print('失敗', fails)
 asyncio.run(main())
