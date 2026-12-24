@@ -14535,8 +14535,8 @@ function glogLow(){
 let GLOG_LOWS = null;   // 測り直すのは1分に1回まで（画面は3秒ごとに描き直す）
 function glogLowNow(){ if(!GLOG_LOWS || Date.now() - GLOG_LOWS.t > 60000) GLOG_LOWS = { t:Date.now(), v:glogLow() }; return GLOG_LOWS.v; }
 function glogRoomHTML(){
-  if(GLOG_HOLD.length) return `<p class="gpsst warn" role="alert">この端末の空きが足りず、${GLOG_HOLD.length}本の記録をまだ保存できていません。アプリを閉じると消えます。下のいらない記録を開いて消すと、保存します。</p>`;
-  return glogLow() ? `<p class="gpsst warn" role="status">この端末でGPS記録を残せる空きが少なくなっています。記録が勝手に消えることはありません。新しい記録を残せるように、いらない記録を開いて消してください。</p>` : "";
+  if(GLOG_HOLD.length) return `<p class="gpsst warn" role="alert">この端末の空きが足りず、${GLOG_HOLD.length}件のGPS記録をまだ保存できていません。アプリを閉じると消えます。下のいらない記録を開いて消すと、保存します。</p>`;
+  return glogLow() ? `<p class="gpsst warn" role="status">この端末でGPS記録を残せる空きが少なくなっています。記録が勝手に消えることはありません。新しく残せるように、いらない記録を開いて消してください。</p>` : "";
 }
 let GLOG_R = (() => { try{ const r = glogUnpack(JSON.parse(localStorage.getItem(GLOG_REC) || "null")); return r && Array.isArray(r.p) ? r : null; }catch(e){ return null; } })();
 let GLOG_SAVED = 0;
@@ -14749,7 +14749,7 @@ function gpsLiveHTML(){
   const dest = g.dest && c ? km(c, g.dest) : null, nLog = glogList().length;
   const rec = GLOG_R ? (() => { const s = glogStats(GLOG_R); return `<div class="glogrec" role="status"><b><i aria-hidden="true"></i>記録中 ${glogHM(GLOG_R.start)}から</b><span>${glogDur((Date.now() - GLOG_R.start) / 1000)}・${n(s.d)} km・${GLOG_R.p.length}点</span></div>
       <button type="button" class="btn1" data-glog="stop">記録を止めて、残す</button>`; })()
-    : `${glogLowNow() ? `<p class="gpsst warn">この端末でGPS記録を残せる空きが少なくなっています。下の「これまでのGPS記録」から、いらない記録を消してから始めてください。</p>` : ""}<button type="button" class="btn1" data-glog="start">GPS記録を始める</button>`;
+    : `${glogLowNow() ? `<p class="gpsst warn">この端末でGPS記録を残せる空きが少なくなっています。下の「これまでのGPS記録」から、いらない記録を消してから記録してください。</p>` : ""}<button type="button" class="btn1" data-glog="start">GPS記録を始める</button>`;
   return `<h3 id="gpsT">機内の速度・高度</h3>${wf ? ifwStatusHTML(wf) : st}${g.msg ? `<p class="gpsst">${esc(g.msg)}</p>` : ""}
     <div class="gpsgrid">
       <div><small>速さ（対地速度）</small><b>${v != null ? n(v) : "—"}<i>km/h</i></b><span>${v != null ? `${n(v / 1.852)} kt` : "　"}</span></div>
