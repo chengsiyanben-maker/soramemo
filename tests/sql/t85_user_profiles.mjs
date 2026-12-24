@@ -75,12 +75,12 @@ check('ログインしていなくても版の一覧は読める', anonN === ver
 check('利用者は版を足せない・直せない', await as(A, () => fails(`insert into public.terms_versions values ('terms', '2099-01-01', '2099-01-01', 'https://soramemo.jp/terms.html')`))
   && await as(A, () => fails(`update public.terms_versions set url = 'https://example.com/'`)) && await fails(`set role anon; delete from public.terms_versions`)); await db.exec('reset role');
 const cur = await as(A, async () => (await db.query(`select public.terms_current() as v`)).rows[0].v);
-check('いま有効な版がわかる（いちばん新しい版。12/22 プライバシーは 2026-12-22 に改定・使われ方の回数の保存）', cur.terms === '2026-10-15' && cur.privacy === '2026-12-22', cur);
+check('いま有効な版がわかる（いちばん新しい版。12/25 そらメモ＋の App Store での販売で両方を改定）', cur.terms === '2026-12-25' && cur.privacy === '2026-12-25', cur);
 check('一覧にない規約の版では同意できない', await as(A, () => fails(`select public.agree_terms('2020-01-01', '2026-10-21')`)));
 check('一覧にないプライバシーの版では同意できない', await as(A, () => fails(`select public.agree_terms('2026-10-15', '2026-10-15')`)));
 await db.exec(`insert into public.terms_versions values ('terms', '2099-01-01', '2099-01-01', 'https://soramemo.jp/terms.html')`);
 const cur2 = (await db.query(`select public.terms_current() as v`)).rows[0].v;
-check('先に足した改定（有効になる前）は、いま有効な版にならない', cur2.terms === '2026-10-15', cur2);
+check('先に足した改定（有効になる前）は、いま有効な版にならない', cur2.terms === '2026-12-25', cur2);
 const ag2 = await as(A, async () => (await db.query(`select public.agree_terms('2026-10-15', '2026-10-21') as r`)).rows[0].r);
 check('改定の版を先に足しても、今の定数のままで同意できる', ag2.terms_version === '2026-10-15', ag2);
 await db.exec(`delete from public.terms_versions where version = '2099-01-01'`);
