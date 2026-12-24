@@ -61,7 +61,7 @@ async def main():
         r = await pg.evaluate("""(() => { const s = document.querySelector('#glogCurS'), nw = document.querySelector('#glogNow').innerText.replace(/ +/g, ' ');
           const ls = [...document.querySelectorAll('#gpsBody .glogcur')].map(l => +l.getAttribute('x1'));
           return { nw, shown:s && s.style.display !== 'none' && (s.getAttribute('transform') !== null || !!(GLOG_MAP && GLOG_MAP._soraCur)), ls }; })()""")
-        check('2 スライダーで時刻・高さ・速さと印・縦線が動く', '22:02' in r['nw'] and '39,370 ft' in r['nw'] and '推定' not in r['nw'] and r['shown'] and all(150 < x < 170 for x in r['ls']), r)
+        check('2 スライダーで時刻・高さ・速さとスタンプ・縦線が動く', '22:02' in r['nw'] and '39,370 ft' in r['nw'] and '推定' not in r['nw'] and r['shown'] and all(150 < x < 170 for x in r['ls']), r)
         r = await pg.evaluate("""(() => { const g = document.querySelector('#glogCurS'), sv = document.querySelector('#glogSvg');
           return { tf:g.getAttribute('transform'), path:!!g.querySelector('path'), vb:sv.getAttribute('viewBox'), fol:document.querySelector('#glogFolB').getAttribute('aria-pressed') }; })()""")
         import re as _re

@@ -74,12 +74,12 @@ async def main():
         await pg.screenshot(path=os.path.join(WORK, 't184_late_fail.png'))
         await back(pg); await open_card(pg, 'strip')
         t = await pg.inner_text('#opsStrip')
-        check('B2 短冊のページも「読み込めませんでした・もう一度」', '読み込めませんでした' in t and 'もう一度' in t, t[:120])
+        check('B2 次の飛行機のページも「読み込めませんでした・もう一度」', '読み込めませんでした' in t and 'もう一度' in t, t[:120])
         # 「もう一度」で読み直す（読めるようにしてから押す）
         STATE['board_ok'] = True
         await pg.evaluate("document.querySelector('#opsStrip [data-ops-retry]').click()"); await pg.wait_for_timeout(1500)
         t = await pg.inner_text('#opsStrip')
-        check('B2 「もう一度」で読み直すと短冊が出る（説明の1行つき）', '読み込めませんでした' not in t and '短冊のように' in t, t[:160])
+        check('B2 「もう一度」で読み直すと次の飛行機が出る（説明の1行つき）', '読み込めませんでした' not in t and '時刻の順に1本ずつ' in t, t[:160])
         # 自動の取り直し：読めない状態に戻して、別の空港の情報を消してから遅れを開く → 10秒ほどで1回だけ読み直す
         await back(pg)
         STATE['board_ok'] = False
@@ -138,7 +138,7 @@ async def main():
         h = await pg.evaluate("""(() => { const sh = $('homeSheet'), l = $('nearList'), bz = sh.querySelector('.boardzone, #homeFold:not([hidden])'), r = bz ? bz.getBoundingClientRect() : null;
           return { snap: sh.dataset.snap, list: l ? getComputedStyle(l).display : 'none', top: r ? Math.round(r.top) : null, h: innerHeight, more: !$('nearMore').hidden }; })()""")
         check('A補 引き上げても近くの一覧は開かない', h['snap'] == 'full' and h['list'] == 'none', h)
-        check('A補 引き上げたら最近の印が画面に見える', h['top'] is not None and 0 < h['top'] < h['h'] - 80, h)
+        check('A補 引き上げたら最近のスタンプが画面に見える', h['top'] is not None and 0 < h['top'] < h['h'] - 80, h)
         await pg.screenshot(path=os.path.join(WORK, 't184_home_up.png'))
         if h['more']:
             await pg.evaluate("$('homeSheet').sheetGo('half')"); await pg.wait_for_timeout(500)
@@ -160,7 +160,7 @@ async def main():
         check('B7 押すと知らせを閉じてホームへ', not await pg.evaluate("$('dPins').open") and await pg.evaluate("currentView()") == 'home')
         # 呼び方
         nm = await pg.evaluate("({ add: $('mAdd').textContent, h: document.querySelector('#lsBook h2, #flAdd') ? $('flAdd').getAttribute('aria-label') : '', loc: document.body.innerHTML.includes('記録帳に書いたり') })")
-        check('B4 フライトの ＋ は「日誌に追加」', nm['add'] == '日誌に追加' and '日誌' in nm['h'] and not nm['loc'], nm)
+        check('B4 フライトの ＋ は「乗った便に追加」', nm['add'] == '乗った便に追加' and '前に乗った便を追加' in nm['h'] and not nm['loc'], nm)
         pp = await pg.evaluate("(() => { renderPassport(); return $('passport').innerText; })()")
         check('B4 成績は「空の上」（飛行時間と書かない。推定の札はフライトと同じ決め方・11/25）', '空の上' in pp and '飛行時間' not in pp, pp[:120])
         check('ページのエラーがない（ホーム・知らせ）', not errs, errs[:3])

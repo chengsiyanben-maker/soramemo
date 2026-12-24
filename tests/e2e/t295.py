@@ -38,7 +38,7 @@ async def main():
         # 1・2
         c, pg = await page(KEPT + ' window.__netDelay = 6000;')
         h = await pg.evaluate(HOME); check('1 ホーム：ホールディングの絵と「読み込んでいます」', h['hold'] and h['moves'] == 1 and '読み込んでいます' in h['text'] and not h['zero'] and not h['first'] and not h['f3'] and h['mp'] == 'マイページ', h)
-        await pg.evaluate("goTab('book')"); t = await pg.inner_text('#v-book'); check('1 図鑑：0 と言わない', '記録を読み込んでいます' in t and '印が付きます' not in t and await pg.evaluate("![...document.querySelectorAll('#v-book .zk-ap .ft')].some(e => e.textContent.includes('まだ'))"))
+        await pg.evaluate("goTab('book')"); t = await pg.inner_text('#v-book'); check('1 図鑑：0 と言わない', '記録を読み込んでいます' in t and 'ここに付きます' not in t and await pg.evaluate("![...document.querySelectorAll('#v-book .zk-ap .ft')].some(e => e.textContent.includes('まだ'))"))
         await pg.evaluate("goTab('log')"); t = await pg.inner_text('#v-log'); check('1 フライト：0便と言わない', '記録を読み込んでいます' in t and 'まだフライトは' not in t and not await pg.query_selector('#v-log .yrnums'))
         await until(pg, 'S.flights.length > 0'); await pg.wait_for_timeout(400)
         check('2 読めたらフライトが出る', '読み込んでいます' not in await pg.inner_text('#v-log') and bool(await pg.query_selector('#v-log .yrnums')))

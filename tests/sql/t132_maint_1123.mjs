@@ -84,7 +84,8 @@ check('1 ga_events を (iata, at) の索引で引ける', /ga_events_iata_at/.te
 
 // 2. flights の部分索引
 const flAfter = await flOut();
-check('2 毎晩の2つの形が前と同じ便を返す', ap.length === 2 && JSON.stringify(flAfter) === JSON.stringify(flBefore) && flAfter[0].length === 3 && flAfter[1].includes(5) && !flAfter[1].includes(6), { flBefore, flAfter });
+// 1つ目は「いまから30日前まで」なので、日付を決めて入れた便（11/22・11/23）は日がたつと外れる。数では見ず、入る便・入らない便で見る
+check('2 毎晩の2つの形が前と同じ便を返す', ap.length === 2 && JSON.stringify(flAfter) === JSON.stringify(flBefore) && flAfter[0].includes(1) && ![2, 3, 4].some(i => flAfter[0].includes(i)) && flAfter[1].includes(5) && !flAfter[1].includes(6), { flBefore, flAfter });
 const planTodo = (await rows(`explain ${TODO}`)).map(r => r['QUERY PLAN']).join('\n');
 check('2 flights_track_todo の形で flights_track_todo_dep を使う', /flights_track_todo_dep/.test(planTodo), planTodo);
 const planArch = (await rows(`explain ${ARCH}`)).map(r => r['QUERY PLAN']).join('\n');
