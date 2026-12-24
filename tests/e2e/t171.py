@@ -31,7 +31,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         msg, kg, errs = await run(b, False)
-        check('隠している間：チェックインの一言は出る', 'チェックインしました' in msg, msg)
+        check('隠している間：スタンプの一言は出る', 'スタンプをもらいました' in msg, msg)
         check('隠している間：行事のボーナス（経営の資金）を言わない', '経営の資金' not in msg and 'ボーナス' not in msg, msg)
         check('隠している間：記号の意味で守り神に触れない', '守り神' not in kg and '地方ごとに色を分けています' in kg, kg[:200])
         check('隠している間：ページのエラーなし', not errs, errs[:2])

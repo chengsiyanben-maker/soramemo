@@ -59,7 +59,7 @@ async def main():
             txt.append(await pg.evaluate('(() => { const d = [...document.querySelectorAll("dialog[open]")].pop(); return d ? d.innerText.replace(/\\s+/g, "") : ""; })()'))
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
         jt = ' '.join(txt)
-        check('くわしく：取り先の説明（運航情報・機体の位置（推定）・目安）', '航空会社の運航情報から' in jt and '機体の位置から（推定）' in jt and '目安・チェックインの時刻から' in jt, [t[:80] for t in txt])
+        check('くわしく：取り先の説明（運航情報・機体の位置（推定）・目安）', '航空会社の運航情報から' in jt and '機体の位置から（推定）' in jt and '目安・スタンプの時刻から' in jt, [t[:80] for t in txt])
         # 年のまとめ
         await view(pg, 'year')
         t = await pg.evaluate('document.querySelector("#flights .fbtiles").innerText.replace(/\\s+/g, "")')
@@ -81,7 +81,7 @@ async def main():
         yr = await pg.evaluate('document.querySelector("#fbYr .yrnums").innerText.replace(/\\s+/g, "")')
         n = await pg.evaluate('document.querySelectorAll("#flights .fbmeyasu").length')
         m0 = await pg.evaluate('S.flights.map(f => fbMin(f)).reduce((a, b) => a + b, 0)')
-        check('実際の時刻なし：全部の便に「目安」・合計はチェックインの差（120＋117＋150）', n == 3 and m0 == 387, [n, m0])
+        check('実際の時刻なし：全部の便に「目安」・合計はスタンプの差（120＋117＋150）', n == 3 and m0 == 387, [n, m0])
         await view(pg, 'map')
         m = await pg.evaluate('[document.querySelectorAll("#map path[data-track]").length, document.querySelector("#flights .mcred").textContent]')
         check('実際の時刻なし：地図は今の弧・出典は国土地理院だけ', m[0] == 0 and 'adsb' not in m[1], m)

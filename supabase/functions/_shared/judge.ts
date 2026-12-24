@@ -66,11 +66,11 @@ export function decide(p: Position, now: number, last: LastCheckin, airports: Ai
   if (!Number.isFinite(p.acc) || p.acc <= 0) return { ok: false, reason: "bad_accuracy", message: "位置の誤差が不明です。" };
   const maxAge = queued ? RULE.maxQueuedAgeMs : RULE.maxPositionAgeMs;
   if (!Number.isFinite(p.ts) || now - p.ts > maxAge || p.ts - now > RULE.maxFutureSkewMs) {
-    return { ok: false, reason: "stale_position", message: queued ? "24時間以上前のチェックインは送れません。" : "古い位置は使えません。もう一度チェックインしてください。" };
+    return { ok: false, reason: "stale_position", message: queued ? "24時間以上前のスタンプは送れません。" : "古い位置は使えません。もう一度チェックインしてください。" };
   }
   const at = queued ? Math.min(p.ts, now) : now;
   if (queued && last && at <= last.at) {
-    return { ok: false, reason: "out_of_order", message: "このチェックインより後の記録がすでにあるため、送れませんでした。" };
+    return { ok: false, reason: "out_of_order", message: "このスタンプより後の記録がすでにあるため、送れませんでした。" };
   }
   if (p.acc > RULE.maxAccuracyM) {
     return { ok: false, reason: "low_accuracy", message: `位置の精度が低すぎます（誤差 約${Math.round(p.acc)}m）。窓の近くか屋外でもう一度押してください。` };
@@ -85,7 +85,7 @@ export function decide(p: Position, now: number, last: LastCheckin, airports: Ai
   }
   const tid = place.terminal ? place.terminal.id : null;
   if (last && last.airport_id === place.airport.id && last.terminal_id === tid && at - last.at < RULE.sameSpotMin * 60e3) {
-    return { ok: false, reason: "already", message: "ここにはチェックイン済みです。", place };
+    return { ok: false, reason: "already", message: "ここのスタンプは、もうもらっています。", place };
   }
 
   const flags: string[] = [];

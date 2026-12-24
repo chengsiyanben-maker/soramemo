@@ -49,13 +49,13 @@ async def main():
         r = await pg.evaluate("({ stamp: __stampAt == null ? null : __stampAt - __t0, lt: Math.max(0, ...__lt.filter(([s]) => s >= __t0 - 5).map(x => x[1])), pend: S.checkins.filter(x => x.pending).length })")
         print('  1:', json.dumps(r))
         ok(r['stamp'] is not None and r['stamp'] < 2000, f"1 遅い電波（返事に2秒）でも、ハンコは返事を待たずに出る（{r['stamp'] and round(r['stamp'])}ms。速さは t203）")
-        ok(r['pend'] == 1, '1 返事の前は仮の印が1つ')
+        ok(r['pend'] == 1, '1 返事の前は仮のスタンプが1つ')
         fb = await pg.evaluate("(() => { const b = document.querySelector('#dStamp [data-flight]'); return b ? {dis: b.disabled, txt: b.textContent, id: b.dataset.flight} : null; })()")
         ok(fb and fb['dis'] and '記録しています' in fb['txt'], f'2 返事の前は「乗った便を記録する」を押せない（{fb}）')
         await waitjs(pg, '!S.checkins.some(x => x.pending)'); await pg.wait_for_timeout(600)
         fb = await pg.evaluate("(() => { const b = document.querySelector('#dStamp [data-flight]'); return b ? {dis: b.disabled, txt: b.textContent, id: b.dataset.flight} : null; })()")
         ok(fb and not fb['dis'] and fb['id'].isdigit() and fb['txt'] == '乗った便を記録する', f'2 返事のあとはサーバーの便の番号で押せる（{fb}）')
-        ok(await pg.evaluate('__fake.db.checkins.length') == n0 + 1, '1 サーバーに印が1つ増えた')
+        ok(await pg.evaluate('__fake.db.checkins.length') == n0 + 1, '1 サーバーにスタンプが1つ増えた')
         ok(await pg.evaluate("S.flights.some(f => String(f.id) === '%s')" % (fb or {}).get('id', 'x')), '2 読み直した便が記録にある')
         await pg.click('#dStamp [data-flight]'); await pg.wait_for_timeout(300)
         ok(await pg.evaluate("$('dFlight') ? $('dFlight').open : true"), '2 押すと便の記録の画面が開く')
@@ -68,8 +68,8 @@ async def main():
         await pg.wait_for_timeout(900); await pg.evaluate("document.getElementById('checkin').dispatchEvent(new MouseEvent('click', {detail:0, bubbles:true}))")
         await pg.wait_for_timeout(3500)
         calls = await pg.evaluate('window.__calls.length'); added = await pg.evaluate('__fake.db.checkins.length') - n0
-        ok(calls == 1 and added == 1, f'3 二重に押しても送るのは1回・印は1つ（送った {calls}回・増えた {added}）')
-        m = await pg.inner_text('#msg'); ok(any(k in m for k in ('チェックインは完了しています', '少し時間をおいて', 'チェックインしました')), f'3 あとから押すと「チェックイン済み」か「少し時間をおいて」（{m}）')
+        ok(calls == 1 and added == 1, f'3 二重に押しても送るのは1回・スタンプは1つ（送った {calls}回・増えた {added}）')
+        m = await pg.inner_text('#msg'); ok(any(k in m for k in ('スタンプは完了しています', '少し時間をおいて', 'スタンプをもらいました')), f'3 あとから押すと「もうもらった」か「少し時間をおいて」（{m}）')
         allerrs += errs; await b.close()
         # 4 サーバーに届かない → 保留と札
         b, c, pg, errs = await page(p)
@@ -93,8 +93,8 @@ async def main():
         await pg.evaluate('window.__fnFail = true'); await at(pg, HND); n0 = await pg.evaluate('S.checkins.length')
         await press(pg); await pg.wait_for_timeout(1500)
         ok(await pg.evaluate('__stampAt != null') and not await pg.evaluate("$('dStamp').open"), '5 断られたら、先に出したハンコの画面を閉じる')
-        ok(await pg.evaluate('S.checkins.length') == n0, '5 端末の記録も元のまま（仮の印を取り消す）')
-        m = await pg.inner_text('#msg'); ok('印を記録できませんでした' in m and '建物の中のため' in m, f'5 理由を出す（{m}）')   # 11/25 stamp-edge：理由ごとにそろえた文
+        ok(await pg.evaluate('S.checkins.length') == n0, '5 端末の記録も元のまま（仮のスタンプを取り消す）')
+        m = await pg.inner_text('#msg'); ok('スタンプを記録できませんでした' in m and '建物の中のため' in m, f'5 理由を出す（{m}）')   # 11/25 stamp-edge：理由ごとにそろえた文
         allerrs += errs; await b.close()
         # 6 直近の位置を使う・位置を待つときの札・10秒で区切る
         b, c, pg, errs = await page(p)

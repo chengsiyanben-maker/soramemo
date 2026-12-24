@@ -4,7 +4,7 @@
 #   3 3D：開くまで three.js を読まない・裏に回ったら描かず取りに行かない（戻るとすぐ取る）・閉じたら形と材質と絵を返す
 #   4 運用の地図の機体：見ていないあいだ（document.hidden）は取りに行かない
 #   5 「ホーム画面に追加」の帯：初めて開いた瞬間は出さない。3回目に開いたとき・最初の印のあとから
-#   6 範囲の外で断られた保留の印：あとに「乗った便は、フライトの ＋ から記録帳に足せます」
+#   6 範囲の外で断られた保留の印：あとに「乗った便は、フライトの ＋ から足せます」
 #   390・375・iPhone 14（セーフエリアあり）で撮る（docs/pm/shots-perf-ios/）
 import os, sys, json, shutil, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -152,13 +152,13 @@ async def main():
         c, pg, errs, reqs = await page(p, b)
         r = await pg.evaluate("""(() => { const p = { lat:35.70, lon:139.60, acc:20 };
           return { q: ckWhyText('out_of_range', p, '', true), now: ckWhyText('out_of_range', p, '', false), other: ckWhyText('low_accuracy', p, '', true) }; })()""")
-        ok(r['q'].endswith('乗った便は、フライトの ＋ から記録帳に足せます。') and r['q'].startswith(r['now']) and '記録帳' not in r['now'] and '記録帳' not in r['other'], f'6 保留の印の範囲の外だけに記録帳への道（{r}）')
+        ok(r['q'].endswith('乗った便は、フライトの ＋ から足せます。') and r['q'].startswith(r['now']) and '足せます' not in r['now'] and '足せます' not in r['other'], f'6 保留の印の範囲の外だけに手で残す道（{r}）')
         await pg.evaluate('__fake.login()'); await pg.wait_for_timeout(1000)
         await pg.evaluate("""(() => { qSave([{ a:IATA.HND.id, ts:Date.now() - 60e3, t:Date.now() - 60e3, lat:35.70, lon:139.60, acc:20, cid:'x1', ok:true }]); window.__fnFail = 'out_of_range'; })()""")
         await pg.evaluate("sendCheckin = async (x, q) => ({ ok:false, reason:'out_of_range', message:'out of range' })")
         await pg.evaluate("flushQueue(true)"); await pg.wait_for_timeout(1200)
         msg = await pg.inner_text('#msg')
-        ok('送れませんでした' in msg and msg.count('記録帳') == 1 and msg.rstrip().endswith('記録帳に足せます。') and '（' in msg and '記録帳に足せます）' not in msg, f'6 送り直しの文は最後に1回（{msg}）')
+        ok('送れませんでした' in msg and msg.count('から足せます') == 1 and msg.rstrip().endswith('から足せます。') and '（' in msg and 'から足せます）' not in msg, f'6 送り直しの文は最後に1回（{msg}）')
         allerrs += errs; await c.close()
         await b.close()
     print('errors', fails + allerrs if (fails or allerrs) else [])

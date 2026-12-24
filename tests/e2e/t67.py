@@ -25,7 +25,7 @@ async def main():
         t = await pg.inner_text('#dData'); print('DATA', t[:300].replace('\n', ' | '))
         sw = pg.locator('#dData [data-dpref]')
         check('3つの切り替え（はじめは統計だけオン）:', await sw.count() == 3 and [await sw.nth(i).get_attribute('aria-checked') for i in range(3)] == ['true', 'false', 'false'])
-        check('外に出さないもの:', 'チェックインした場所' in t and 'メールアドレス' in t)
+        check('外に出さないもの:', 'スタンプをもらった場所' in t and 'メールアドレス' in t)
         await pg.click('#dData [data-dpref="stats"]'); await pg.wait_for_timeout(300)
         await pg.click('#dData [data-dpref="offers"]'); await pg.wait_for_timeout(300)
         dp = await pg.evaluate('window.__dp'); print('DP', dp)

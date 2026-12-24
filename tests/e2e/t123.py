@@ -1,7 +1,7 @@
 import os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
 # フライトの作り直し（11/11 本人「すべてOK」・画面案 design/flight-book 4版）
-#   見方は日誌・地図・年のまとめの3つ／車などの移動は便・空の上・距離に入れず別に数える／日誌は年をまたいで1本／
+#   見方は乗った便・地図・年のまとめの3つ／車などの移動は便・空の上・距離に入れず別に数える／日誌は年をまたいで1本／
 #   年を選ぶとその年の頭へ／1便のくわしい所と画像で共有（登録記号ははじめ ON・座席ははじめ OFF）／古い見方の id は読むときに直す
 import asyncio
 from playwright.async_api import async_playwright
@@ -23,7 +23,7 @@ async def main():
         await pg.evaluate('openMyPage("adv")'); await pg.click('#toggleDemo'); await pg.wait_for_timeout(800)
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
         await pg.evaluate("goTab('log')"); await pg.wait_for_timeout(400)
-        check('見方は日誌・地図・年のまとめの3つ:', await pg.evaluate("[...document.querySelectorAll('#logViews [data-vw]')].map(x=>x.textContent).join(',')") == '日誌,地図,年のまとめ')
+        check('見方は乗った便・地図・年のまとめの3つ:', await pg.evaluate("[...document.querySelectorAll('#logViews [data-vw]')].map(x=>x.textContent).join(',')") == '乗った便,地図,年のまとめ')
         check('はじめは日誌:', await pg.evaluate("VIEW.log") == 'diary')
         check('上の段（そらメモ・マイページ）が見える・シートはない:', await pg.locator('header.top').is_visible() and await pg.locator('#logSheet').count() == 0)
         # 車などの移動（デモの長崎→福岡）

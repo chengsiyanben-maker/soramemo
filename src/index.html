@@ -15,7 +15,7 @@ if(window.SORAMEMO_CONFIG && window.SORAMEMO_CONFIG.supabaseUrl){ const l = docu
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="そらメモ">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="description" content="国内の空港でチェックインして、印と路線を集める位置情報ゲーム">
+<meta name="description" content="国内の空港でスタンプをもらって、乗った路線を集める位置情報ゲーム">
 <script>var p="mono";try{p=localStorage.getItem("soramemo.palette.chosen")||"mono";}catch(e){}if(p==="sora"||p==="akashiro")document.documentElement.setAttribute("data-palette",p);</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='none' stroke='%23111111' stroke-width='5'/><path d='M16 36l32-12-8 20-6-8z' fill='%23111111'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1847,6 +1847,21 @@ dialog.auth::backdrop{background:var(--a-bg)}
 /* ログインの最初の画面：「デモで試す」は新規登録のすぐ下に、押せる大きさ（高さ 44px）で。高さ 700px 未満は上の余白を詰めて1画面に入れる（11/13 見回り #4） */
 .auth .au-lhero{margin-top:84px}
 .auth .au-demo{margin-top:4px;text-align:center}
+.auth .au-art{flex:1 1 0;max-height:300px;min-height:0;margin-top:14px;display:flex;justify-content:center;overflow:hidden}
+.auth .au-art svg{height:100%;width:auto;max-width:100%}
+.auth .au-art .jp{fill:var(--a-land,#CBD5E1)}
+.auth .au-art .ln{fill:none;stroke:var(--a-strong);stroke-width:2;stroke-linecap:round;}
+.auth .au-art .pt{fill:var(--a-card);stroke:var(--a-strong);stroke-width:2}
+.auth .au-art .st circle{fill:none;stroke:#B3261E;stroke-width:3}.auth .au-art .st .in{stroke-width:1}
+.auth .au-art .st text{fill:#B3261E;text-anchor:middle;font-family:var(--gothic);font-weight:800}.auth .au-art .st .l{font-size:25px}.auth .au-art .st .s{font-size:12px}
+.auth .au-art + .spacer{flex:0 0 auto;min-height:12px}
+.auth .au-lhero:has(+ .au-art){margin-top:24px}
+.auth .au-keep{text-align:center;margin:0 4px 12px;font-size:13px}
+.auth .au-fl{display:flex;flex-direction:column;gap:2px;margin:20px auto 0;padding:14px 18px;max-width:300px;border-radius:18px;background:var(--a-card);box-shadow:var(--a-shadow);color:var(--a-strong)}
+.auth .au-fl b{font-size:18px}.auth .au-fl span{font-size:13px;color:var(--a-sub)}
+@media (max-height:700px){.auth .au-lhero:has(+ .au-art){margin-top:8px}}
+@media (max-height:700px){.auth .au-art{display:none}.auth .au-art + .spacer{flex:1}}
+@media (max-height:600px){.auth .au-keep{display:none}}
 /* Apple でサインイン（12/10 1.0.1・iPhone のアプリの中だけ）：Apple の決まり（黒の地・白の字・Apple のマーク・メールと同じ大きさ以上） */
 .auth .au-ways{display:grid;gap:12px}.auth .au-ways>button{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;min-height:56px;padding:12px 20px;font-size:16px}
 .auth .au-ways .cta svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -4144,7 +4159,7 @@ dialog.neardlg .dlg{padding:14px 12px 28px}
 /* 今日の数字：最初の位置は1行の帯、引き上げると3枚 */
 #v-home .hstrip{display:flex;align-items:center;height:48px;margin-top:8px;padding:0 4px 0 16px;border-radius:22px;background:var(--h3-card);box-shadow:var(--h3-shadow);color:var(--h3-ink)}
 #v-home .hstrip[hidden]{display:none}
-#v-home .hstrip>div{flex:1;display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
+#v-home .hstrip>div{flex:1 1 auto;display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
 #v-home .hstrip .lab{font-size:13px;font-weight:700;color:var(--h3-sub)}
 #v-home .hstrip b{font-size:22px;font-weight:800;line-height:1.1;color:var(--h3-strong);font-variant-numeric:tabular-nums}
 #v-home .hstrip small{font-size:12px;font-weight:600;color:var(--h3-mute);margin-left:-4px}
@@ -4741,6 +4756,7 @@ dialog.fbsheet .fbdone p{margin:8px 0 0;font-size:15px;line-height:1.7;color:#5F
 #v-home .f3 .rw.ok .k{background:#E9C46A;border-color:#E9C46A;color:#0F1B2D}
 #v-home .f3 .rw.ok .t b{color:rgba(255,255,255,.7)}
 #v-home .f3 .rw.ok{min-height:36px}
+#v-home .f3 .rw .dl{flex:none;font-size:13px;color:#E9C46A}#v-home .f3 .rw .dl b{font-size:18px;font-variant-numeric:tabular-nums}
 #v-home .welcome-card.mini{align-items:center;margin:0 0 8px;padding:0 4px 0 14px;gap:8px;min-height:44px}
 #v-home .welcome-card.mini>div{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
 #v-home .welcome-card.mini b{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5060,11 +5076,11 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
         <div class="nearest">
           <div class="nlab"><div class="label" id="nearLabel">空港と乗った便の記録</div><span class="nearpin" id="nearPin" hidden></span></div>
           <div class="nrow" id="nearRow" hidden><div class="flap" id="nearCode" aria-hidden="true"></div><span class="ktag" id="nearTag" hidden></span><button class="nmore" type="button" id="nearMore" hidden aria-expanded="false"></button></div>
-          <div class="name idle" id="nearName">空港に着いたら、印を押そう</div>
-          <div class="dist" id="nearDist">右の半券を引いて切ると、現在地からいまいる空港を調べます。</div>
+          <div class="name idle" id="nearName">空港に着いたら、スタンプをもらおう</div>
+          <div class="dist" id="nearDist">右のチケットを右へスライドすると、いまいる空港を調べます。</div>
         </div>
       </div>
-      <button class="bp-stub" id="checkin" aria-label="チェックイン（半券を右へ引いて切ります。押すと確かめてから切ります）"><span class="v">チェックイン</span><span class="s" id="stubSub"><i aria-hidden="true">→</i> 右へ引いて<br>印をもらう</span><span class="kn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span><span class="rt" id="stubRt"><b>右へ引いて印をもらう</b><small>半券を切るとチェックイン</small></span></button>
+      <button class="bp-stub" id="checkin" aria-label="スタンプをもらう（チケットを右へスライドします。押しても、確かめてからもらえます）"><span class="v">スタンプ</span><span class="s" id="stubSub"><i aria-hidden="true">→</i> 右へ<br>スライド</span><span class="kn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span><span class="rt" id="stubRt"><b>右へスライドしてスタンプをもらう</b><small>空港の中でだけもらえます</small></span></button>
       <div class="bpdone" id="bpDone" hidden role="status"></div>
     </div>
     <p class="stubmsg" id="stubMsg" hidden aria-hidden="true"></p>
@@ -5072,22 +5088,22 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="nvloc" id="nvLocOff" hidden role="status"></div>   <!-- iPhone のアプリ：位置を許可しなかった人（design/ios-app 2版 I1c） -->
     <div class="nlist" id="nearList" hidden aria-label="近くの空港・飛行場の一覧"></div>
     <div class="hstrip" id="homeStrip" aria-label="今日の数字">
-      <div><span class="lab">今日の印</span><b id="hsToday">0</b></div>
+      <div><span class="lab">今日のスタンプ</span><b id="hsToday">0</b></div>
       <div><span class="lab">空港</span><b id="hsAp">0</b><small>/<span id="hsApT">86</span></small></div>
       <div><span class="lab">フライト</span><b id="hsFl">0</b></div>
-      <button class="up" type="button" id="hsUp" aria-label="引き上げて最近の印を見る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button class="up" type="button" id="hsUp" aria-label="引き上げて最近のスタンプを見る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
     </div>
     <div class="allin-card" id="allinCard" hidden role="status"></div>   <!-- はじめの1枚：半券と今日の数字の下（高さ667でも数字が見えるように） -->
     <div class="f3" id="first3" role="group" aria-label="はじめの3つ" hidden></div>
     <div class="hgate" id="homeGate" hidden>
       <div class="obtry" id="obTry"><button type="button" id="obTryGo">羽田のいまを見る</button><button type="button" data-gate-demo>デモで試す</button><button type="button" data-guide-open>使い方</button></div>
-      <div class="gnorm" id="gateNorm"><p>登録しなくても使えます。印を残すときに登録します。</p>
+      <div class="gnorm" id="gateNorm"><p>登録しなくても使えます。スタンプを残すときに登録します。</p>
       <div><button type="button" class="go" id="gateLogin">ログイン</button><button type="button" id="gateDemo">デモで試す</button></div></div>
     </div>
     <div class="obplan" id="obPlanCard" hidden></div>   <!-- はじめての流れで入れた次のフライト（O6） -->
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
     <button class="fberr" type="button" id="fbErrMsg" hidden data-fb-open="error">不具合を知らせる</button>
-    <p class="hint ckhint">空港の判定範囲（1〜2km）の中で、半券を右へ引いて切ると印が押されます。押すだけでも、確かめてから切れます。空港では係員の指示に従い、歩きながらの操作はしないでください。</p>
+    <p class="hint ckhint">空港から1〜2kmの範囲で、チケットを右へスライドするとスタンプがもらえます。押すだけでも、確かめてからもらえます。空港では係員の指示に従い、歩きながらの操作はしないでください。</p>
     <div class="demo-pick">
       <label for="demoAirport">いる空港（デモ）</label>
       <select id="demoAirport"></select>
@@ -5119,13 +5135,13 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
       <p class="streak" id="streak"></p>
     </div>
     <div class="lo" data-lo="home:recent">
-      <section class="boardzone" aria-label="最近の印">
-      <h2>最近の印<button type="button" id="recentBook">図鑑 ›</button></h2>
+      <section class="boardzone" aria-label="最近のスタンプ">
+      <h2>最近のスタンプ<button type="button" id="recentBook">図鑑 ›</button></h2>
       <div class="grid" id="recent"></div>
       </section>
     </div>
     </div>
-    <details class="hfold" id="homeFold" hidden><summary><span>まだ中身のないもの <b id="homeFoldN"></b></span><small>印をもらうと、ここから外に出ます</small></summary><div id="homeFoldBody"></div></details>
+    <details class="hfold" id="homeFold" hidden><summary><span>まだ中身のないもの <b id="homeFoldN"></b></span><small>スタンプをもらうと、ここから外に出ます</small></summary><div id="homeFoldBody"></div></details>
     <button class="helink" type="button" data-he-open>並べ替え・出すものを選ぶ<span aria-hidden="true"> ›</span></button>
     <details class="dev" hidden><summary>検証用ツール</summary>
       <p class="hint">判定を確かめるための機能です。記録には残りません。</p>
@@ -5136,8 +5152,8 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     </div>
   </section>
 
-  <dialog class="ckconfirm" id="dCkConfirm" aria-labelledby="ckcT"><form method="dialog"><p id="ckcT"><b>印をもらいますか</b></p><p class="sub" id="ckcSub">いまいる場所で、チェックインします。</p>
-    <div class="row"><button value="no" type="submit">やめる</button><button value="yes" type="submit" class="go">印をもらう</button></div></form></dialog>
+  <dialog class="ckconfirm" id="dCkConfirm" aria-labelledby="ckcT"><form method="dialog"><p id="ckcT"><b>スタンプをもらいますか</b></p><p class="sub" id="ckcSub">いまいる場所で、スタンプをもらいます。</p>
+    <div class="row"><button value="no" type="submit">やめる</button><button value="yes" type="submit" class="go">スタンプをもらう</button></div></form></dialog>
 
   <!-- BOOK -->
   <!-- BOOK（11/9 の決定：右端のツメ＋地方の扉＋そろえた枠。上の切り替えで「空港」と「機体」。索引・実績・記号の意味などは図鑑の中の別の面） -->
@@ -5163,7 +5179,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div id="bookAch" hidden>
       <button class="zk-pill zk-back" type="button" data-zkseg="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>図鑑</button>
       <div class="book-head"><h2>実績</h2><span class="p" id="achProg"></span></div>
-      <p class="hint">空港の印や回数、路線、距離で達成します。表示（ノーマル・JAL・ANA）に関係なく、すべての記録で数えます。達成した実績を押すと、称号としてホームと共有画像に表示されます。</p>
+      <p class="hint">空港のスタンプや回数、路線、距離で達成します。表示（ノーマル・JAL・ANA）に関係なく、すべての記録で数えます。達成した実績を押すと、称号としてホームと共有画像に表示されます。</p>
       <div id="ach"></div>
     </div>
   </section>
@@ -5181,7 +5197,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     </div>
     <div id="coV3" hidden></div>
     <h2>役職</h2>
-    <p class="hint">守り神を役職に就けると、すべての路線の収益が上がります。守り神の階級（その空港でチェックインした日の数）が高いほど、ボーナスも増えます。</p>
+    <p class="hint">守り神を役職に就けると、すべての路線の収益が上がります。守り神の階級（その空港でスタンプをもらった日の数）が高いほど、ボーナスも増えます。</p>
     <div class="roles" id="coRoles"></div>
     <h2>評判と施設</h2>
     <div class="repbox" id="coRep"></div>
@@ -5213,7 +5229,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
   <!-- GAME: GUARDIANS -->
   <section class="view" id="v-gods" aria-label="守り神">
     <h2>守り神</h2>
-    <p class="hint">空港で初めてチェックインすると、その空港の守り神と出会います。今は仮の姿で、公式の姿は準備中です。</p>
+    <p class="hint">空港で初めてスタンプをもらうと、その空港の守り神と出会います。今は仮の姿で、公式の姿は準備中です。</p>
     <div class="gods" id="coGods"></div>
   </section>
 
@@ -5224,8 +5240,8 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
         <h2>フライト</h2>
         <div class="lbtns">
           <button class="lbtn" id="bpCam" aria-label="搭乗券を読み取る" title="搭乗券を読み取る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5C4 4.7 4.7 4 5.5 4H8M16 4h2.5c.8 0 1.5.7 1.5 1.5V8M20 16v2.5c0 .8-.7 1.5-1.5 1.5H16M8 20H5.5C4.7 20 4 19.3 4 18.5V16"/><path d="M8 12h8"/></svg></button>
-          <button class="lbtn" data-gps-open="log" aria-label="機内の速度・高度とフライトログ" title="機内の速度・高度とフライトログ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16a8 8 0 1 1 15 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.2"/></svg></button>
-          <button class="lbtn dark" id="flAdd" aria-label="過去のフライトを日誌に追加" title="過去のフライトを日誌に追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="lbtn" data-gps-open="log" aria-label="機内の速度・高度とGPS記録" title="機内の速度・高度とGPS記録"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16a8 8 0 1 1 15 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.2"/></svg></button>
+          <button class="lbtn dark" id="flAdd" aria-label="前に乗った便を追加" title="前に乗った便を追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
       </div>
       <div class="onehint" data-hint="log" role="note" hidden><p><b>右上の ＋ で、前に乗った便を足せます</b>乗った日付と便名で探せます。</p><button type="button" data-hint-ok>わかった</button></div>
@@ -5241,21 +5257,21 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     </div>
     <div id="lsBook" hidden>
     <button class="fbback" id="fbBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>フライト</button>
-    <h2>過去のフライトを日誌に残す</h2>
+    <h2>前に乗った便を残す</h2>
     <section class="fsug" id="fsugBook" hidden aria-label="今日の便から記録"></section>
-    <p class="hint">現地でチェックインしていないフライトも記録できます。印や路線の数には入らず、日誌と地図に残ります。</p>
-    <div class="onehint" data-hint="mf" role="note" hidden><p><b>日付と便名から入れると早いです</b>JAL・ANA の便は、出発と到着を補います。</p><button type="button" data-hint-ok>わかった</button></div>
+    <p class="hint">空港でスタンプをもらっていないフライトも記録できます。スタンプや路線の数には入らず、一覧と地図に残ります。</p>
+    <div class="onehint" data-hint="mf" role="note" hidden><p><b>便名と日付だけで大丈夫です</b>JAL・ANA の便は、空港が自動で入ります。</p><button type="button" data-hint-ok>わかった</button></div>
     <div class="manual">
+      <div class="row"><input id="mNo" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="7" placeholder="便名（例 JL509）" aria-label="便名（数字だけでも・任意）"><input type="date" id="mDate" aria-label="搭乗日"></div>
+      <p class="hint mnohint" id="mNoHint" role="status" aria-live="polite" hidden></p><div class="fsug-pick" id="mNoPick" hidden></div>
       <div class="row">
         <select id="mFrom" aria-label="出発空港"></select>
         <select id="mTo" aria-label="到着空港"></select>
       </div>
-      <div class="row"><input type="date" id="mDate" aria-label="搭乗日"><select id="mAirline" aria-label="航空会社（任意）"></select></div>
-      <div class="row"><input id="mNo" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="7" placeholder="便名（数字だけでも・任意）" aria-label="便名（数字だけでも・任意）"></div>
-      <p class="hint mnohint" id="mNoHint" role="status" aria-live="polite" hidden></p><div class="fsug-pick" id="mNoPick" hidden></div>
+      <select id="mAirline" aria-label="航空会社（任意）"></select>
       <div id="mFareSeat"></div><select id="mFare" aria-label="運賃（ステータスの目安の計算用）" hidden></select><div class="flist2" role="radiogroup" aria-label="運賃の区分"></div>
       <input id="mPrice" type="number" inputmode="numeric" min="0" step="100" placeholder="払った金額（円・任意）" aria-label="払った金額（円・任意）">
-      <button class="btn2" id="mAdd">日誌に追加</button>
+      <button class="btn2" id="mAdd">乗った便に追加</button>
       <p class="msg" id="mMsg" role="status" aria-live="polite"></p>
     </div>
     <details class="plusbox" id="importBox"><summary>過去1年の便をまとめて取り込む</summary>
@@ -5266,7 +5282,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     </details>
     <div id="manualList"></div>
     <h2 id="intlH">国際線を記録する</h2>
-    <p class="hint">日本の空港と海外の空港を結ぶフライトを残せます。上の欄と同じく、印・路線の数・図鑑には入りません。空港は「ソウル」「ICN」のように入れます。</p>
+    <p class="hint">日本の空港と海外の空港を結ぶフライトを残せます。上の欄と同じく、スタンプ・路線の数・図鑑には入りません。空港は「ソウル」「ICN」のように入れます。</p>
     <div class="manual" id="intlForm">
       <div class="row"><input id="iFrom" list="intlApts" placeholder="出発（例：羽田）" aria-label="出発空港" autocomplete="off"><input id="iTo" list="intlApts" placeholder="到着（例：ソウル）" aria-label="到着空港" autocomplete="off"></div>
       <div class="row"><input type="date" id="iDate" aria-label="搭乗日"><input id="iNo" placeholder="便名（任意）" aria-label="便名（任意）" autocapitalize="characters" autocomplete="off" maxlength="7"></div>
@@ -5277,7 +5293,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div id="intlList"></div>
     </div>
     <details class="dev" hidden><summary>検証ログ</summary>
-      <p class="hint">「位置だけ測る」とチェックインのたびに、座標・誤差・判定結果を残します。下の欄を長押しで全選択してコピーできます。</p>
+      <p class="hint">「位置だけ測る」とスタンプのたびに、座標・誤差・判定結果を残します。下の欄を長押しで全選択してコピーできます。</p>
       <textarea id="vlog" readonly rows="6" style="width:100%;font:12px/1.5 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)"></textarea>
       <button class="btn2" id="vlogClear" style="margin-top:8px">検証ログを消す</button>
     </details>
@@ -5390,7 +5406,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
   <ul class="gd">
     <li><span class="t"><b>前に乗った便を残す</b><small>日付と便名を入れます。空港に行かなくてもできます</small></span><button type="button" data-guide="flight" aria-label="前に乗った便を残す：やってみる">やってみる</button></li>
     <li><span class="t"><b>次に乗る日を入れる</b><small>ホームに、あと何日かが出ます</small></span><button type="button" data-guide="plan" aria-label="次に乗る日を入れる：やってみる">やってみる</button></li>
-    <li><span class="t"><b>空港で印をもらう</b><small>着いたら、ホームの半券を右へ引いて切ります</small></span><button type="button" data-guide="stamp" aria-label="空港で印をもらう：デモで試す">デモで試す</button></li>
+    <li><span class="t"><b>空港でスタンプをもらう</b><small>着いたら、ホームのチケットを右へスライドします</small></span><button type="button" data-guide="stamp" aria-label="空港でスタンプをもらう：デモで試す">デモで試す</button></li>
   </ul>
   <h4>なれてきたら</h4>
   <ul class="gd">
@@ -5400,15 +5416,15 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
   </ul>
   <h4>困ったとき</h4>
   <div class="gd">
-    <details id="gdStamp"><summary>印のもらい方・もらえないとき</summary><ul>
-      <li>空港の判定範囲（1〜2km）の中で、ホームの半券を右へ引いて切ります。</li>
+    <details id="gdStamp"><summary>スタンプのもらい方・もらえないとき</summary><ul>
+      <li>空港から1〜2kmの範囲で、ホームのチケットを右へスライドします。</li>
       <li>位置を使ってよいか聞かれたら、許可してください。オフのままだと、いる空港が分かりません。</li>
       <li>建物の奥では位置がずれることがあります。窓の近くでもう一度お試しください。</li>
       <li>電波がないときは端末に残り、つながったときに送ります（24時間以内）。</li>
-      <li>印を残すには登録（無料）がいります。</li></ul></details>
+      <li>スタンプを残すには登録（無料）がいります。</li></ul></details>
     <details><summary>フライトの記録のしくみ</summary><ul>
-      <li>出発の空港と到着の空港で、24時間以内にそれぞれ印をもらうと、その間のフライトが残ります。</li>
-      <li>あとから足した便は、日誌と地図に入ります。印や路線の数には入りません。</li></ul></details>
+      <li>出発の空港と到着の空港で、24時間以内にそれぞれスタンプをもらうと、その間のフライトが残ります。</li>
+      <li>あとから足した便は、一覧と地図に入ります。スタンプや路線の数には入りません。</li></ul></details>
     <ul class="gd" style="padding:0"><li><span class="t"><b>不具合・意見を送る</b><small>困ったことや、ほしい機能</small></span><button type="button" data-guide="fb" aria-label="不具合・意見を送る：書く">書く</button></li></ul>
   </div>
 </div></dialog>
@@ -5544,7 +5560,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
         <button class="swatch" data-pal="sora" aria-pressed="false"><i style="background:#233F9A"></i>空</button>
         <button class="swatch" data-pal="akashiro" aria-pressed="false"><i style="background:#D63131"></i>赤白</button>
       </div></div>
-    <div class="set-row" id="vibRow"><div>印のときに振動<small>印がサーバーで確定したときに、短く1回だけ振動します。音は鳴りません。端末の振動の設定に従います。</small></div><span id="vibSw"></span></div>
+    <div class="set-row" id="vibRow"><div>スタンプのときに振動<small>スタンプがサーバーで確定したときに、短く1回だけ振動します。音は鳴りません。端末の振動の設定に従います。</small></div><span id="vibSw"></span></div>
     <div class="set-row" id="gameRow"><div>エアライン経営<small>オフにすると、スタンプラリーだけのアプリとして使えます。記録はそのまま残り、オンに戻せば続きから遊べます。</small></div><button class="btn2" id="gameToggle" aria-pressed="true">使う（オン）</button></div>
   </section>
   <section class="mp-sec" data-mp-sec="data" aria-labelledby="mpData"><h4 id="mpData">データとバックアップ</h4>
@@ -5554,13 +5570,13 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="set-row" id="wipeRow"><div>記録を消す<small>この端末に保存した本番の記録をすべて消します。</small></div><button class="btn2 danger" id="wipe">消す</button></div>
   </section>
   <section class="mp-sec" data-mp-sec="adv" aria-labelledby="mpAdv"><h4 id="mpAdv">詳しい設定</h4>
-    <div class="set-row"><div>デモモード<small>空港を選んでチェックインを試せます。記録は本番とは別です。</small></div><button class="btn2" id="toggleDemo">開始</button></div>
-    <div class="set-row"><div>判定のしくみ<small>出発と到着の空港で24時間以内にチェックインし、移動速度が時速1,000km以下ならフライトとして記録します。</small></div></div>
+    <div class="set-row"><div>デモモード<small>空港を選んで、スタンプをもらう所を試せます。記録は本番とは別です。</small></div><button class="btn2" id="toggleDemo">開始</button></div>
+    <div class="set-row"><div>判定のしくみ<small>出発と到着の空港で24時間以内にスタンプをもらい、移動速度が時速1,000km以下ならフライトとして記録します。</small></div></div>
     <div class="set-row" id="storeRow"><div>iPhone のアプリ<small>App Store で無料で入れられます。同じアカウントでログインすると、記録はそのまま使えます。</small></div><a class="btn2" href="https://apps.apple.com/jp/app/id6843208033" target="_blank" rel="noopener">App Store</a></div>
     <div class="set-row" id="installRow"><div>ホーム画面に追加<small>アプリのように、ホーム画面から開けるようにします。iPhone・Android・パソコンで使えます。</small></div><button class="btn2" data-install="go">追加する</button></div>
     <div class="set-row" id="anaRow"><div>使われ方とエラーを送る<small>アプリの改善のため、開いた画面や使った機能、エラーを送ります。利用者のIDや位置は含みません。</small></div><button class="btn2" id="anaToggle" aria-pressed="true">送る（オン）</button></div>
     <div class="set-row" id="dataRow"><div>データの使い方<small>統計に使うか、案内や調査に協力するかを選べます。</small></div><button class="btn2" id="openData">選ぶ</button></div>
-        <div class="set-row"><div>行ったことがある空港（メモ）<small>印とは別に、図鑑に淡く出します。この端末に残ります。</small></div><button class="btn2" id="memoEdit">直す</button></div>
+        <div class="set-row"><div>行ったことがある空港（メモ）<small>スタンプとは別に、図鑑に淡く出します。この端末に残ります。</small></div><button class="btn2" id="memoEdit">直す</button></div>
     <div class="set-row"><div>次のフライトの予定・身近な空港<small>ホームに、出発までの日数が出ます。この端末に残ります。</small></div><button class="btn2" id="planEdit">直す</button></div>
   </section>
   <button class="btn2 close" id="closeSettings">閉じる</button>
@@ -5707,8 +5723,8 @@ function nvGeoApply(){
   const on = (NATIVE && NV_GEO === "denied" || web) && !demo && (user || !SERVER);
   if(on){
     el.innerHTML = web
-      ? `<div class="t"><span class="wi">${NV_SVG.pin}</span><b>位置が使えないので、チェックインできません</b></div><p>${ckIOS() ? "設定で Safari の位置情報を「確認」か「許可」にしてから、このページを開き直してください。" : "ブラウザのアドレス欄の左の印から、このページの位置情報を許可してください。"}</p>${ckIOS() ? `<div class="nvpath" aria-label="設定 › Safari › 位置情報"><span>設定</span><i>›</i><span>Safari</span><i>›</i><span>位置情報</span></div>` : ""}<div class="nvbt"><button type="button" class="pri" data-nv="demo">デモで試す</button></div>`
-      : `<div class="t"><span class="wi">${NV_SVG.pin}</span><b>位置が使えないので、チェックインできません</b></div><p>設定でそらメモの位置情報を「このアプリの使用中」にすると使えます。</p>${nvPathHTML("位置情報")}<div class="nvbt"><button type="button" data-nv="demo">デモで試す</button><button type="button" class="pri" data-nv="settings">設定を開く</button></div>`;
+      ? `<div class="t"><span class="wi">${NV_SVG.pin}</span><b>位置が使えないので、スタンプをもらえません</b></div><p>${ckIOS() ? "設定で Safari の位置情報を「確認」か「許可」にしてから、このページを開き直してください。" : "ブラウザのアドレス欄の左の印から、このページの位置情報を許可してください。"}</p>${ckIOS() ? `<div class="nvpath" aria-label="設定 › Safari › 位置情報"><span>設定</span><i>›</i><span>Safari</span><i>›</i><span>位置情報</span></div>` : ""}<div class="nvbt"><button type="button" class="pri" data-nv="demo">デモで試す</button></div>`
+      : `<div class="t"><span class="wi">${NV_SVG.pin}</span><b>位置が使えないので、スタンプをもらえません</b></div><p>設定でそらメモの位置情報を「このアプリの使用中」にすると使えます。</p>${nvPathHTML("位置情報")}<div class="nvbt"><button type="button" data-nv="demo">デモで試す</button><button type="button" class="pri" data-nv="settings">設定を開く</button></div>`;
     el.hidden = false; bp.hidden = true; bp.dataset.nvHide = "1";
   } else { el.hidden = true; if(bp.dataset.nvHide){ bp.hidden = false; delete bp.dataset.nvHide; } }
 }
@@ -5716,8 +5732,8 @@ function nvGeoApply(){
 function nvLocOffSheet(){
   if(!NATIVE) return false;
   NV_GEO = "denied"; nvGeoApply();
-  $("dNvSheetBody").innerHTML = `<div class="sph"><span class="grab" aria-hidden="true"></span></div><div class="t"><span class="wi">${NV_SVG.pin}</span><h3 id="nvShT">印を押すには、位置が要ります</h3></div>
-    <p>いまは位置の使用を許可していません。設定で「このアプリの使用中」にすると、空港にいるかを確かめて印を押せます。</p>${nvPathHTML("位置情報")}
+  $("dNvSheetBody").innerHTML = `<div class="sph"><span class="grab" aria-hidden="true"></span></div><div class="t"><span class="wi">${NV_SVG.pin}</span><h3 id="nvShT">スタンプをもらうには、位置が要ります</h3></div>
+    <p>いまは位置の使用を許可していません。設定で「このアプリの使用中」にすると、空港にいるかを確かめてスタンプをもらえます。</p>${nvPathHTML("位置情報")}
     <div class="nvbt"><button type="button" data-nv="demo">デモで試す</button><button type="button" class="pri" data-nv="settings">設定を開く</button></div>`;
   if(!$("dNvSheet").open) $("dNvSheet").showModal(); nvFocusTitle("nvShT"); return true;
 }
@@ -5752,7 +5768,7 @@ function nvNetRender(){
   const off = navigator.onLine === false;
   const set = (id, sub, extra) => { const el = $(id); if(!el) return; el.hidden = !off; if(off) el.innerHTML = `<span class="wi">${NV_SVG.net}</span><div class="tx"><b>電波がありません</b>${sub}${extra ? `<small>${extra}</small>` : ""}</div>`; };
   let q = 0; try{ q = SERVER && !demo ? qLoad().length : 0; }catch(e){}
-  set("nvNetHome", "チェックインは保留して、電波が戻ったら送ります", q ? `送っていない印 ${q}` : "");
+  set("nvNetHome", "スタンプは保留して、電波が戻ったら送ります", q ? `送っていないスタンプ ${q}` : "");
   { const el = $("nvNetHome"); if(off && el && !el.querySelector("[data-gps-open]")) el.insertAdjacentHTML("beforeend", `<button type="button" class="gpsgo" data-gps-open="net">機内の速度・高度</button>`); }
   if(!NATIVE) return;
   set("nvNetOps", "戻ると、自動で読み直します", nvLastText());
@@ -6001,7 +6017,7 @@ async function loadAppStatus(){
   const bar = $("statusBar"), stop = APP_STATUS.maintenance || !APP_STATUS.checkin_enabled;
   bar.hidden = !stop;
   bar.innerHTML = APP_STATUS.maintenance ? `<b>メンテナンス中です</b><br>${esc(APP_STATUS.message || "しばらくしてからもう一度お試しください。")}`
-    : !APP_STATUS.checkin_enabled ? `<b>チェックインを一時停止しています</b><br>${esc(APP_STATUS.message || "記録や図鑑は見られます。")}` : "";
+    : !APP_STATUS.checkin_enabled ? `<b>スタンプの受付を一時停止しています</b><br>${esc(APP_STATUS.message || "記録や図鑑は見られます。")}` : "";
   updateAuthUI();
 }
 // 空港ごとのお知らせ（公式の発表を、出典つきで運営者が手入力したもの）。airport_id ごとに新しい順
@@ -6014,7 +6030,7 @@ async function loadEvents(){
 }
 // 全部乗せの人のホーム：中身のないかたまり（これまでの記録・最近の印・イベントのお知らせ）は1枚に畳む（11/8）。
 //   ひな形の人は今までどおり。表示の編集で隠したものは数えない。印をもらうなどで中身が入ると外に出る
-const HOME_FOLD = [["tally", "これまでの記録", "空港・路線・距離"], ["recent", "最近の印", "まだありません"], ["event", "イベントのお知らせ", "いまはありません"]];
+const HOME_FOLD = [["tally", "これまでの記録", "空港・路線・距離"], ["recent", "最近のスタンプ", "まだありません"], ["event", "イベントのお知らせ", "いまはありません"]];
 function homeFoldEmpty(id){
   if(id === "event") return !$("eventBar") || $("eventBar").hidden;
   if(id === "recent") return !S.checkins.length;
@@ -6038,7 +6054,7 @@ function renderEventBar(){
   if(!e){ box.hidden = true; box.innerHTML = ""; homeFold(); return; }
   const last = new Date(Date.parse(e.ends_at) - 1), soon = !e.open;
   box.hidden = false;
-  box.innerHTML = `<b>${soon ? "まもなく　" : ""}${esc(e.name)}</b>${evMD(e.starts_at)}〜${evMD(last)}<br>空港でチェックインすると、エアライン経営の資金 +${yen(e.bonus)}（空港ごとに1回${Number(e.rare_mult) > 1 ? `・珍しい空港は${Number(e.rare_mult)}倍` : ""}）`
+  box.innerHTML = `<b>${soon ? "まもなく　" : ""}${esc(e.name)}</b>${evMD(e.starts_at)}〜${evMD(last)}<br>空港でスタンプをもらうと、エアライン経営の資金 +${yen(e.bonus)}（空港ごとに1回${Number(e.rare_mult) > 1 ? `・珍しい空港は${Number(e.rare_mult)}倍` : ""}）`
     + `<small>${GAME_RELEASED ? "経営の画面の「受け取る」で資金に入ります。" : "エアライン経営の公開後に、経営の画面で受け取れます。"}${e.note ? esc(e.note) : ""}</small>`;
 }
 async function loadEvb(){
@@ -6222,7 +6238,7 @@ document.addEventListener("click", e => {
     const to = IATA[x.place], d = new Date(Date.now() + 9*36e5).toISOString().slice(0, 10);
     if(to) savePlan({ from: NOW.a.id, to: to.id, airline: x.airline, no: x.no, day: d });
     else savePlan({ intl: true, dep: NOW.a.iata, arr: x.place, airline: x.airline, no: x.no, day: d });   // 国際線：ホームで出発から到着までを出す
-    NOW.msg = to ? `${esc(x.no)}（${esc(placeShort(x.place))}行き）を覚えました。${esc(to.name)}でチェックインすると、このフライトに便名が付きます。`
+    NOW.msg = to ? `${esc(x.no)}（${esc(placeShort(x.place))}行き）を覚えました。${esc(to.name)}でスタンプをもらうと、このフライトに便名が付きます。`
       : `${esc(x.no)}（${esc(placeAny(x.place))}行き）を覚えました。ホームに、出発から到着までの様子を出します。`
       + (SERVER && pushOK() && PUSH_KEY !== null && !pushFlights().includes(`${x.no}@${d}`) ? `<br><button class="linkbtn2" data-ride-push="${esc(x.no)}@${d}">この便の遅れ・ダイバートを通知する</button>` : ""); }
   else return;
@@ -8691,7 +8707,7 @@ async function renderRideIntl(p, force){
     ${nott ? `<span class="ulco">${esc(ulName(al))}<i class="ulnt">時刻表にない便</i></span>` : ""}
     ${d.std ? `<span class="rl">出発 定刻 ${tzHM(d.std, dep)}${localNote(dep)}　到着 定刻 ${tzHM(d.sta, arr)}${localNote(arr)}${!IATA[arr] && WORLD_TZ[arr] ? `（日本時間 ${tzHM(d.sta, "HND")}）` : ""}</span>` : ""}
     ${ub ? ub.box + ub.cf + (ub.more ? `<p class="ulnote">${ub.more}</p>` : "") : st}${wo.html}${ub && (d.reg || d.type || pct != null) ? `<div class="ulmeta"><span>${d.reg || d.type ? `機体 ${esc([d.reg, d.type].filter(Boolean).join("・"))}` : ""}</span>${pct != null && d.found ? `<span>飛んだ道のり ${pct}%</span>` : ""}</div>${bar}` : `${bar}${d.reg || d.type ? `<span class="rl">機体 ${esc([d.reg, d.type].filter(Boolean).join("・"))}</span>` : ""}`}
-    ${d.found && ["air", "lost", "landed"].includes(ph) && !!IATA[dep] !== !!IATA[arr] ? (rideRecorded(p) ? `<span class="rl">国際線の記録に入れました（フライトの「記録帳」）</span>` : `<button type="button" class="btn2 rrec" data-ride-rec>この便を国際線の記録に入れる</button>`) : ""}
+    ${d.found && ["air", "lost", "landed"].includes(ph) && !!IATA[dep] !== !!IATA[arr] ? (rideRecorded(p) ? `<span class="rl">国際線の記録に入れました（フライトの「乗った便」）</span>` : `<button type="button" class="btn2 rrec" data-ride-rec>この便を国際線の記録に入れる</button>`) : ""}
     ${nott ? `<details class="ulmore"><summary>出典と注意 ›</summary><p class="fwnote">${note}</p></details>` : `<p class="fwnote">${note}</p>`}`;
 }
 // 乗る便があるときは、ホームのシートの先頭に乗る便のカード（決定事項【11/17】・画面案 U1-v2）。表示の編集で「乗る便」を隠しているときは動かさない
@@ -9052,7 +9068,7 @@ function ticketHTML(a, t){
   const prev = S.checkins.filter(c => c.t < t).sort((x, y) => y.t - x.t)[0];
   const base = homeBase();
   const from = prev && prev.a !== a.id ? prev.a : (base && base !== a.id ? base : null);
-  const label = !from ? "はじめての印" : prev && prev.a !== a.id ? "前回の場所から" : "拠点から";
+  const label = !from ? "はじめてのスタンプ" : prev && prev.a !== a.id ? "前回の場所から" : "拠点から";
   const route = from ? `<b>${code(BY[from])}</b><i>→</i><b>${code(a)}</b>` : `<b>${code(a)}</b>`;
   return `<div class="tk-pass" aria-hidden="true"><div class="tk-half tk-top"><span class="pl">搭乗券・${label}</span><div class="route">${route}</div></div><div class="tk-half tk-bot"><span>${from ? `${BY[from].name} → ${a.name}` : a.name}</span></div></div>`;
 }
@@ -9078,7 +9094,7 @@ function stampSVG(a, t, opt={}){
   const arcName = opt.term ? `${opt.term.short} ${opt.term.name}` : a.name.replace("空港",""), afs = arcName.length > 6 ? 9 : 10.5;
   if(opt.term) id += opt.term.tag;
   const date = t ? new Date(t).toLocaleDateString("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit"}) : "";
-  return `<svg viewBox="0 0 120 120" aria-label="${a.name}の印" role="img"><defs>
+  return `<svg viewBox="0 0 120 120" aria-label="${a.name}のスタンプ" role="img"><defs>
 ${opt.big ? `<filter id="ink${id}"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="${a.id}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.3 1.45"/><feComposite in="SourceGraphic" operator="in"/></filter>` : ""}
 <path id="arc${id}" d="M22 60a38 38 0 0 1 76 0"/></defs>
 <g transform="rotate(${seed} 60 60)"${opt.big ? ` filter="url(#ink${id})"` : ""} fill="none" stroke="${col}">
@@ -9119,7 +9135,7 @@ function insigniaSVG(a, t, opt, tier){
   const wings = fe ? `<g fill="var(--gold)">${fe}</g><g fill="var(--gold)" transform="translate(${2*cx} 0) scale(-1 1)">${fe}</g>` : "";
   const bars = stripeBars(tier).map(([x,y,w,h]) => `<rect x="${cx+x}" y="${cy+y}" width="${w}" height="${h}" rx="1"/>`).join("");
   const st = starOf(tier), star = st ? `<polygon points="${st.map(([x,y]) => `${(cx+x).toFixed(1)},${(cy+y).toFixed(1)}`).join(" ")}"/>` : "";
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${a.name}の印（${RANKS[tier]}）">${wings}${inner}<g fill="var(--gold)">${bars}${star}</g></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${a.name}のスタンプ（${RANKS[tier]}）">${wings}${inner}<g fill="var(--gold)">${bars}${star}</g></svg>`;
 }
 function stripesMini(tier){
   if(!tier) return "";
@@ -9160,7 +9176,7 @@ async function checkinRun(){
   const n = nearest(p); HOME_POS = p;
   // 半券の「いちばん近い」と記録の帳面：ハンコを出すときはそのあとに回す（ckLater）。出さないときはすぐ
   let shown = false;
-  CK_NEAR = () => { if(shown) return; shown = true; showNearest(n); if(!demo) vlog("チェックイン", p, n); };
+  CK_NEAR = () => { if(shown) return; shown = true; showNearest(n); if(!demo) vlog("スタンプ", p, n); };
   CK_NEAR.later = false;
   try{ return await checkinDecide(p, n); } finally { if(!CK_NEAR.later) CK_NEAR(); }
 }
@@ -9188,7 +9204,7 @@ async function checkinDecide(p, n){
   }
   S.checkins.push({a:n.a.id, t:now, acc:Math.round(p.acc), term:tid});
   if(demo) S.demoClock = now;
-  say(flight ? `フライトを記録しました：${BY[flight.from].name} → ${n.a.name}` : `${placeName(n.a, n.term)}にチェックインしました。`); ckNote("");
+  say(flight ? `フライトを記録しました：${BY[flight.from].name} → ${n.a.name}` : `${placeName(n.a, n.term)}のスタンプをもらいました。`); ckNote("");
   showStamp(n.a, now, first, flight, n.term, firstTerm);
   CK_NEAR.later = true; ckLater([CK_NEAR, save, ...renderSteps()]);   // 半券・保存・描き直しはハンコの動きのあと
 }
@@ -9226,16 +9242,16 @@ const CK_TXT = {
   offline: "電波が届かないため、いまの記録を端末に保存しました。つながり次第送ります。",
   drift: "建物の中のため、現在地が少しずれているようです。",
   driftHint: "窓の近くか屋外で、もう一度押してください。",
-  already: "本日のチェックインは完了しています。続けて今日の便を記録できます。",
+  already: "今日のスタンプはもらっています。続けて今日の便を記録できます。",
   clock: "端末の日時がずれているようです。設定で『自動設定』をオンにしてください。",
   server: "サーバーで問題が起きました。少し待ってからもう一度押してください。",
-  book: "乗った便は、フライトの ＋ から記録帳に足せます。"   // 範囲の外で断られた保留の印のあと（11/26 6時40分 PM・kaizen-gemini-1126）
+  book: "乗った便は、フライトの ＋ から足せます。"   // 範囲の外で断られた保留の印のあと（11/26 6時40分 PM・kaizen-gemini-1126）
 };
 // 範囲の外：いちばん近い空港（判定の決まりの空港）までの残り。誤差が残りより大きいときは「ずれている」の文
 function ckOutText(p){
   const n = nearestBase(p), rest = Math.max(0, n.km - n.a.radius / 1000);
   if(p.acc >= 100 && p.acc / 1000 >= rest) return CK_TXT.drift + CK_TXT.driftHint;
-  return `いちばん近い${nearShort(n.a)}まであと ${rest < 10 ? rest.toFixed(1) : fmtKm(rest)} km です。空港に入るとチェックインできます。`;
+  return `いちばん近い${nearShort(n.a)}まであと ${rest < 10 ? rest.toFixed(1) : fmtKm(rest)} km です。空港に入るとスタンプをもらえます。`;
 }
 // サーバーが断った理由 → 画面の文（queued：保留していた分を送ったとき）
 function ckWhyText(reason, p, msg, queued){
@@ -9259,7 +9275,7 @@ function ckLocCard(kind, p){
   const path = kind === "precise"
     ? (ios ? `<div class="nvpath" aria-label="設定 › ${app} › 位置情報 › 正確な位置情報"><span>設定</span><i>›</i><span>${app}</span><i>›</i><span>位置情報</span><i>›</i><span>正確な位置情報</span></div>` : `<div class="nvpath" aria-label="設定 › 位置情報 › 正確な位置情報"><span>設定</span><i>›</i><span>位置情報</span><i>›</i><span>正確な位置情報</span></div>`)
     : (ios ? `<div class="nvpath" aria-label="設定 › ${app} › 位置情報"><span>設定</span><i>›</i><span>${app}</span><i>›</i><span>位置情報</span></div>` : "");
-  const t = kind === "precise" ? "空港の判定に「正確な位置情報」が必要です" : "印を押すには、位置の許可が要ります";
+  const t = kind === "precise" ? "空港の判定に「正確な位置情報」が必要です" : "スタンプをもらうには、位置の許可が要ります";
   const body = kind === "precise"
     ? `いまは大まかな位置${p && p.acc ? `（誤差 約${p.acc >= 1000 ? (p.acc / 1000).toFixed(1) + "km" : fmtKm(p.acc) + "m"}）` : ""}しか届いていないため、空港の中にいるか判定できません。${ios ? "" : "端末やブラウザの設定で、正確な位置を使えるようにしてください。"}`
     : `いまは位置の使用が許可されていません。${ios ? (NATIVE ? "" : "設定で「確認」か「許可」にしてから、このページを開き直してください。") : "ブラウザのアドレス欄の左の印から、このページの位置情報を許可してください。"}`;
@@ -9286,7 +9302,7 @@ async function checkinServer(p, n){
     const why = ckJudge(p, n, Date.now());
     if(why === "low_accuracy"){ CK_NEAR(); if(ckCoarse(p) && ckIOS()) ckLocCard("precise", p); return say(CK_TXT.drift + CK_TXT.driftHint, true); }
     if(why === "out_of_range"){ CK_NEAR(); return say(ckOutText(p), true); }
-    CK_NEAR(); obRegOpen(n); return say("印を残すには、登録が要ります（登録しないと印は押されません）。");
+    CK_NEAR(); obRegOpen(n); return say("スタンプを残すには、登録が要ります（登録しないとスタンプはもらえません）。");
   }
   p = {...p, cid:ckCid()};   // 押すたびに新しい ID（使い回した位置でも別の印として送る。data/idem）
   const why = ckJudge(p, n, Date.now());
@@ -9311,7 +9327,7 @@ function ckOptimistic(p, n, now){
   S.checkins.push(rec);
   showStamp(n.a, now, first, flight, n.term, firstTerm);   // 先にハンコ（字の書き換えはそのあと。描き直しの量を減らす）
   ckFlightBtn(flight, "wait");
-  say(flight ? `フライトを記録しました：${BY[flight.from].name} → ${n.a.name}` : `${placeName(n.a, n.term)}にチェックインしました。`); ckNote("");
+  say(flight ? `フライトを記録しました：${BY[flight.from].name} → ${n.a.name}` : `${placeName(n.a, n.term)}のスタンプをもらいました。`); ckNote("");
   track("checkin_fast", p.reuse ? "reuse" : "fresh");
   CK_NEAR.later = true; ckLater([CK_NEAR, renderHome]);   // 半券と、うしろのホームの数字だけ先に（ほかは返事のあと）
   return {rec, flight};
@@ -9332,14 +9348,14 @@ async function ckSend(p, o){
     track("checkin_fail", r.reason); if(r.reason === "server") reportClientError("checkin", r.message);
     S.checkins = S.checkins.filter(x => x !== o.rec); if(o.flight) S.flights = S.flights.filter(x => x !== o.flight);   // 先に出したハンコを取り消す（サーバーには何も残っていない）
     if($("dStamp").open) $("dStamp").close();
-    say(`印を記録できませんでした。${ckWhyText(r.reason, p, r.message)}`, true); ckNote();
+    say(`スタンプを記録できませんでした。${ckWhyText(r.reason, p, r.message)}`, true); ckNote();
     ckLater(renderSteps()); return;
   }
   track(r.again ? "checkin_again" : "checkin_ok", r.flight ? "flight" : r.terminal_id ? "terminal" : "airport");   // again：返事だけ届かなかった送り直し（成功として扱う）
   stampBuzz();   // サーバーで確定した
   // 一言はサーバーの返事で書き直す（便ができたか・場所・行事のボーナス）。今までの checkinServer と同じ文
   const bon = Array.isArray(r.bonus) ? r.bonus : [], a = BY[r.airport_id] || BY[o.rec.a], term = r.terminal_id ? TBY[r.terminal_id] : null;
-  say((r.flight && BY[r.flight.from_airport] ? `フライトを記録しました：${BY[r.flight.from_airport].name} → ${a.name}` : `${placeName(a, term)}にチェックインしました。`)
+  say((r.flight && BY[r.flight.from_airport] ? `フライトを記録しました：${BY[r.flight.from_airport].name} → ${a.name}` : `${placeName(a, term)}のスタンプをもらいました。`)
     + (keieiShown() ? bon : []).map(b => `　${b.name}：経営の資金 +${yen(b.amount)}${GAME_RELEASED ? "" : "（経営の公開後に受け取れます）"}`).join(""));
   if(bon.length) EVB = null;
   await ckRefresh();
@@ -9367,7 +9383,7 @@ async function checkinServerWait(p){
   const a = BY[r.airport_id], term = r.terminal_id ? TBY[r.terminal_id] : null;
   const flight = r.flight ? {id:r.flight.id, from:r.flight.from_airport, to:r.flight.to_airport, km:r.flight.distance_km} : null;
   const bon = Array.isArray(r.bonus) ? r.bonus : [];
-  say((flight ? `フライトを記録しました：${BY[flight.from].name} → ${a.name}` : `${placeName(a, term)}にチェックインしました。`)
+  say((flight ? `フライトを記録しました：${BY[flight.from].name} → ${a.name}` : `${placeName(a, term)}のスタンプをもらいました。`)
     + (keieiShown() ? bon : []).map(b => `　${b.name}：経営の資金 +${yen(b.amount)}${GAME_RELEASED ? "" : "（経営の公開後に受け取れます）"}`).join(""));
   if(bon.length) EVB = null;
   showStamp(a, Date.parse(r.at), r.first_airport, flight, term, r.first_terminal);
@@ -9391,9 +9407,9 @@ function showNearest(n){
   $("nearRow").hidden = false;
   const ok = n.within, el = $("nearDist");
   el.classList.toggle("ok", ok);
-  el.innerHTML = ok ? `${n.term ? esc(n.term.name) + " ・ " : ""}<i class="dot ok" aria-hidden="true"></i>判定範囲の中`
+  el.innerHTML = ok ? `${n.term ? esc(n.term.name) + " ・ " : ""}<i class="dot ok" aria-hidden="true"></i>もらえる範囲の中`
       + (NEAR_XK.includes(n.a.kind) ? `<span class="nbook">${ZKX_TITLE}に入ります</span>` : "")
-    : `<i class="dot" aria-hidden="true"></i>判定範囲の外 ・ ここから <b>${homeKm(n.km)}</b>`;
+    : `<i class="dot" aria-hidden="true"></i>もらえる範囲の外 ・ ここから <b>${homeKm(n.km)}</b>`;
   renderNearList(); nearMoreSync(); pinNearSync();
   homeState();
 }
@@ -9470,9 +9486,9 @@ function homeState(){
   const was = b.dataset.state; b.dataset.state = st;
   const off = st === "guest" || st === "out" || st === "paused";
   ck.classList.toggle("off", off);   // 押せなくはしない（押すとログインの画面・位置の調べ直し）。わけは aria-label で伝える
-  ck.setAttribute("aria-label", st === "guest" ? "チェックイン（ログインすると使えます。押すとログインの画面を開きます）" : st === "out" ? "チェックイン（判定範囲に入ると切れます。押すと位置を調べ直します）"
-    : st === "paused" ? "チェックイン（一時停止中）" : "チェックイン（半券を右へ引いて切ります。押すと確かめてから切ります）");
-  $("stubSub").innerHTML = st === "guest" ? "ログイン<br>すると使える" : st === "out" ? "範囲に入る<br>と切れる" : st === "paused" ? "一時停止中" : '<i aria-hidden="true">→</i> 右へ引いて<br>印をもらう';
+  ck.setAttribute("aria-label", st === "guest" ? "スタンプをもらう（ログインすると使えます。押すとログインの画面を開きます）" : st === "out" ? "スタンプをもらう（範囲に入るともらえます。押すと位置を調べ直します）"
+    : st === "paused" ? "スタンプをもらう（一時停止中）" : "スタンプをもらう（チケットを右へスライドします。押しても、確かめてからもらえます）");
+  $("stubSub").innerHTML = st === "guest" ? "ログイン<br>すると使える" : st === "out" ? "範囲に入る<br>ともらえる" : st === "paused" ? "一時停止中" : '<i aria-hidden="true">→</i> 右へ<br>スライド';
   bpRow(st === "in" ? n : null);
   if(NATIVE) nvGeoApply();   // iPhone のアプリ：許可しなかった人は半券の代わりに I1c
   const gate = $("homeGate"), strip = $("homeStrip"), layoutChanged = gate.hidden === guest;
@@ -9511,12 +9527,12 @@ function bpRow(n){
   dn.hidden = !done;
   if(done){
     // 電波がなく端末に保存しただけの印は「済み」と言い切らない（最後に決めるのはサーバー。design/home-airport-alt の文）
-    dn.innerHTML = `<span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>${last.queued ? "チェックインを保存しました<small class=\"q\">電波が戻ったら送ります</small>" : "本日チェックイン済み"}</span><small>${bpHM(last.t)}</small>`;
+    dn.innerHTML = `<span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>${last.queued ? "スタンプを保存しました<small class=\"q\">電波が戻ったら送ります</small>" : "今日はもらいました"}</span><small>${bpHM(last.t)}</small>`;
     BP_T = setTimeout(homeState, left + 1000);   // 30分たったら半券に戻す
   }
   const net = navigator.onLine === false; ck.classList.toggle("net", net);
-  $("stubRt").innerHTML = `<b>右へ引いて印をもらう</b><small>${net ? "電波が戻ったら、あとで送ります" : "半券を切るとチェックイン"}</small>`;
-  ck.setAttribute("aria-label", `チェックイン（${placeName(a, n.term)}。半券を右へ引いて切ります。押すと確かめてから切ります${net ? "。電波が戻ったら、あとで送ります" : ""}）`);
+  $("stubRt").innerHTML = `<b>右へスライドしてスタンプをもらう</b><small>${net ? "電波が戻ったら、あとで送ります" : "空港の中でだけもらえます"}</small>`;
+  ck.setAttribute("aria-label", `スタンプをもらう（${placeName(a, n.term)}。チケットを右へスライドします。押しても、確かめてからもらえます${net ? "。電波が戻ったら、あとで送ります" : ""}）`);
 }
 addEventListener("online", () => homeState()); addEventListener("offline", () => homeState());
 // 印のときの振動（11/26 本人「消音モードじゃないなら振動」・PM の決め方）：ブラウザから消音モードは読めないので、
@@ -9525,7 +9541,7 @@ addEventListener("online", () => homeState()); addEventListener("offline", () =>
 const VIB_KEY = "soramemo.stamp.vibrate";
 const vibCan = () => NATIVE || typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 function vibOn(){ try{ return localStorage.getItem(VIB_KEY) !== "0"; }catch(e){ return true; } }
-function vibRender(){ const row = $("vibRow"); if(!row) return; row.hidden = !vibCan(); $("vibSw").innerHTML = loSw(vibOn(), "data-vib", "印のときに振動"); }
+function vibRender(){ const row = $("vibRow"); if(!row) return; row.hidden = !vibCan(); $("vibSw").innerHTML = loSw(vibOn(), "data-vib", "スタンプのときに振動"); }
 function stampBuzz(){ if(!vibCan() || !vibOn()) return; if(NATIVE){ devCall("tap").catch(() => {}); return; } try{ navigator.vibrate(20); }catch(e){} }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-vib]"); if(!b) return;
   const on = !vibOn(); try{ localStorage.setItem(VIB_KEY, on ? "1" : "0"); }catch(_){} vibRender(); track("stamp_vibrate", on ? "on" : "off"); });
@@ -9562,7 +9578,7 @@ function showStamp(a, t, first, flight, term, firstTerm){
   try{ renderInstall(); }catch(e){}   // 最初の印のあとから「ホーム画面に追加」の帯を出す（11/26）
   const visitsNow = S.checkins.filter(c => c.a === a.id).length, tierNow = tierOf(visitsNow), tierUp = tierNow > tierOf(visitsNow - 1);
   const marks = timeMarks(t);   // 季節の印（「○の訪問」「四季がそろった」）は 11/24 に外した（却下済み「季節のスタンプ」とそろえる）
-  const note = term ? (firstTerm ? `${term.name}の印です。` : `${term.name}の印はもう持っています。訪問日として記録しました。`) + (first ? "この空港ははじめてです。" : "")
+  const note = term ? (firstTerm ? `${term.name}のスタンプです。` : `${term.name}のスタンプはもう持っています。訪問日として記録しました。`) + (first ? "この空港ははじめてです。" : "")
     : "";   // 2回目からは上の札「チェックイン」と「訪問 n回目」で分かるので、文は出さない（画面案 B3）
   const isFirst = term ? firstTerm : first;
   const shownTier = term ? 0 : tierNow;
@@ -9599,7 +9615,7 @@ function scRender(still){
   const more = o.queued ? [] : [
     o.tierUp ? `<div class="rankup">${scIc("up")}<span><b>階級が上がりました：${visitTier(o.visitsNow)}</b>${o.tierNow < TOP ? `次の${RANKS[o.tierNow + 1]}まで あと${RANK_AT[o.tierNow + 1] - o.visitsNow}回` : "最高の階級です"}</span></div>` : "",
     o.first && gameAvail() && !a.kind ? `<div class="meet">${godSVG(a)}<span><span class="gametag">エアライン経営</span><b>${godName(a)}と出会った</b>エアライン経営の「守り神」で会えます（仮の姿）</span></div>` : "",
-    a.kind === "secret" ? `<p class="xnote"><span><b>${XKIND.secret.label}</b>なぜあなたはそこに行けるの！？？？　一般の人は行けない場所です。全クリには数えない、押せた人だけの印です。写真や位置の公開は、その場の決まりに従ってください。</span></p>`
+    a.kind === "secret" ? `<p class="xnote"><span><b>${XKIND.secret.label}</b>なぜあなたはそこに行けるの！？？？　一般の人は行けない場所です。全クリには数えない、押せた人だけのスタンプです。写真や位置の公開は、その場の決まりに従ってください。</span></p>`
     : a.kind === "mil" ? `<p class="xnote"><span><b>${XKIND.mil.label}</b>基地の中には入れません。フェンスの外の公道・公園・展望できる場所から楽しんでください。航空祭などの一般公開日も、基地の案内に従ってください。ドローンは飛ばさないでください（法律で飛行が禁止されている区域があります）。</span></p>`
     : a.kind === "glider" ? `<p class="xnote"><span><b>${XKIND.glider.label}</b>グライダーが飛んでいるときは、滑走路や河川敷に入らず、関係者の案内に従ってください。</span></p>`
     : a.kind === "heli" ? `<p class="xnote"><span><b>${XKIND.heli.label}</b>公共用のヘリポートです。離着陸の場所には入らず、柵の外から楽しんでください。${ZKX_TITLE}に入ります（集めた空港の数とは別）。</span></p>`
@@ -9608,14 +9624,14 @@ function scRender(still){
   ].filter(Boolean);
   const nm = x => x.kind ? x.name : godShort(x);
   const hint = o.queued ? (flight || (!a.kind && SERVER) ? "今日の便は、電波が戻ってから記録できます" : "")
-    : flight ? `${nm(BY[flight.from])} → ${nm(a)} ${fmtKm(flight.km)}km の移動を記録しました` : a.kind ? "" : "次の空港でチェックインすると、ここからのフライトが記録されます";
+    : flight ? `${nm(BY[flight.from])} → ${nm(a)} ${fmtKm(flight.km)}km の移動を記録しました` : a.kind ? "" : "次の空港でスタンプをもらうと、ここからのフライトが記録されます";
   const fsug = !flight && !a.kind && SERVER && /^[A-Z]{3}$/.test(a.iata || "");
   const main = o.queued ? `<button class="scpill main" type="button" data-close>閉じる</button>`
     : flight ? `<button class="scpill main" type="button" data-flight="${fid(flight)}">${scIc("plane")}<span>乗った便を記録する</span></button>`
     : fsug ? `<button class="scpill main" type="button" data-fsug-open="${a.id}">${scIc("plane")}<span>今日の便を記録する</span></button>`
     : `<button class="scpill main" type="button" data-close>閉じる</button>`;
   const row = o.queued ? "" : `<div class="row2"><button class="scpill" type="button" data-share-a="${a.id}" data-share-t="${term ? term.id : ""}" data-share-at="${t}">${scIc("share")}画像で共有</button><button class="scpill" type="button" data-photo-a="${a.id}" data-photo-t="${term ? term.id : ""}" data-photo-at="${t}" data-photo-f="${flight ? fid(flight) : ""}">${scIc("cam")}写真に押す</button></div>`;
-  const st = o.queued ? `<span class="scst wait">${scIc("clock")}送信待ち</span>` : o.isFirst ? `<span class="scst first">はじめての印</span>` : `<span class="scst calm">チェックイン</span>`;
+  const st = o.queued ? `<span class="scst wait">${scIc("clock")}送信待ち</span>` : o.isFirst ? `<span class="scst first">はじめてのスタンプ</span>` : `<span class="scst calm">スタンプ</span>`;
   const qnote = o.queued ? `<b>電波が戻ったら確定します。</b><br>確定するまで、集めた空港の数には入れません` : "";
   b.className = "sc";
   b.innerHTML = `<div class="scgrab" aria-hidden="true"></div>
@@ -9751,18 +9767,18 @@ function renderHome(){
   $("focusBar").innerHTML = FOCUS === "ALL" ? "" : `<b>${FOCUS_LABEL[FOCUS]}</b>を表示中。${FOCUS}グループのフライトだけで数えています。<button class="linkbtn" id="focusOff">ノーマルに戻す</button>`;
   $("tRoutes").textContent = r.size; $("tKm").textContent = fmtKm(totalKm);
   { const nowT = demo && S.demoClock ? S.demoClock : Date.now(), d0 = new Date(nowT).toDateString();
-    mxNums([[$("hsToday"), S.checkins.filter(c => new Date(c.t).toDateString() === d0).length], [$("hsAp"), shownAirports().size], [$("hsFl"), flyOnly(focusFlights()).length]]);   // 印が増えたら繰り上がり（07）
+    mxNums([[$("hsToday"), S.checkins.filter(c => new Date(c.t).toDateString() === d0).length], [$("hsAp"), shownAirports().size], [$("hsFl"), fbSum(fbEntries()).n]]);   // 印が増えたら繰り上がり（07）
     $("hsApT").textContent = A.length; }
   homeState(); homeLocStart();
 
   const last = S.checkins[S.checkins.length-1], now = demo && S.demoClock ? S.demoClock : Date.now();
   $("inflight").innerHTML = last && (now - last.t) < RULE.maxGapH*36e5
     ? (() => { const lf = [...S.flights].reverse().find(f => f.airline), g = lf ? (ALBY[lf.airline] || {}).group : "";
-        return `<div class="inflight"${g === "JAL" || g === "ANA" ? ` data-g="${g}"` : ""}><div class="t"><b>${BY[last.a].name}</b><time>${fmtDT(last.t)}</time></div><p>次の空港でチェックインすると、ここからのフライトが記録されます。</p></div>`; })() : "";
+        return `<div class="inflight"${g === "JAL" || g === "ANA" ? ` data-g="${g}"` : ""}><div class="t"><b>${BY[last.a].name}</b><time>${fmtDT(last.t)}</time></div><p>次の空港でスタンプをもらうと、ここからのフライトが記録されます。</p></div>`; })() : "";
 
   const rec = [...v.entries()].sort((x,y)=>y[1]-x[1]).slice(0,6);
   $("recent").innerHTML = rec.length ? rec.map(([id,t]) => `<button class="cell got" data-a="${id}"><div class="slot">${stampSVG(BY[id], t)}</div><div class="nm">${stripesMini(tierOf(S.checkins.filter(c => c.a === id).length))}${BY[id].name}</div></button>`).join("")
-    : `<p class="none">まだ印はありません。空港に着いたらチェックインしてください。</p>`;
+    : `<p class="none">まだスタンプはありません。空港に着いたら、もらってください。</p>`;
   const as = achState(), tn = titleName();
   $("titlePill").hidden = !tn; $("titlePill").textContent = tn ? `称号　${tn}` : "";
   $("streak").innerHTML = S.checkins.length ? `毎月の連続記録 <b>${as.curStreak}か月</b>（最長 ${as.bestStreak}か月）` : "";
@@ -9781,7 +9797,7 @@ const zkRegionList = rg => { const r = REGION.find(x => x[0] === rg); return r ?
 function zkTile(a, o){
   const c = code(a), jp = /[^\x00-\x7f]/.test(c), n = o.n || 0, on = o.on, memo = !on && !a.kind && !demo && obMemo().has(a.id);   // 行ったことがある（メモ・案B）：印のない空港を淡く
   const ft = on ? `${o.total ? "" : ZK_CHECK}${o.total ? "計" : ""}<b>${n}</b>回` : memo ? `<i class="zk-memo" aria-hidden="true"></i>メモ` : `${ZK_YET}まだ`;   // 行った順は行った空港だけなので ✓ の丸を出さない
-  const lbl = `${a.name}、${on ? (o.total ? "計" : "") + n + "回" : memo ? "印はまだ・行ったことがある（メモ）" : "まだ"}`;
+  const lbl = `${a.name}、${on ? (o.total ? "計" : "") + n + "回" : memo ? "スタンプはまだ・行ったことがある（メモ）" : "まだ"}`;
   return `<button class="zk-ap${on ? "" : " no"}${memo ? " memo" : ""}${o.dim ? " dim" : ""}" type="button" data-zka="${a.id}" style="--c:${zkCol(regionOf(a))}" aria-label="${esc(lbl)}${o.sub ? "、" + esc(o.sub) : ""}">
     <span class="cd${jp ? " jp" : ""}">${esc(jp ? godShort(a) : c)}</span><span class="nm${jp ? " nc" : ""}">${jp ? "コードなし" : esc(godShort(a))}${o.pend ? `<small class="pend">便が未記録</small>` : ""}</span>${o.sub ? `<span class="sb">${esc(o.sub)}</span>` : ""}<span class="ft">${ft}</span></button>`;
 }
@@ -9827,7 +9843,7 @@ function zkRegionHTML(v, vc, shown, fa, ua){
   if(!n){
     const near = HOME_POS ? A.map(a => [a, km(HOME_POS, a)]).sort((x, y) => x[1] - y[1])[0] : null;
     hero = `<div class="zk-hero first"><div class="ht"><span class="lab">集めた空港</span><b class="num">0</b><span class="u">/ ${A.length}</span></div>
-      <p class="fx">空港でチェックインすると、ここに印が付きます。</p>${near ? `<button class="zk-near" type="button" data-zk-near="${near[0].id}"><span>いちばん近い</span><b>${esc(godShort(near[0]))}</b><small>${fmtKm(near[1])}km</small><span aria-hidden="true">›</span></button>` : ""}</div>`;
+      <p class="fx">空港でスタンプをもらうと、ここに付きます。</p>${near ? `<button class="zk-near" type="button" data-zk-near="${near[0].id}"><span>いちばん近い</span><b>${esc(godShort(near[0]))}</b><small>${fmtKm(near[1])}km</small><span aria-hidden="true">›</span></button>` : ""}</div>`;
   } else {
     hero = `<div class="zk-hero"><div class="ht"><span class="lab">${FOCUS === "ALL" ? "集めた空港" : FOCUS + "で集めた空港"}</span><b class="num" id="bookProg">${n}</b><span class="u">/ ${A.length}</span><span class="side">まだ ${A.length - n} 空港</span></div>
       <div class="rg">${rgs.map(r => `<div><span class="t"><span>${r.rg}</span><span>${r.got}<small>/${r.list.length}</small></span></span><span class="b"><i style="width:${Math.round(r.got / r.list.length * 100)}%;background:${zkCol(r.rg)}"></i></span></div>`).join("")}</div></div>`;
@@ -9891,7 +9907,7 @@ function zkMapHTML(v, vc, shown){
 // 行った順：はじめて押した日の新しい順。見出しは月、日付は枠の中。回数は「計」（その日の回数に読めないように）
 function zkChronHTML(v, vc, shown){
   const first = [...v.entries()].filter(([id]) => shown.has(id) && BY[id]).sort((x, y) => y[1] - x[1]);
-  if(!first.length) return `<div class="vwcard"><p class="none" style="margin:0">まだ印はありません。空港でチェックインすると、はじめて押した日の順に並びます。</p></div>`;
+  if(!first.length) return `<div class="vwcard"><p class="none" style="margin:0">まだスタンプはありません。空港でもらうと、はじめてもらった日の順に並びます。</p></div>`;
   const groups = []; for(const [id, t] of first){ const d = new Date(t), k = `${d.getFullYear()}年${d.getMonth() + 1}月`; if(!groups.length || groups[groups.length - 1][0] !== k) groups.push([k, []]); groups[groups.length - 1][1].push([id, t]); }
   return `<p class="zk-lead">はじめて押した日の順。新しい日が上です。</p>` + groups.map(([k, list]) => `<h3 class="zk-mon">${k}<small>${list.length}空港</small></h3>
     <div class="zk-grid">${list.map(([id, t]) => { const d = new Date(t); return zkTile(BY[id], { on:true, n:vc.get(id) || 1, total:true, sub:`${d.getMonth() + 1}月${d.getDate()}日` }); }).join("")}</div>`).join("");
@@ -10117,9 +10133,9 @@ function renderZkKigou(){
   const box = $("bookKigou"); if(!box || box.dataset.done) return; box.dataset.done = "1";
   const hnd = IATA.HND, oim = IATA.OIM || A[0], t1 = TERMS[0], tc = zkCol("関東");
   box.innerHTML = `${ZK_BACK_MAIN}<div class="book-head"><h2>記号の意味</h2></div>
-    <div class="zk-kg"><div class="zk-ap" style="--c:${tc}"><span class="cd">${esc(code(hnd))}</span><span class="nm">${esc(godShort(hnd))}</span><span class="ft">${ZK_CHECK}<b>3</b>回</span></div><p><b>行った空港</b>✓ と、チェックインした回数。押すと空港のページを開きます。</p></div>
+    <div class="zk-kg"><div class="zk-ap" style="--c:${tc}"><span class="cd">${esc(code(hnd))}</span><span class="nm">${esc(godShort(hnd))}</span><span class="ft">${ZK_CHECK}<b>3</b>回</span></div><p><b>行った空港</b>✓ と、スタンプをもらった回数。押すと空港のページを開きます。</p></div>
     <div class="zk-kg"><div class="zk-ap no" style="--c:${tc}"><span class="cd">${esc(code(oim))}</span><span class="nm">${esc(godShort(oim))}</span><span class="ft">${ZK_YET}まだ</span></div><p><b>まだの空港</b>点線の丸。名前は読めます。押すと、どこで押せるかが分かります。</p></div>
-    <div class="zk-kg"><div class="zk-ap" style="--c:${tc}"><span class="cd">${esc(t1.iata)}<small class="tg">${esc(t1.tag)}</small></span><span class="nm">${esc(zkTermName(t1))}</span><span class="ft">${ZK_CHECK}<b>2</b>回</span></div><p><b>ターミナル</b>大きな6空港（${TERM_AIRPORTS.length}空港・${TERMS.length}こ）の印。86 の数に入りません。</p></div>
+    <div class="zk-kg"><div class="zk-ap" style="--c:${tc}"><span class="cd">${esc(t1.iata)}<small class="tg">${esc(t1.tag)}</small></span><span class="nm">${esc(zkTermName(t1))}</span><span class="ft">${ZK_CHECK}<b>2</b>回</span></div><p><b>ターミナル</b>大きな6空港（${TERM_AIRPORTS.length}空港・${TERMS.length}こ）のスタンプ。86 の数に入りません。</p></div>
     <div class="zk-kg"><div class="zk-tsm" style="--c:${tc}"><span>関東</span></div><p><b>右端のツメ</b>9つの地方。押すとその地方の扉へ飛びます。${keieiShown() ? "地方の色は空港の守り神の色です。" : "地方ごとに色を分けています。"}</p></div>
     <div class="zk-kg"><div class="zk-ap dim" style="--c:${tc}"><span class="cd">${esc(code(hnd))}</span><span class="nm">${esc(godShort(hnd))}</span><span class="ft">${ZK_CHECK}<b>3</b>回</span></div><p><b>薄い枠</b>JAL・ANA だけを表示しているとき、そのグループの便で行っていない空港。</p></div>
     <p class="zk-lead">日付は「2026年11月1日」の形で書きます。</p>`;
@@ -10127,15 +10143,15 @@ function renderZkKigou(){
 /* ---------- 見方の切り替え（図鑑・フライト・運用）。選んだ見方は端末に覚える ---------- */
 const VIEWS = {
   book: [["region", "地方別"], ["map", "地図"], ["chron", "行った順"]],   // 11/9 の決定：タイル・地方・案内標は地方別に、年代記は行った順に（id は今のまま）
-  log: [["diary", "日誌"], ["map", "地図"], ["year", "年のまとめ"]],   // 11/11 の決定（画面案 07）：搭乗券・案内板・文字だけ・カレンダー・路線→日誌、月ごと・高度→年のまとめ、修行→修行のタブ
-  ops: [["board", "案内板"], ["day", "1日の山"], ["runway", "滑走路"], ["ontime", "定時"], ["art", "空の道すじ"], ["strip", "短冊"], ["photo", "撮る人"]],
+  log: [["diary", "乗った便"], ["map", "地図"], ["year", "年のまとめ"]],   // 11/11 の決定（画面案 07）：搭乗券・案内板・文字だけ・カレンダー・路線→日誌、月ごと・高度→年のまとめ、修行→修行のタブ
+  ops: [["board", "案内板"], ["day", "1日の山"], ["runway", "滑走路"], ["ontime", "定時"], ["art", "空の道すじ"], ["strip", "次の飛行機"], ["photo", "撮る人"]],
   // 11/16 の決定（design/ops-split 2版）：運用タブの「機体」の側の見方。空港の側は ops のまま
   opsp: [["recent", "最近見た"], ["special", "特別塗装機"]],
 };
 const VIEW_DEF = { book:"region", log:"diary", ops:"runway", opsp:"recent" };
 // 見方の説明（鉛筆のシートと表示の編集の1枚で、全部の行に1行。OFF でも残す。画面案 design/view-settings の 2版）
 const VIEW_DESC = {
-  book: { region:"9地方のツメと扉で並べる", map:"日本地図に印", chron:"行った日ごとに新しい順" },
+  book: { region:"9地方のツメと扉で並べる", map:"日本地図にスタンプ", chron:"行った日ごとに新しい順" },
   log: { diary:"1便1行・月の見出し", map:"何度も乗った区間ほど太い線", year:"便・路線・距離・空の上" },
   ops: { board:"出発・到着の便を案内板の形で", day:"1時間ごとの便の数と遅れ", runway:"いまの運用と使う滑走路", ontime:"便の定時の割合", art:"全機の航跡を重ねる", strip:"次の離着陸を1便1枚で", photo:"撮影地と次に来る機体" },
   opsp: { recent:"この端末で開いた機体", special:"いま飛んでいる・この先（予想）" },
@@ -10156,7 +10172,7 @@ function demoLoRestore(){ try{ const raw = localStorage.getItem(DEMO_LO_BAK); if
 demoLoRestore();
 const TAB_ALL = ["home", "book", "log", "sg", "ops", "stats"], TAB_NAME = { home:"ホーム", book:"図鑑", log:"フライト", sg:"修行", ops:"いまの空港", stats:"成績" };
 const LO_BLOCKS = {
-  home: [["persona", "いちばん上のカード", "撮影・修行の構成のときに出るカード。いつもいちばん上", true], ["ride", "これから乗る便", "便名を入れると機体を調べる"], ["pins", "ピン止めした空港", "ピン止めが1つ以上あるときだけ出ます"], ["event", "イベントのお知らせ"], ["tally", "これまでの記録", "空港・路線・距離の数"], ["recent", "最近の印"]],
+  home: [["persona", "いちばん上のカード", "撮影・修行の構成のときに出るカード。いつもいちばん上", true], ["ride", "これから乗る便", "便名を入れると機体を調べる"], ["pins", "ピン止めした空港", "ピン止めが1つ以上あるときだけ出ます"], ["event", "イベントのお知らせ"], ["tally", "これまでの記録", "空港・路線・距離の数"], ["recent", "最近のスタンプ"]],
   opsb: [["alerts", "遅れ・ダイバートのお知らせ"], ["map", "地図と近くを飛ぶ機体"], ["spots", "撮影地"], ["curfew", "門限のある時間"], ["ga", "ゴーアラウンド（推定）"]],
   stats: [["passport", "これまでのパスポート"], ["fleet", "乗った機体"], ["airline", "航空会社別"], ["status", "修行の画面への入口", "今のポイントだけ。押すと修行の画面"], ["thatday", "あの日の空"]],   // 11/24：修行のまとめ・ステータスの目安は外した（入口1枚に）
 };
@@ -10311,7 +10327,7 @@ function extraGrid(k, xv, vc){
   if(k === "secret"){ const got = list.filter(a => xv.has(a.id)); list = got.length < list.length ? [...got, list.find(a => !xv.has(a.id))] : got; }   // シークレットは押したものと「？？？」1つだけ（いくつあるかを出さない）
   return `<div class="grid">${list.map(a => xv.has(a.id)
         ? `<button class="cell got" data-a="${a.id}"><div class="slot">${stampSVG(a, xv.get(a.id))}${(vc.get(a.id)||0) > 1 ? `<span class="vcount">×${vc.get(a.id)}</span>` : ""}</div><div class="nm">${a.name}</div></button>`
-        : `<div class="cell"><div class="slot">${k === "secret" ? `<svg viewBox="0 0 120 120" class="empty-slot" aria-label="まだ押していない秘密の印" role="img"><circle cx="60" cy="60" r="50"/><text x="60" y="72" text-anchor="middle" font-size="34">？</text></svg>` : emptySVG(a)}</div><div class="nm">${k === "secret" ? "？？？" : a.name}<br><small>${k === "secret" ? "？" : a.pref}</small></div></div>`).join("")}</div>`;
+        : `<div class="cell"><div class="slot">${k === "secret" ? `<svg viewBox="0 0 120 120" class="empty-slot" aria-label="まだ押していない秘密のスタンプ" role="img"><circle cx="60" cy="60" r="50"/><text x="60" y="72" text-anchor="middle" font-size="34">？</text></svg>` : emptySVG(a)}</div><div class="nm">${k === "secret" ? "？？？" : a.name}<br><small>${k === "secret" ? "？" : a.pref}</small></div></div>`).join("")}</div>`;
 }
 document.addEventListener("toggle", e => { const d = e.target; if(!d.matches || !d.matches("details.xgrp")) return;
   const k = d.dataset.xk; if(d.open){ XB_OPEN.add(k);
@@ -10338,7 +10354,7 @@ function setLogSeg(s){
 }
 $("flAdd").onclick = () => { setLogSeg("book"); hintShow("mf"); trackScreen("log_book"); window.scrollTo(0, 0); const ap = fsugAirport();
   if(ap){ fsugRenderBook(ap); return; }   // 今日の便の候補があれば、それを上に（手で入れる欄はその下）
-  $("fsugBook").hidden = true; const m = $("mFrom"); if(m){ m.scrollIntoView({ block:"center" }); m.focus({ preventScroll:true }); } };
+  $("fsugBook").hidden = true; const m = $("mNo"); if(m){ m.scrollIntoView({ block:"center" }); m.focus({ preventScroll:true }); } };
 $("fbBack").onclick = () => { setLogSeg("list"); window.scrollTo(0, 0); };
 /* 「空の上」（11/20 PM・data/flight-actual）：実際の出発・到着（act_src があるとき）の差。ないときは今までどおりチェックインの時刻の差で「目安」
    act_src：odpt＝航空会社の運航情報・adsb＝機体の位置からの推定・timetable＝時刻表の定刻（推定） */
@@ -10423,7 +10439,7 @@ function fbRowHTML(e){
 // 日誌：年をまたいで1本につながる。年が変わる所に年の帯（便の数・距離・押すと年のまとめ）
 function fbDiaryHTML(es){
   if(!es.length && SERVER && user && !demo && SRV_ST) return `<div class="fbnone" role="status"><p>${SRV_ST === "err" ? "記録を読み込めませんでした。" : "記録を読み込んでいます…"}</p>${SRV_ST === "err" ? `<p class="hint">記録は消えていません。電波が戻ると、読み直します。</p>` : ""}</div>`;
-  if(!es.length) return `<div class="fbnone"><p>まだフライトはありません。</p><p class="hint">出発する空港と着いた空港の両方でチェックインすると、ここに1便ずつ記録されます。乗った便は右上の ＋ からも足せます。</p></div>`;
+  if(!es.length) return `<div class="fbnone"><p>まだフライトはありません。</p><p class="hint">出発する空港と着いた空港の両方でスタンプをもらうと、ここに1便ずつ記録されます。乗った便は右上の ＋ からも足せます。</p></div>`;
   const shown = es.slice(0, FL_SHOW), top = fbYOf(es[0]), groups = [];
   for(const e of shown){ const y = fbYOf(e), m = new Date(e.t).getMonth(), g = groups[groups.length - 1];
     if(g && g.y === y && g.m === m) g.rows.push(e); else groups.push({ y, m, rows:[e] }); }
@@ -10479,7 +10495,7 @@ function fbMapHTML(es){
       <ul class="fbrows">${[...sel.fly, ...sel.car].sort((x, y) => y.t - x.t).map(fbRowHTML).join("")}</ul></div>`; }
   return `<div class="fbmapc"><div class="fbleaf" id="fbLeaf" aria-hidden="true"></div><svg id="map" class="fbsvg" viewBox="0 0 400 420" role="img" aria-label="${FB_Y}年に飛んだ線と空港の地図"></svg><span class="mcred">地図：国土地理院${rts.some(r => r.fly.length && fbTrackOf(r)) ? `・航跡：${ADSB_A}（ODbL）` : ""}</span></div>
     <div class="fbcard fblg"><div class="lgrow"><small>太さ＝回数</small>${[2, 4, 6].map(n => `<span><i style="height:${fbW(n)}px"></i>${n}回</span>`).join("")}${hasCar ? `<span><i class="dash"></i>車など</span>` : ""}${fbBookRts(es).length ? `<span><i class="bdot" aria-hidden="true"></i>手で記録</span>` : ""}</div>
-      <div class="lgbot">${top ? `<div><small>いちばん太い線</small><b>${fbRtName(top.k)}（${top.fly.length}回）</b></div>` : `<div><small>${fbBookRts(es).length ? "チェックインでできた線は、まだありません" : "この年に飛んだ線はまだありません"}</small></div>`}<button class="fbpill" id="shareMap" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>画像で共有</button></div></div>
+      <div class="lgbot">${top ? `<div><small>いちばん太い線</small><b>${fbRtName(top.k)}（${top.fly.length}回）</b></div>` : `<div><small>${fbBookRts(es).length ? "スタンプでできた線は、まだありません" : "この年に飛んだ線はまだありません"}</small></div>`}<button class="fbpill" id="shareMap" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>画像で共有</button></div></div>
     ${selHTML}
     ${flyRts.length ? `<h3 class="fbh">乗った区間<small>${flyRts.length}区間・太い順</small></h3>
       <div class="fbcard"><ul class="fbrts">${flyRts.map(fbRtRow).join("")}</ul></div>` : ""}
@@ -10554,7 +10570,7 @@ function renderLog(){
   const mkm = mlAll.reduce((s,m)=>s+km(BY[m.from],BY[m.to]),0);
   const mdup = recMerged().dup;
   $("manualList").innerHTML = ml.length ? `<h3>手で記録したフライト　${mlAll.length}件 ${fmtKm(mkm)}km</h3>` + ml.map(m => passHTML({ from:m.from, to:m.to, airline:m.airline && ALBY[m.airline] ? m.airline : null, km:km(BY[m.from],BY[m.to]),
-        badges:`<span class="badge">手入力</span>${m.airline && ALBY[m.airline] ? `<span class="alb">${ALBY[m.airline].short}</span>` : ""}${m.no ? `<span class="badge">${esc(lgNo(m))}</span>` : ""}${mdup.has(m) ? `<span class="badge">日誌ではチェックインの便と1便に</span>` : ""}`, stub:stubDate(m.d.replaceAll("-","/")) })).join("") + (mlAll.length > ml.length ? `<button class="btn2" id="mlMore" style="width:100%;margin-top:10px">もっと見る（残り${mlAll.length - ml.length}件）</button>` : "") : "";
+        badges:`<span class="badge">手入力</span>${m.airline && ALBY[m.airline] ? `<span class="alb">${ALBY[m.airline].short}</span>` : ""}${m.no ? `<span class="badge">${esc(lgNo(m))}</span>` : ""}${mdup.has(m) ? `<span class="badge">一覧ではスタンプの便と1便に</span>` : ""}`, stub:stubDate(m.d.replaceAll("-","/")) })).join("") + (mlAll.length > ml.length ? `<button class="btn2" id="mlMore" style="width:100%;margin-top:10px">もっと見る（残り${mlAll.length - ml.length}件）</button>` : "") : "";
   renderIntl();
 }
 // 日誌を下へ送ると、上の年が今見ている年に変わる（年の帯を過ぎたら）
@@ -10589,7 +10605,7 @@ function fbGoYear(y){
 function fbOpenYears(){
   const ys = fbYears(FB_ES);
   $("dFbYearsBody").innerHTML = `<div class="fbsh"><h3>年を選ぶ</h3><button type="button" class="fbx-close" data-fbclose="dFbYears" aria-label="閉じる">×</button></div>
-    <p class="hint">日誌は、その年の頭（いちばん新しい便）へ飛びます。前後の年の便も続けて見られます。地図と年のまとめは、選んだ年だけになります。</p>
+    <p class="hint">一覧は、その年の頭（いちばん新しい便）へ飛びます。前後の年の便も続けて見られます。地図と年のまとめは、選んだ年だけになります。</p>
     <ul class="fbrts">${ys.map(y => { const st = fbSum(FB_ES.filter(e => fbYOf(e) === y)); return `<li><button type="button" data-fbypick="${y}" aria-pressed="${y === FB_Y}"><span><b>${y}年</b><small>${st.n}便・${fmtKm(st.km)} km${st.car ? `・車など ${st.car}` : ""}</small></span><em aria-hidden="true">›</em></button></li>`; }).join("")}</ul>`;
   $("dFbYears").showModal();
 }
@@ -10610,7 +10626,7 @@ function fbOpenView(key){
   const mi = routeMiles(e.from, e.to, e.km);
   const tiles = e.kind === "car"
     ? `<div class="fbtile"><small>距離（空港どうしの直線）</small><div><b>${fmtKm(e.km)}</b><small>km</small></div></div><div class="fbtile"><small>空の上</small><div><b>—</b></div><small class="s">便・空の上・距離には入れません</small></div>`
-    : `<div class="fbtile"><small>空の上</small><div>${e.min != null ? fbDur(e.min) : "<b>—</b>"}</div>${e.kind === "fly" ? `<small class="s">${e.src ? FB_SRC_TXT[e.src] : "目安・チェックインの時刻から"}</small>` : `<small class="s">記録帳の便（時刻なし）</small>`}</div>
+    : `<div class="fbtile"><small>空の上</small><div>${e.min != null ? fbDur(e.min) : "<b>—</b>"}</div>${e.kind === "fly" ? `<small class="s">${e.src ? FB_SRC_TXT[e.src] : "目安・スタンプの時刻から"}</small>` : `<small class="s">手で残した便（時刻なし）</small>`}</div>
        <div class="fbtile"><small>距離</small><div><b>${fmtKm(e.km)}</b><small>km</small></div><small class="s">区間 ${fmtKm(mi.mi)} マイル</small></div>
        ${e.kind === "fly" ? `<button type="button" class="fbtile fvac" id="fvAc" disabled><small>機体</small><div><b id="fvReg">—</b></div><small class="s" id="fvType">記録がありません</small></button>
        <div class="fbtile"><small>座席</small><div><b>${f.seat ? esc(f.seat) : "—"}</b></div><small class="s">${f.seat ? "記録した席" : "記録がありません"}</small></div>` : ""}`;
@@ -10619,7 +10635,7 @@ function fbOpenView(key){
       ${e.kind !== "book" ? `<button type="button" class="fbicon" id="fvEdit" data-fvedit="${e.key}" aria-label="便を記録・直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>` : ""}</div>
     <div class="fbcard fvhead"><p class="when">${esc(head)}</p>
       <div class="codes"><div><b>${esc(code(a))}</b><span>${esc(godShort(a))}</span></div><i aria-hidden="true">→</i><div class="r"><b>${esc(code(b))}</b><span>${esc(godShort(b))}</span></div></div>
-      ${e.kind === "fly" ? `<div class="times"><span><small>出発</small><b>${hmOf(fbDepAt(f))}</b></span><span><small>到着</small><b>${hmOf(f.actSrc ? f.actArr : f.arr)}</b></span></div>${f.actSrc ? `<p class="fvsrc">チェックイン ${hmOf(f.dep)}〜${hmOf(f.arr)}</p>` : ""}${f.man ? `<p class="fvsrc">手で足した同じ便の記録と、1便にまとめています</p>` : ""}` : e.kind === "car" ? `<p class="fbcarline"><span class="fbcar">車など</span>空港のあいだを車などで移動しました</p>` : ""}</div>
+      ${e.kind === "fly" ? `<div class="times"><span><small>出発</small><b>${hmOf(fbDepAt(f))}</b></span><span><small>到着</small><b>${hmOf(f.actSrc ? f.actArr : f.arr)}</b></span></div>${f.actSrc ? `<p class="fvsrc">スタンプ ${hmOf(f.dep)}〜${hmOf(f.arr)}</p>` : ""}${f.man ? `<p class="fvsrc">手で足した同じ便の記録と、1便にまとめています</p>` : ""}` : e.kind === "car" ? `<p class="fbcarline"><span class="fbcar">車など</span>空港のあいだを車などで移動しました</p>` : ""}</div>
     <div class="fbtiles">${tiles}</div>
     ${fbMiniMap(e)}
     <h3 class="fbh">この区間の${e.kind === "car" ? "移動" : "便"}<small>${esc(godShort(a))} ⇄ ${esc(godShort(b))}</small><em>${sameRt.length}回</em></h3>
@@ -10702,12 +10718,12 @@ function renderOverall(){
   if(!$("overallBox")) return;
   const fl = S.flights, km = fl.reduce((x, f) => x + f.km, 0), rt = new Set(fl.map(f => [f.from, f.to].sort((p, q) => p - q).join("-")));
   const cell = (n, u) => `<div><div class="n">${n}</div><div class="u">${u}</div></div>`;
-  $("overallBox").innerHTML = `${cell(visited().size, "空港")}${cell(rt.size, "路線")}${cell(fl.length, "フライト")}${cell(fmtKm(km), "km")}${cell(S.checkins.length, "チェックイン")}`;
+  $("overallBox").innerHTML = `${cell(visited().size, "空港")}${cell(rt.size, "路線")}${cell(fl.length, "フライト")}${cell(fmtKm(km), "km")}${cell(S.checkins.length, "スタンプ")}`;
 }
 let YEAR = null;
 function renderYears(){
   const ys = [...new Set([...S.checkins.map(c => new Date(c.t).getFullYear()), ...S.flights.map(f => new Date(f.arr).getFullYear())])].sort((a,b) => b - a);
-  if(!ys.length){ if(!$("yrTabs")) return; $("yrTabs").innerHTML = ""; $("yrBody").innerHTML = `<p class="none">チェックインすると、年ごとの記録がここに出ます。</p>`; return; }
+  if(!ys.length){ if(!$("yrTabs")) return; $("yrTabs").innerHTML = ""; $("yrBody").innerHTML = `<p class="none">スタンプをもらうと、年ごとの記録がここに出ます。</p>`; return; }
   if(!ys.includes(YEAR)) YEAR = ys[0];
   if(!$("yrTabs")) return;
   $("yrTabs").innerHTML = ys.map(y => `<button data-year="${y}" aria-pressed="${y === YEAR}">${y}年</button>`).join("");
@@ -10719,7 +10735,7 @@ function renderYears(){
   const months = new Set(cs.map(c => new Date(c.t).getMonth())).size;
   const top = [...cs.reduce((m,c) => m.set(c.a, (m.get(c.a)||0) + 1), new Map())].sort((a,b) => b[1] - a[1])[0];
   const cell = (n, u) => `<div><div class="n">${n}</div><div class="u">${u}</div></div>`;
-  $("yrBody").innerHTML = `<div class="yrgrid">${cell(ap.size,"空港")}${cell(fresh.length,"新しい空港")}${cell(cs.length,"チェックイン")}${cell(fs.length,"フライト")}${cell(fmtKm(kmY),"km")}${cell(months,"チェックインした月")}</div>`
+  $("yrBody").innerHTML = `<div class="yrgrid">${cell(ap.size,"空港")}${cell(fresh.length,"新しい空港")}${cell(cs.length,"スタンプ")}${cell(fs.length,"フライト")}${cell(fmtKm(kmY),"km")}${cell(months,"スタンプをもらった月")}</div>`
     + (top ? `<p class="alnote">いちばん訪れた空港：${BY[top[0]].name}（${top[1]}回）</p>` : "");
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-year]"); if(b){ YEAR = +b.dataset.year; renderYears(); renderYearPlus(); renderStatus(); } });
@@ -10918,9 +10934,9 @@ function fsugPlan(x){
 function fsugConfirm(x){
   FSUG.cur = x; const p = fsugPlan(x), b = $("dFsugBody"), from = IATA[x.from], to = IATA[x.to];
   const hm = x.newTime ? `${esc(x.time)}<small>（${x.kind === "done" ? "実際" : "見込み"} ${esc(x.newTime)}）</small>` : esc(x.time);
-  const note = p.how === "plan" ? (x.dir === "dep" ? `${esc(nearShort(to))}でチェックインすると、このフライトにこの便名が付きます。` : `${esc(nearShort(to))}でチェックインすると、このフライトにこの便名が付きます。`)
-    : p.how === "set" ? `今日の${esc(nearShort(from))}からのフライト（チェックインの記録）に、この便名を付けます。`
-    : `日誌に今日の便として残します（印・路線の数には入りません）。`;
+  const note = p.how === "plan" ? (x.dir === "dep" ? `${esc(nearShort(to))}でスタンプをもらうと、このフライトにこの便名が付きます。` : `${esc(nearShort(to))}でスタンプをもらうと、このフライトにこの便名が付きます。`)
+    : p.how === "set" ? `今日の${esc(nearShort(from))}からのフライト（スタンプの記録）に、この便名を付けます。`
+    : `今日乗った便として残します（スタンプ・路線の数には入りません）。`;
   b.innerHTML = `<div class="sph"><span class="grab" aria-hidden="true"></span><button class="spx" type="button" data-close aria-label="閉じる">×</button></div>
     <h3 id="fsugT" class="fsugt">この便で記録しますか</h3>
     <div class="fscard">${fsugTag(x.airline)}<b class="fsbig">${esc(x.no.slice(0, 2))}<span>${esc(x.no.slice(2))}</span></b><p class="fsrt2">${esc(from.name)} → ${esc(to.name)}</p>
@@ -10941,7 +10957,7 @@ async function fsugGo(){
       const { error } = await sb.rpc("set_flight_airline", { p_flight_id:p.f.id, p_airline:x.airline, p_flight_no:x.no }); if(error) return fail("記録できませんでした。電波のよい場所でもう一度押してください。"); }
     p.f.airline = x.airline; p.f.no = x.no; if(!SERVER || demo) save();
   } else {
-    if(S.manual.some(y => y.from === from.id && y.to === to.id && y.d === day && (!y.airline || y.airline === x.airline))) return fail("この便は、もう日誌にあります。");
+    if(S.manual.some(y => y.from === from.id && y.to === to.id && y.d === day && (!y.airline || y.airline === x.airline))) return fail("この便は、もう入っています。");
     if(SERVER && !demo){ if(navigator.onLine === false) return fail("電波がないため記録できませんでした。つながってからもう一度押してください。");
       const { error } = await mfInsert({ from_airport:from.id, to_airport:to.id, flown_on:day, airline:x.airline, fare:null, price:null }, x.no, "fsug"); if(error) return fail("記録できませんでした。電波のよい場所でもう一度押してください。");
       formCidDone("fsug"); await reload(); }
@@ -11098,10 +11114,10 @@ $("mAdd").onclick = async () => {
   if(f===t){ m.textContent="出発と到着に同じ空港は選べません。"; m.className="msg err"; return; }
   const nw = { from:f, to:t, days:[d], airline:$("mAirline").value || null, no:mNoValue() };
   if(S.flights.some(x => !isCar(x) && recSame(recOfF(x), nw)) || S.manual.some(x => recSame(recOfM(x), nw) === 2)){   // 手入力どうしは便名まで同じときだけ（便名なしの2回目は、同じ日の往復などの別の記録）
-    m.textContent = "この便は、もう日誌にあります。同じ日にこの区間をもう1回乗ったときは、両方の便に便名を入れると別の便として足せます。"; m.className = "msg err"; return; }
-  const done = () => { m.textContent=`${BY[f].name} → ${BY[t].name} を日誌に追加しました。`; m.className="msg"; };
+    m.textContent = "この便は、もう入っています。同じ日にこの区間をもう1回乗ったときは、両方の便に便名を入れると別の便として足せます。"; m.className = "msg err"; return; }
+  const done = () => { m.textContent=`${BY[f].name} → ${BY[t].name} を乗った便に追加しました。`; m.className="msg"; };
   if(SERVER && !demo){
-    if(!user){ MF_PEND = Date.now(); m.textContent = "登録（無料）すると、この便が残ります。"; m.className = "msg"; track("first3", "flight_login"); authOpen("login", "way"); return; }   // 入れた内容は欄に残っているので、登録のあとそのまま足す
+    if(!user){ MF_PEND = Date.now(); m.textContent = "登録（無料）すると、この便が残ります。"; m.className = "msg"; track("first3", "flight_login"); authOpen("login", "way", "flight"); return; }   // 入れた内容は欄に残っているので、登録のあとそのまま足す
     const first = !S.manual.length && !S.flights.length;
     const row = {from_airport:f, to_airport:t, flown_on:d, airline:$("mAirline").value || null, fare: $("mFare").hidden ? null : ($("mFare").value || null), price:priceOf($("mPrice").value)}, no = mNoValue();
     const { error } = await mfInsert(row, no, "mAdd");   // 押し直しても1行（data/idem）・便名つき（移行202）
@@ -11163,7 +11179,7 @@ $("iAdd").onclick = async () => {
   const err = t => { m.textContent = t; m.className = "msg err"; };
   if(!dep || !arr) return err(!dep && !arr ? "出発と到着の空港が見つかりません。「羽田」「ソウル」「ICN」のように入れてください。" : `${!dep ? "出発" : "到着"}の空港が見つかりません。候補から選ぶか、空港の記号（3文字）を入れてください。`);
   if(!d) return err("搭乗日を選んでください。");
-  if(!!IATA[dep] === !!IATA[arr]) return err(IATA[dep] ? "日本の空港どうしは、上の欄から日誌に追加してください。" : "日本の空港をどちらかに入れてください（そらメモは日本発着の便を記録します）。");
+  if(!!IATA[dep] === !!IATA[arr]) return err(IATA[dep] ? "日本の空港どうしは、上の欄から追加してください。" : "日本の空港をどちらかに入れてください（そらメモは日本発着の便を記録します）。");
   if(no && !/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(no)) return err("便名は「NH106」のように、航空会社の2文字と数字で入れてください。");
   const e = await addIntl({ dep, arr, d, no:no || null, km:intlKm(dep, arr), depAt:null, arrAt:null });
   if(e) return err(e);
@@ -11231,7 +11247,7 @@ const PERSONAS = {
     note:"全部の機能を出しています。使わないものは「表示の編集」で隠せます。隠しても記録は消えません。" },
   casual: { name:"気軽に好きな人", short:"気軽に", tabs:["home", "book", "log"], views:{ book:"region", log:"diary" },
     off:{ home:["ride"], book:["map", "chron"], log:["year"], stats:["status"] },   // 気軽に：前は地図がいつも上にあったので、日誌と地図を出す
-    note:"チェックインと図鑑だけの、いちばん軽い構成です。成績といまの空港はマイページから開けます。" },
+    note:"スタンプと図鑑だけの、いちばん軽い構成です。成績といまの空港はマイページから開けます。" },
   spot: { name:"撮影する人", short:"撮影", tabs:["ops", "home", "book", "log"], views:{ ops:"photo" }, off:{ stats:["status"] },
     note:"1つの空港で長く撮る人向け。いまの空港をホームの次に置いて最初に開き、ホームには運用・これから来る大きな機体・今日いた時間を出します。成績はマイページから開けます。" },
   shugyo: { name:"修行する人", short:"修行", tabs:["home", "sg", "log", "stats"], views:{ log:"diary" },
@@ -11288,7 +11304,7 @@ document.addEventListener("click", e => {
 let LO_PAGE = "top", LO_FROM = "settings", LO_FILTER = "all", LO_UNDO = null, LO_CONFIRM = false;
 const LO_TAB_ITEMS = ["book", "log", "ops", "sg"];   // ホームはいつも出す。成績はマイページのタイル（タブに出しているときだけ並べる）
 const LO_VIEW_SEC = [["book", "図鑑"], ["log", "フライト"], ["ops", "いまの空港（空港）"], ["opsp", "いまの空港（機体）"]];
-const LO_BLK_SEC = [["home", "ホーム", "チェックインの半券はいつも出す"], ["opsb", "いまの空港（滑走路の見方の下）"], ["stats", "成績"]];
+const LO_BLK_SEC = [["home", "ホーム", "スタンプのチケットはいつも出す"], ["opsb", "いまの空港（滑走路の見方の下）"], ["stats", "成績"]];
 const LO_TAB_MAX = 5, LO_TAB_MIN = 2;
 // 全部の項目と、いま出しているか（数え方は画面案と同じ：タブ4・見方19・かたまり15＝38こ（図鑑の見方は 11/9 に3つ））
 function loItems(){
@@ -11312,8 +11328,8 @@ const LO_SEC_OF = { top:null, tabs:"tabs", home:"home", book:"book", log:"log", 
 // 修行の見方は修行担当の持ち場。修行担当が LO_EXT.sg = { groups(), go } を足すと、1枚に修行のカードが出る（足すまでは出さない）
 //   groups() → [{ title, sub, rows:[{ id, label, desc, on, dis, last, always }] }]、toggle(id) → 変えたら true
 const LO_EXT = {};
-const LO_HOME_FIX = [["map", "ホームの地図", "ホームそのもの"], ["stub", "チェックインの半券", "いちばん近い空港"], ["today", "今日の数字", "今日の印・空港・フライト"]];
-const LO_BLK_DESC = { home:{ event:"開いているイベント", recent:"最近押した印" }, opsb:{}, stats:{} };
+const LO_HOME_FIX = [["map", "ホームの地図", "ホームそのもの"], ["stub", "スタンプのチケット", "いちばん近い空港"], ["today", "今日の数字", "今日のスタンプ・空港・フライト"]];
+const LO_BLK_DESC = { home:{ event:"開いているイベント", recent:"最近押したスタンプ" }, opsb:{}, stats:{} };
 const LO_APS = ["CTS","SDJ","HND","NRT","NGO","ITM","KIX","HIJ","MYJ","FUK","NGS","KMJ","KOJ","OKA"];
 const LO_ICON = {
   tabs:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="15" width="18" height="5" rx="2.5"/><path d="M7 9h10M9 5h6"/></svg>',
@@ -11518,7 +11534,7 @@ document.addEventListener("click", e => {
    C3 全部乗せに戻す：戻したあとのタブ帯を小さく見せ、戻る数を見せてから戻す
    見方は各画面の見方の帯の鉛筆から（今の「表示の編集」の部品）。保存は今までと同じ（端末と user_view_prefs。並べた順も layout.tabs に入る） */
 const TP_ITEMS = ["book", "log", "ops", "sg", "stats"];   // ホームのほかに、タブに出せる画面
-const TP_SUB = { book:"空港の印を見る", log:"乗った便を見る", ops:"滑走路と便を見る", sg:"ポイントの進み", stats:"空港・路線・距離" };
+const TP_SUB = { book:"空港のスタンプを見る", log:"乗った便を見る", ops:"滑走路と便を見る", sg:"ポイントの進み", stats:"空港・路線・距離" };
 let TP = { undo:null, swap:null, from:"screen", msg:"", order:null };
 const tpIcon = v => { const s = document.querySelector(`nav.tabs button[data-v="${v}"] svg`); return s ? s.outerHTML : ""; };
 const LO_ALL_TABS = () => PERSONAS.all.tabs;
@@ -11594,7 +11610,7 @@ function tpSet(list, what, text){
 }
 // ホームに出すもの（C2）
 let HE = { undo:null, from:"screen", ro:false };
-const HE_FIXED = [["半券", "チェックインの半券", "いちばん近い空港"], ["today", "今日の数字", "今日の印・空港・フライト"]];
+const HE_FIXED = [["半券", "スタンプのチケット", "いちばん近い空港"], ["today", "今日の数字", "今日のスタンプ・空港・フライト"]];
 const HE_SUB = { ride:"便名を入れると機体を調べる", event:"開いているイベント", tally:"空港・路線・距離", recent:"" };
 // 半券の中身の設定（かたまりではないので数に入れない）：半券の下の枝の行。ON＝飛行場なども出る（ほかの行と同じ向き。review-5 の1 案A）
 const NEARX_L = ["飛行場・滑空場・ヘリポートも出す", "OFF にすると民間空港だけ"];
@@ -11759,6 +11775,7 @@ const tpTaught = () => { try{ return localStorage.getItem("soramemo.tpTaught") =
 function tpTipDone(){ try{ localStorage.setItem("soramemo.tpTaught", "1"); }catch(e){} const el = $("tpTip"); if(el) el.remove(); }
 function tpTipMaybe(){
   if(tpTaught() || demo || MODE !== "rally" || $("tpTip") || document.querySelector("dialog[open]")) return false;
+  if(!$("first3").hidden) return false;   // 「はじめの3つ」に重なって読めなくなるので、終わるか閉じてから（12/24）
   if(SERVER && !user) return false;   // ログインしていない人の「ログイン・登録｜デモで試す」を隠さない（PM 11/9 0時40分の3）。ログインしたら reload から出る
   const nav = document.querySelector("nav.tabs .in"); if(!nav || !nav.offsetParent) return false;
   const r = nav.getBoundingClientRect(); if(!r.height) return false;
@@ -11951,7 +11968,7 @@ async function renderPersonaCard(){
   const today = new Date(now + 9 * 36e5).toISOString().slice(0, 10), mine = S.checkins.filter(c => a && c.a === a.id && new Date(c.t + 9 * 36e5).toISOString().slice(0, 10) === today);
   const since = mine.length ? mine[0].t : null;
   // 白いカード1枚：空港の名前と今日いた時間・運用と光の1行・つぎに来る機体（黒い面はここだけ）・次の2機・運用を見る
-  const stay = since ? `${hm(since)}から <b>${Math.floor((now - since) / 36e5)}時間${Math.round((now - since) / 6e4) % 60}分</b>` : "今日はまだチェックインしていません";
+  const stay = since ? `${hm(since)}から <b>${Math.floor((now - since) / 36e5)}時間${Math.round((now - since) / 6e4) % 60}分</b>` : "今日はまだスタンプをもらっていません";
   const head = `<div class="phd"><span class="v">${esc(def ? def.name : ap)}</span><span class="st">${stay}</span></div>`;
   const pb = `<div class="pgo"><button data-pgo="ops" type="button">いまの空港を見る<span aria-hidden="true"> ›</span></button></div>`;
   box.hidden = false; box.innerHTML = `<div class="phome">${head}<p class="hint" style="margin:8px 0">読み込んでいます…</p>${pb}</div>`;
@@ -12224,11 +12241,11 @@ const tearAt = room => Math.max(TEAR_MIN, Math.min(TEAR_AT, Math.round(room / 2)
   //   動きを減らす設定（11/26 PM の指示）では何も動かさず、切れる所まで引いたら字を「離すとチェックイン」に替える
   const set = () => {
     const ready = dx >= need; b.classList.toggle("ready", ready);
-    if(rm()){ const r = rt(); if(row() && r) r.firstElementChild.textContent = ready ? "離すとチェックイン" : "右へ引いて印をもらう"; return; }
+    if(rm()){ const r = rt(); if(row() && r) r.firstElementChild.textContent = ready ? "離すとスタンプがもらえます" : "右へスライドしてスタンプをもらう"; return; }
     if(row()){ const k = kn(), r = rt(), max = Math.max(0, b.clientWidth - 84); if(k) k.style.transform = dx ? `translateX(${Math.min(dx, max)}px)` : ""; if(r) r.style.opacity = dx ? String(Math.max(.15, 1 - dx / 120)) : ""; return; }
     b.style.transformOrigin = ""; b.style.transform = dx ? `translate(${dx}px,${Math.round(dx * .12)}px) rotate(${Math.round(dx / 10)}deg)` : ""; };
   const reset = () => { dx = 0; axis = ""; pts = []; b.style.transform = ""; b.style.transformOrigin = ""; b.classList.remove("ready");
-    const k = kn(), r = rt(); if(k) k.style.transform = ""; if(r){ r.style.opacity = ""; if(r.firstElementChild && r.firstElementChild.textContent === "離すとチェックイン") r.firstElementChild.textContent = "右へ引いて印をもらう"; } };
+    const k = kn(), r = rt(); if(k) k.style.transform = ""; if(r){ r.style.opacity = ""; if(r.firstElementChild && r.firstElementChild.textContent === "離すとスタンプがもらえます") r.firstElementChild.textContent = "右へスライドしてスタンプをもらう"; } };
   const st = () => wrap.dataset.state || "idle", off = () => ["guest", "out", "paused"].includes(st());
   // 指を離す前の 100ms の右への速さ（px/ms）。時刻は指の動きの時刻（e.timeStamp）で数える
   const speed = () => { if(pts.length < 2) return 0; const z = pts[pts.length - 1], r = pts.filter(q => z.t - q.t <= 100), a = r[0]; return z.t > a.t ? (z.x - a.x) / (z.t - a.t) : 0; };
@@ -12263,7 +12280,7 @@ const tearAt = room => Math.max(TEAR_MIN, Math.min(TEAR_AT, Math.round(room / 2)
     if(s === "paused"){ nudge(); return; }
     if(s === "out"){ track("tear", "out"); homeRecheck(); return; }
     const d = $("dCkConfirm"), n = HOME_NEAR;
-    $("ckcSub").textContent = n && n.within ? `${placeName(n.a, n.term)}でチェックインします。` : "いまいる場所を調べて、チェックインします。";
+    $("ckcSub").textContent = n && n.within ? `${placeName(n.a, n.term)}のスタンプをもらいます。` : "いまいる場所を調べて、スタンプをもらいます。";
     geoWarmIfGranted();   // 確かめている間に位置を取り始める（11/25 stamp-fast）
     d.returnValue = ""; d.showModal();
     d.onclose = () => { d.onclose = null; if(d.returnValue === "yes"){ track("tear", "confirm"); tear(); } };
@@ -12296,7 +12313,7 @@ async function homeRecheck(){
       navigator.geolocation.getCurrentPosition(x => res({ lat:x.coords.latitude, lon:x.coords.longitude, acc:x.coords.accuracy, ts:x.timestamp, at:Date.now() }), rej, { enableHighAccuracy:false, maximumAge:0, timeout:8000 }); });
     const p = demo ? (q => ({ lat:q.lat, lon:q.lon, acc:10 }))(demoPlace()) : await fresh().catch(e => { if(HOME_POS && HOME_POS.at && Date.now() - HOME_POS.at < 60000) return HOME_POS; throw e; });
     HOME_POS = p; const n = nearest(p); showNearest(n);
-    say(n.within ? "判定範囲の中です。半券を右へ引くと、印がもらえます。" : `${n.a.name}の判定範囲の外です。あと約${Math.max(0.1, n.km - n.a.radius / 1000).toFixed(1)}km近づくと切れます。`);
+    say(n.within ? "もらえる範囲の中です。チケットを右へスライドすると、スタンプがもらえます。" : `${n.a.name}のもらえる範囲の外です。あと約${Math.max(0.1, n.km - n.a.radius / 1000).toFixed(1)}km近づくともらえます。`);
   }catch(e){ if(e && e.code === 1 && NATIVE) nvLocOffSheet();
     say(e && e.code === 1 ? (NATIVE ? NV_TXT.locDenied : "位置情報の利用が許可されていません。ブラウザかアプリの設定で、このページの位置情報を許可してください。") : "位置を取得できませんでした。電波のよい場所でもう一度押してください。", true); }
 }
@@ -12380,7 +12397,7 @@ async function renderHomeMap(){
   const rw = (typeof OPS_AIRPORTS !== "undefined" && OPS_AIRPORTS[a.iata] && OPS_AIRPORTS[a.iata].rwy) || [];
   for(const r of rw) L.polyline([[r[1], r[2]], [r[5], r[6]]], { color:APT, weight:5, opacity:.85, lineCap:"round", interactive:false }).addTo(HOME_LAYER);
   L.circleMarker([a.lat, a.lon], { radius:rw.length ? 14 : 7, color:APT, weight:2, fill:!rw.length, fillColor:"#fff", fillOpacity:1, interactive:false }).addTo(HOME_LAYER);
-  L.marker([a.lat, a.lon], { interactive:false, keyboard:false, icon:L.divIcon({ className:"", html:`<div class="hm-ap"><b>${a.kind ? esc(a.name) : esc(code(a)) + " " + esc(godShort(a))}</b><span>判定範囲 ${homeKm(rad / 1000)}</span></div>`, iconSize:[0, 0] }) }).addTo(HOME_LAYER);
+  L.marker([a.lat, a.lon], { interactive:false, keyboard:false, icon:L.divIcon({ className:"", html:`<div class="hm-ap"><b>${a.kind ? esc(a.name) : esc(code(a)) + " " + esc(godShort(a))}</b><span>範囲 ${homeKm(rad / 1000)}</span></div>`, iconSize:[0, 0] }) }).addTo(HOME_LAYER);
   let bounds = L.latLng(a.lat, a.lon).toBounds(rad * 2), me = null;
   if(HOME_POS && HOME_NEAR && HOME_NEAR.a === a){
     me = [HOME_POS.lat, HOME_POS.lon];
@@ -12675,7 +12692,7 @@ function openAirport(id){
     ? `<div class="apitem got">${stampSVG(a, vt.get(t.id), {term:t})}<span>${esc(zkTermName(t))}<small>${zkYMD(vt.get(t.id))}</small></span></div>`
     : `<div class="apitem">${emptySVG(a, t)}<span>${esc(zkTermName(t))}<small>まだ</small></span></div>`).join("");
   const hist = visits.slice().sort((x, y) => y.t - x.t).slice(0, 12)
-    .map(c => `<li>${zkYMD(c.t)}　${c.term && TBY[c.term] ? TBY[c.term].name : "空港"}${c.queued ? `　<span class="wxtag qw">送信待ち</span>` : ""}${c.wx ? `　<span class="wxtag">${WX_LABEL[c.wx]}${c.wind != null && c.wind >= STRONG_WIND ? "・強風" : ""}</span>` : ""}${c.ops ? `　<span class="wxtag" title="チェックインしたときの運用（推定）">${esc(c.ops)}</span>` : ""}</li>`);   // 新しい3回を出し、残りは「すべて見る」
+    .map(c => `<li>${zkYMD(c.t)}　${c.term && TBY[c.term] ? TBY[c.term].name : "空港"}${c.queued ? `　<span class="wxtag qw">送信待ち</span>` : ""}${c.wx ? `　<span class="wxtag">${WX_LABEL[c.wx]}${c.wind != null && c.wind >= STRONG_WIND ? "・強風" : ""}</span>` : ""}${c.ops ? `　<span class="wxtag" title="スタンプをもらったときの運用（推定）">${esc(c.ops)}</span>` : ""}</li>`);   // 新しい3回を出し、残りは「すべて見る」
   // 図鑑の前／次：同じ地方の北から南（86空港だけ）
   const rgl = a.kind ? [] : zkRegionList(regionOf(a)), ri = rgl.findIndex(x => x.id === a.id), pv = ri > 0 ? rgl[ri - 1] : null, nx = ri >= 0 && ri < rgl.length - 1 ? rgl[ri + 1] : null;
   let swHint = false; if(rgl.length > 1){ try{ swHint = !localStorage.getItem("soramemo.zk.swipe"); if(swHint) localStorage.setItem("soramemo.zk.swipe", "1"); }catch(e){} }
@@ -12683,10 +12700,10 @@ function openAirport(id){
   b.innerHTML = `<div class="cxbar"><button class="cx" type="button" data-close aria-label="閉じる">×</button></div><div class="zk-aph" style="--c:${a.kind ? "#2E4A6B" : zkCol(rg)}"${rgl.length > 1 ? ` data-zk-swipe="${a.id}"` : ""}><div class="stampbig${dt ? " wide" : ""}">${first ? insigniaSVG(a, first, {big:true, term:null}, dt) : emptySVG(a)}</div>
     <div class="tx"><b class="cd${/[^\x00-\x7f]/.test(cd) ? " jp" : ""}">${esc(/[^\x00-\x7f]/.test(cd) ? godShort(a) : cd)}</b><h3>${esc(a.name).replace(/（/g, "<wbr>（")}</h3><p>${a.pref}${rg ? "・" + rg : ""}${a.rare?"・離島の空港":""}${a.kind ? "・" + XKIND[a.kind].label : ""}</p></div></div>
   ${rgl.length > 1 ? `<p class="zk-dots" aria-hidden="true">${rgl.map(x => `<i${x.id === a.id ? ` class="on"` : ""}></i>`).join("")}</p>` : ""}
-  ${swHint ? `<p class="zk-swhint">印のカードをはらうと、となりの空港へ</p>` : ""}
+  ${swHint ? `<p class="zk-swhint">スタンプのカードをはらうと、となりの空港へ</p>` : ""}
   ${a.kind === "mil" || a.kind === "secret" ? "" : pinApHTML(pinKey(a))}
   ${first ? `<div class="zk-dl"><div><span class="k">押した回数</span><span class="v"><b class="num">${times}</b><span class="u">回</span></span></div><div><span class="k">はじめて押した日</span><span class="v s">${(d => `<b class="num">${d.getFullYear()}</b><span class="u">年</span><b class="num">${d.getMonth() + 1}</b><span class="u">月</span><b class="num">${d.getDate()}</b><span class="u">日</span>`)(new Date(first))}</span></div></div>`
-    : `<div class="zk-yet"><b>ここでチェックインすると印が付きます</b><span>判定の範囲 <b class="num">${a.radius >= 1000 ? (a.radius / 1000).toFixed(a.radius % 1000 ? 1 : 0) : a.radius}</b><span class="u">${a.radius >= 1000 ? "km" : "m"}</span>（空港の中心から）</span>${typeof HOME_POS !== "undefined" && HOME_POS ? `<span>いまの場所から <b class="num">${fmtKm(km(HOME_POS, a))}</b><span class="u">km</span></span>` : ""}</div>`}
+    : `<div class="zk-yet"><b>ここでスタンプをもらうと付きます</b><span>判定の範囲 <b class="num">${a.radius >= 1000 ? (a.radius / 1000).toFixed(a.radius % 1000 ? 1 : 0) : a.radius}</b><span class="u">${a.radius >= 1000 ? "km" : "m"}</span>（空港の中心から）</span>${typeof HOME_POS !== "undefined" && HOME_POS ? `<span>いまの場所から <b class="num">${fmtKm(km(HOME_POS, a))}</b><span class="u">km</span></span>` : ""}</div>`}
   ${qTagsFor(a.id)}
   ${ap3dPillHTML(a)}
   ${first ? `<p>${visitTier(times) ? `<span class="rankbadge">${visitTier(times)}</span>` : ""}</p>
@@ -12695,7 +12712,7 @@ function openAirport(id){
   ${canNow(a) ? `<section class="apnow" id="apNow" aria-label="空港の今" hidden></section>` : ""}
   ${noticesHTML(a)}
   ${first && gameAvail() && !a.kind ? `<div class="meet">${godSVG(a)}<div><span class="gametag">エアライン経営</span><b>${godName(a)}と出会った</b><span class="hint">エアライン経営の「守り神」で会えます（仮の姿）</span></div></div>` : ""}
-  ${ts.length ? `<h3 class="sub">ターミナル　${got} / ${ts.length}</h3><p class="hint">ターミナルの印は空港の印と別に集めます（86 の数に入りません）。ターミナルで押した回も、空港で押した回に数えます。</p><div class="aplist">${termList}</div>` : ""}
+  ${ts.length ? `<h3 class="sub">ターミナル　${got} / ${ts.length}</h3><p class="hint">ターミナルのスタンプは空港のスタンプと別に集めます（86 の数に入りません）。ターミナルで押した回も、空港で押した回に数えます。</p><div class="aplist">${termList}</div>` : ""}
   ${AIRPORT_FACTS[a.id] ? `<div id="zkFacts" data-a="${a.id}">${zkFactsHTML(a.id)}</div>` : ""}
   ${false && a.iata === "HND" ? `<button class="btn2 opsbtn" style="width:100%;margin-top:12px" data-ap-ops>羽田の今の運用（滑走路・進入）</button>` : ""}
   ${pv || nx ? `<div class="zk-pn">${pv ? `<button type="button" data-zk-go="${pv.id}"><span aria-hidden="true">‹</span><b>${esc(godShort(pv))}</b>${/[^\x00-\x7f]/.test(code(pv)) ? "" : `<small>${esc(code(pv))}</small>`}</button>` : "<span></span>"}${nx ? `<button type="button" data-zk-go="${nx.id}"><b>${esc(godShort(nx))}</b>${/[^\x00-\x7f]/.test(code(nx)) ? "" : `<small>${esc(code(nx))}</small>`}<span aria-hidden="true">›</span></button>` : "<span></span>"}</div>` : ""}
@@ -12778,7 +12795,7 @@ function mpTilesHTML(){
       : `${v(fmtKm(sg.pts), sg.unit)}<span class="bar${sg.car === "JAL" ? " jal" : ""}" aria-hidden="true"><i style="width:${sg.pct}%"></i></span><span class="s">${sg.pct >= 100 ? `${esc(sg.goal.name)}に届いています` : `${esc(sg.goal.name)}まで ${sg.pct}%`}</span>`),
     tile("知らせ", `data-pins-open aria-label="知らせを開く"`, `${v(pl, `/ ${PIN_MAX} 空港`)}<span class="s">ピン止めした空港</span>`)];
   // タブから外した画面（図鑑・フライト・運用）だけタイルにする。成績・修行はいつもタイル
-  const TL = { book:["図鑑", () => `${v(st.aps, `/ ${A.length}`)}<span class="s">空港の印を見る</span>`], log:["フライト", () => `${v(fmtKm(st.n), "便")}<span class="s">乗った便を見る</span>`], ops:["いまの空港", () => { const k = (() => { try{ return OPS_AP; }catch(e){ return "HND"; } })() || "HND"; return `${v(esc(k), "の今")}<span class="s">滑走路と便を見る</span>`; }] };
+  const TL = { book:["図鑑", () => `${v(st.aps, `/ ${A.length}`)}<span class="s">空港のスタンプを見る</span>`], log:["フライト", () => `${v(fmtKm(st.n), "便")}<span class="s">乗った便を見る</span>`], ops:["いまの空港", () => { const k = (() => { try{ return OPS_AP; }catch(e){ return "HND"; } })() || "HND"; return `${v(esc(k), "の今")}<span class="s">滑走路と便を見る</span>`; }] };
   for(const t of ["book", "log", "ops"]) if(!loTabs().includes(t)) out.push(tile(TL[t][0], `data-persona-open="${t}" aria-label="${TL[t][0]}を開く"`, TL[t][1]()));
   return out.join("");
 }
@@ -12821,7 +12838,7 @@ function renderMyPage(){
     $("mpBkS").textContent = L ? "機種を変えても、同じメールアドレスでログインすれば戻ります。バックアップは無料です。" : demo ? "デモの記録はサーバーには保存されません。"
       : SERVER ? "ログインすると記録はサーバーに保存され、機種を変えても戻ります。バックアップは無料です。" : "書き出した控えを残しておくと安心です。"; }
   // 書き出しの説明は短く（記録の置き場とバックアップの説明は上の箱。11/24 案B の B2・PM の決定①）
-  if($("expNote")) $("expNote").textContent = demo ? "デモの記録の控えです（本番とは別）。" : "手元の控えです。チェックイン・フライト・記録帳・国際線（無料）";
+  if($("expNote")) $("expNote").textContent = demo ? "デモの記録の控えです（本番とは別）。" : "手元の控えです。スタンプ・フライト・手で残した便・国際線（無料）";
   // アカウントのページ：ログインの行がないとき（デモ・サーバーなしの版）は、記録の置き場を1行で
   if($("acctLocal")){ const show = demo || !SERVER; $("acctLocal").hidden = !show; $("acctLocalGo").hidden = !demo;
     $("acctLocalT").textContent = demo ? "デモモード中" : "この端末の記録";
@@ -12864,8 +12881,8 @@ $("toggleDemo").onclick = async () => {
   demo = !demo; document.body.classList.toggle("demo", demo); CO = null; setMode(MODE);
   $("toggleDemo").textContent = demo ? "終了" : "開始";
   await reload(); say("");
-  if(demo){ demoSeed(); render(); showNearest(nearest(demoPlace())); say("見本の記録（1年ぶん・16空港・30フライト）を入れてあります。チェックインすると、ここに足されます。"); }
-  else { $("nearName").textContent="空港に着いたら、印を押そう"; $("nearName").classList.add("idle"); $("nearDist").textContent="右の半券を引いて切ると、現在地からいまいる空港を調べます。"; $("nearDist").classList.remove("ok");
+  if(demo){ demoSeed(); render(); showNearest(nearest(demoPlace())); say("見本の記録（1年ぶん・16空港・30フライト）を入れてあります。スタンプをもらうと、ここに足されます。"); }
+  else { $("nearName").textContent="空港に着いたら、スタンプをもらおう"; $("nearName").classList.add("idle"); $("nearDist").textContent="右のチケットを右へスライドすると、いまいる空港を調べます。"; $("nearDist").classList.remove("ok");
     HOME_NEAR = null; HOME_POS = null; $("nearCode").innerHTML = ""; $("nearRow").hidden = true; renderNearList(); homeState(); homeLocStart(); }
   $("dSettings").close();
 };
@@ -12884,7 +12901,7 @@ const EXTREMES = (() => { const by = f => A.reduce((x, a) => f(a, x) ? a : x);
 const SEASONS = ["春","夏","秋","冬"];
 const seasonOf = t => { const m = new Date(t).getMonth(); return m >= 2 && m <= 4 ? 0 : m >= 5 && m <= 7 ? 1 : m >= 8 && m <= 10 ? 2 : 3; };
 const timeMarks = t => { const d = new Date(t), h = d.getHours(), out = [];
-  if(h >= 5 && h < 7) out.push("朝の印"); if(h >= 22 || h < 5) out.push("夜の印"); return out; };   // 「元日の印」は 11/25 に外した（却下済み「季節のスタンプ」とそろえる）
+  if(h >= 5 && h < 7) out.push("朝のスタンプ"); if(h >= 22 || h < 5) out.push("夜のスタンプ"); return out; };   // 「元日の印」は 11/25 に外した（却下済み「季節のスタンプ」とそろえる）
 const dayKey = t => { const d = new Date(t); return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate(); };
 const monthKey = t => { const d = new Date(t); return d.getFullYear()*12 + d.getMonth(); };
 const RARE_TOTAL = A.filter(a => a.rare).length;
@@ -12894,70 +12911,70 @@ const WX_LABEL = { clear:"晴れ", cloudy:"くもり", rain:"雨", snow:"雪", f
 const STRONG_WIND = 25;   // 強風：25ノット（約13m/s）以上
 const ACH = [
   // [カテゴリ, id, 名前, 説明, 目標, 値の種類]
-  ["空港の数","ap1","はじめの一歩","はじめて空港の印を押す",1,"airports"],
-  ["空港の数","ap5","旅のはじまり","5つの空港の印を集める",5,"airports"],
-  ["空港の数","ap10","渡り鳥","10の空港の印を集める",10,"airports"],
-  ["空港の数","ap20","空のたより","20の空港の印を集める",20,"airports"],
-  ["空港の数","ap30","空港通","30の空港の印を集める",30,"airports"],
-  ["空港の数","ap50","空の達人","50の空港の印を集める",50,"airports"],
-  ["空港の数","apall","全国制覇",`${A.length}の空港すべての印を集める`,A.length,"airports"],
-  ["全国制覇の周回","lapall10","全国制覇 10周",`${A.length}の空港すべてに10回ずつチェックインする`,A.length,"lap:ALL:10"],
-  ["全国制覇の周回","lapall100","全国制覇 100周",`${A.length}の空港すべてに100回ずつチェックインする`,A.length,"lap:ALL:100"],
-  ["チェックインの回数","ci10","印を10回","チェックインを累計10回",10,"checkins"],
-  ["チェックインの回数","ci30","印を30回","チェックインを累計30回",30,"checkins"],
-  ["チェックインの回数","ci50","印を50回","チェックインを累計50回",50,"checkins"],
-  ["チェックインの回数","ci100","印を100回","チェックインを累計100回",100,"checkins"],
-  ["チェックインの回数","ci300","印を300回","チェックインを累計300回",300,"checkins"],
+  ["空港の数","ap1","はじめの一歩","はじめて空港のスタンプをもらう",1,"airports"],
+  ["空港の数","ap5","旅のはじまり","5つの空港のスタンプを集める",5,"airports"],
+  ["空港の数","ap10","渡り鳥","10の空港のスタンプを集める",10,"airports"],
+  ["空港の数","ap20","空のたより","20の空港のスタンプを集める",20,"airports"],
+  ["空港の数","ap30","空港通","30の空港のスタンプを集める",30,"airports"],
+  ["空港の数","ap50","空の達人","50の空港のスタンプを集める",50,"airports"],
+  ["空港の数","apall","全国制覇",`${A.length}の空港すべてのスタンプを集める`,A.length,"airports"],
+  ["全国制覇の周回","lapall10","全国制覇 10周",`${A.length}の空港すべてでスタンプを10回ずつもらう`,A.length,"lap:ALL:10"],
+  ["全国制覇の周回","lapall100","全国制覇 100周",`${A.length}の空港すべてでスタンプを100回ずつもらう`,A.length,"lap:ALL:100"],
+  ["スタンプの回数","ci10","スタンプを10回","スタンプを累計10回",10,"checkins"],
+  ["スタンプの回数","ci30","スタンプを30回","スタンプを累計30回",30,"checkins"],
+  ["スタンプの回数","ci50","スタンプを50回","スタンプを累計50回",50,"checkins"],
+  ["スタンプの回数","ci100","スタンプを100回","スタンプを累計100回",100,"checkins"],
+  ["スタンプの回数","ci300","スタンプを300回","スタンプを累計300回",300,"checkins"],
   // 同じ空港：空港ごとに5段階（実績タブでは空港ごとにまとめて表示）
-  ...A.flatMap(a => VISIT_STEPS.map(([n, label], i) => ["同じ空港", `v${i}_${a.id}`, `${godShort(a)}の${label}`, `${a.name}に${n}回チェックインする`, n, "visit:" + a.id])),
-  ...REGION.map(([rg, prefs]) => ["地方制覇", "rg_"+rg, `${rg}制覇`, `${rg}の空港すべての印を集める`, A.filter(a => prefs.includes(a.pref)).length, "region:"+rg]),
-  ...[10, 100].flatMap(n => REGION.map(([rg, prefs]) => [`地方制覇 ${n}周`, `rg${n}_${rg}`, `${rg}制覇 ${n}周`, `${rg}の空港すべてに${n}回ずつチェックインする`, A.filter(a => prefs.includes(a.pref)).length, `lap:${rg}:${n}`])),
-  ["基地","mil1","フェンスの外から","自衛隊の飛行場の印をはじめて押す",1,"mil"],
-  ["基地","mil5","基地めぐり","自衛隊の飛行場5か所の印を集める",5,"mil"],
-  ["基地","mil10","航空祭の常連","自衛隊の飛行場10か所の印を集める",10,"mil"],
-  ["基地","mil20","基地の達人","自衛隊の飛行場20か所の印を集める",20,"mil"],
-  ["基地","milall","全基地制覇",`自衛隊の飛行場${XA.filter(a => a.kind === "mil").length}か所すべての印を集める`,XA.filter(a => a.kind === "mil").length,"mil"],
-  ["滑空場","gl1","風に乗る","滑空場の印をはじめて押す",1,"glider"],
-  ["滑空場","gl5","河川敷の滑空場","滑空場5か所の印を集める",5,"glider"],
-  ["滑空場","gl10","上昇気流","滑空場10か所の印を集める",10,"glider"],
-  ["滑空場","gl20","ソアリング","滑空場20か所の印を集める",20,"glider"],
-  ["滑空場","glall","全滑空場制覇",`滑空場${XA.filter(a => a.kind === "glider").length}か所すべての印を集める`,XA.filter(a => a.kind === "glider").length,"glider"],
-  ["飛行場","fd1","小さな飛行場","飛行場の印をはじめて押す",1,"field"],
-  ["飛行場","fd5","ジェネラル・アビエーション","飛行場5か所の印を集める",5,"field"],
-  ["飛行場","fd10","滑走路をたずねて","飛行場10か所の印を集める",10,"field"],
-  ["飛行場","fd20","飛行場の達人","飛行場20か所の印を集める",20,"field"],
-  ["飛行場","fdall","全飛行場制覇",`飛行場${XA.filter(a => a.kind === "field").length}か所すべての印を集める`,XA.filter(a => a.kind === "field").length,"field"],
-  ["離島","is1","島へ","離島の空港の印をはじめて押す",1,"rare"],
-  ["離島","is5","島めぐり","5つの離島の空港の印を集める",5,"rare"],
-  ["離島","isall","島の達人",`離島の空港${RARE_TOTAL}すべての印を集める`,RARE_TOTAL,"rare"],
+  ...A.flatMap(a => VISIT_STEPS.map(([n, label], i) => ["同じ空港", `v${i}_${a.id}`, `${godShort(a)}の${label}`, `${a.name}でスタンプを${n}回もらう`, n, "visit:" + a.id])),
+  ...REGION.map(([rg, prefs]) => ["地方制覇", "rg_"+rg, `${rg}制覇`, `${rg}の空港すべてのスタンプを集める`, A.filter(a => prefs.includes(a.pref)).length, "region:"+rg]),
+  ...[10, 100].flatMap(n => REGION.map(([rg, prefs]) => [`地方制覇 ${n}周`, `rg${n}_${rg}`, `${rg}制覇 ${n}周`, `${rg}の空港すべてでスタンプを${n}回ずつもらう`, A.filter(a => prefs.includes(a.pref)).length, `lap:${rg}:${n}`])),
+  ["基地","mil1","フェンスの外から","自衛隊の飛行場のスタンプをはじめてもらう",1,"mil"],
+  ["基地","mil5","基地めぐり","自衛隊の飛行場5か所のスタンプを集める",5,"mil"],
+  ["基地","mil10","航空祭の常連","自衛隊の飛行場10か所のスタンプを集める",10,"mil"],
+  ["基地","mil20","基地の達人","自衛隊の飛行場20か所のスタンプを集める",20,"mil"],
+  ["基地","milall","全基地制覇",`自衛隊の飛行場${XA.filter(a => a.kind === "mil").length}か所すべてのスタンプを集める`,XA.filter(a => a.kind === "mil").length,"mil"],
+  ["滑空場","gl1","風に乗る","滑空場のスタンプをはじめてもらう",1,"glider"],
+  ["滑空場","gl5","河川敷の滑空場","滑空場5か所のスタンプを集める",5,"glider"],
+  ["滑空場","gl10","上昇気流","滑空場10か所のスタンプを集める",10,"glider"],
+  ["滑空場","gl20","ソアリング","滑空場20か所のスタンプを集める",20,"glider"],
+  ["滑空場","glall","全滑空場制覇",`滑空場${XA.filter(a => a.kind === "glider").length}か所すべてのスタンプを集める`,XA.filter(a => a.kind === "glider").length,"glider"],
+  ["飛行場","fd1","小さな飛行場","飛行場のスタンプをはじめてもらう",1,"field"],
+  ["飛行場","fd5","ジェネラル・アビエーション","飛行場5か所のスタンプを集める",5,"field"],
+  ["飛行場","fd10","滑走路をたずねて","飛行場10か所のスタンプを集める",10,"field"],
+  ["飛行場","fd20","飛行場の達人","飛行場20か所のスタンプを集める",20,"field"],
+  ["飛行場","fdall","全飛行場制覇",`飛行場${XA.filter(a => a.kind === "field").length}か所すべてのスタンプを集める`,XA.filter(a => a.kind === "field").length,"field"],
+  ["離島","is1","島へ","離島の空港のスタンプをはじめてもらう",1,"rare"],
+  ["離島","is5","島めぐり","5つの離島の空港のスタンプを集める",5,"rare"],
+  ["離島","isall","島の達人",`離島の空港${RARE_TOTAL}すべてのスタンプを集める`,RARE_TOTAL,"rare"],
   ...TERM_AIRPORTS.map(id => { const a = BY[id], ts = TERMS.filter(t => t.a === id);
-    return ["ターミナル", {HND:"thnd", NRT:"tnrt"}[a.iata] || "t" + a.iata.toLowerCase(), `${godShort(a)}の全ターミナル`, `${godShort(a)}の${ts.map(t => t.name).join("・")}の印を集める`, ts.length, "term:" + a.iata]; }),
-  ["ターミナル","tall","ターミナル制覇",`${TERM_AIRPORTS.length}空港・${TERMS.length}のターミナルすべての印を集める`,TERMS.length,"termAll"],
+    return ["ターミナル", {HND:"thnd", NRT:"tnrt"}[a.iata] || "t" + a.iata.toLowerCase(), `${godShort(a)}の全ターミナル`, `${godShort(a)}の${ts.map(t => t.name).join("・")}のスタンプを集める`, ts.length, "term:" + a.iata]; }),
+  ["ターミナル","tall","ターミナル制覇",`${TERM_AIRPORTS.length}空港・${TERMS.length}のターミナルすべてのスタンプを集める`,TERMS.length,"termAll"],
   ["路線と距離","rt1","初フライト","はじめてフライトを記録する",1,"routes"],
   ["路線と距離","rt10","路線網","10の路線を飛ぶ",10,"routes"],
   ["路線と距離","rt30","空の路線図","30の路線を飛ぶ",30,"routes"],
   ["路線と距離","km10k","1万km","累計の飛行距離が1万km",10000,"km"],
   ["路線と距離","km40k","地球一周","累計の飛行距離が地球一周（40,075km）",40075,"km"],
   ["路線と距離","both","二刀流","JALグループとANAグループの両方のフライトを記録する",2,"bothGroups"],
-  ["時間帯","morn1","朝の印","朝5〜7時にチェックインする",1,"morning"],
-  ["時間帯","morn10","早起きの旅人","朝の印を10回集める",10,"morning"],
-  ["時間帯","night1","夜の印","夜22時〜朝5時にチェックインする",1,"night"],
-  ["時間帯","night10","夜ふかしの旅人","夜の印を10回集める",10,"night"],
-  ["連続と年間","st3","3か月連続","3か月続けて、毎月どこかでチェックインする",3,"streak"],
-  ["連続と年間","st6","半年連続","6か月続けて、毎月どこかでチェックインする",6,"streak"],
-  ["連続と年間","st12","1年連続","12か月続けて、毎月どこかでチェックインする",12,"streak"],
-  ["連続と年間","st24","2年連続","24か月続けて、毎月どこかでチェックインする",24,"streak"],
-  ["連続と年間","yr10","年間10空港","1年のうちに10の空港でチェックインする",10,"yearAirports"],
-  ["連続と年間","yr30","年間30空港","1年のうちに30の空港でチェックインする",30,"yearAirports"],
+  ["時間帯","morn1","朝のスタンプ","朝5〜7時にスタンプをもらう",1,"morning"],
+  ["時間帯","morn10","早起きの旅人","朝のスタンプを10回集める",10,"morning"],
+  ["時間帯","night1","夜のスタンプ","夜22時〜朝5時にスタンプをもらう",1,"night"],
+  ["時間帯","night10","夜ふかしの旅人","夜のスタンプを10回集める",10,"night"],
+  ["連続と年間","st3","3か月連続","3か月続けて、毎月どこかでスタンプをもらう",3,"streak"],
+  ["連続と年間","st6","半年連続","6か月続けて、毎月どこかでスタンプをもらう",6,"streak"],
+  ["連続と年間","st12","1年連続","12か月続けて、毎月どこかでスタンプをもらう",12,"streak"],
+  ["連続と年間","st24","2年連続","24か月続けて、毎月どこかでスタンプをもらう",24,"streak"],
+  ["連続と年間","yr10","年間10空港","1年のうちに10の空港でスタンプをもらう",10,"yearAirports"],
+  ["連続と年間","yr30","年間30空港","1年のうちに30の空港でスタンプをもらう",30,"yearAirports"],
   ["連続と年間","yrkm","年間1万km","1年のうちに1万km飛ぶ",10000,"yearKm"],
-  ["旅のかたち","day3","乗り継ぎ","1日に3つの空港でチェックインする",3,"dayAirports"],
-  ["旅のかたち","day5","空港はしご","1日に5つの空港でチェックインする",5,"dayAirports"],
+  ["旅のかたち","day3","乗り継ぎ","1日に3つの空港でスタンプをもらう",3,"dayAirports"],
+  ["旅のかたち","day5","空港はしご","1日に5つの空港でスタンプをもらう",5,"dayAirports"],
   ["旅のかたち","rt_1","往復","同じ路線を行きと帰りの両方で飛ぶ",1,"roundTrips"],
   ["旅のかたち","rt_10","往復10路線","10の路線を往復する",10,"roundTrips"],
-  ["旅のかたち","ends","日本の東西南北",`北端（${EXTREMES[0][1].name}）・南端（${EXTREMES[1][1].name}）・東端（${EXTREMES[2][1].name}）・西端（${EXTREMES[3][1].name}）の印を集める`,4,"ends"],
-  ["旅のかたち","ns","南北縦断","北海道と沖縄の空港で、同じ日にチェックインする",1,"northSouth"],
+  ["旅のかたち","ends","日本の東西南北",`北端（${EXTREMES[0][1].name}）・南端（${EXTREMES[1][1].name}）・東端（${EXTREMES[2][1].name}）・西端（${EXTREMES[3][1].name}）のスタンプを集める`,4,"ends"],
+  ["旅のかたち","ns","南北縦断","北海道と沖縄の空港で、同じ日にスタンプをもらう",1,"northSouth"],
   // 全クリ（達成の数）に数えない、押せた人だけの実績。達成するまで名前は隠す
-  ["シークレット","sc1","なぜあなたはそこに行けるの！？？？","一般の人が行けない飛行場の印を押す",1,"secret"],   // 見出しは「シークレット」。取るまで名前・場所・数を出さない（11/18 本人）
+  ["シークレット","sc1","なぜあなたはそこに行けるの！？？？","一般の人が行けない飛行場のスタンプをもらう",1,"secret"],   // 見出しは「シークレット」。取るまで名前・場所・数を出さない（11/18 本人）
 ].map(([cat,id,name,desc,target,kind]) => ({cat,id,name,desc,target,kind, secret: kind === "secret"}));
 
 // 記録を時系列に再生し、各実績の値と達成した時刻を求める。
@@ -12994,8 +13011,8 @@ function achState(){
       if(!xset[xk].has(id)){ xset[xk].add(id); hit(xk, xset[xk].size, t); }
       visits.set(id, (visits.get(id) || 0) + 1);
       const tm = timeMarks(t);
-      if(tm.includes("朝の印")) hit("morning", ++morning, t);
-      if(tm.includes("夜の印")) hit("night", ++night, t);
+      if(tm.includes("朝のスタンプ")) hit("morning", ++morning, t);
+      if(tm.includes("夜のスタンプ")) hit("night", ++night, t);
       const mk = monthKey(t); if(mk !== lastMonth){ streak = lastMonth !== null && mk === lastMonth + 1 ? streak + 1 : 1; lastMonth = mk; bestStreak = Math.max(bestStreak, streak); hit("streak", bestStreak, t); }
     } else if(e.c){
       const id = e.c.a, rg = AIRPORT_REGION[id];
@@ -13014,8 +13031,8 @@ function achState(){
         const ia = e.c.term.split("-")[0]; termCnt[ia] = (termCnt[ia] || 0) + 1; hit("term:" + ia, termCnt[ia], t);
       }
       const tm = timeMarks(t);
-      if(tm.includes("朝の印")) hit("morning", ++morning, t);
-      if(tm.includes("夜の印")) hit("night", ++night, t);
+      if(tm.includes("朝のスタンプ")) hit("morning", ++morning, t);
+      if(tm.includes("夜のスタンプ")) hit("night", ++night, t);
       const mk = monthKey(t); if(mk !== lastMonth){ streak = lastMonth !== null && mk === lastMonth + 1 ? streak + 1 : 1; lastMonth = mk; bestStreak = Math.max(bestStreak, streak); hit("streak", bestStreak, t); }
       const dk = dayKey(t); if(!days.has(dk)) days.set(dk, new Set()); const ds = days.get(dk); ds.add(id);
       if(ds.size > maxDay){ maxDay = ds.size; hit("dayAirports", maxDay, t); }
@@ -13306,7 +13323,7 @@ function renderFleet(){
       <div class="rcalc">${parts.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}
       ${s ? `<p class="hint">実際の空（${esc(String(s.day).slice(5).replace("-", "/"))}）：飛んだ便 ${s.n}便${s.avg4 ? `（いつもの同じ曜日は ${Math.round(s.avg4)}便）` : ""}・欠航 ${s.cxl}便。合わせて ±20%まで。</p>` : r.intl ? `<p class="hint">国際線は実際の空で変わりません。海外の空港は大きな空港として数えます。</p>` : `<p class="hint">この路線の便の記録がまだないので、実際の空は ±0%です。</p>`}
       <div class="rbtn">${max ? `<span class="rm">増便は最大です</span>` : `<button class="btn2" data-up="${r.k}"${CO.cash < r.cost ? " disabled" : ""}>増便（${r.lv}→${r.lv + 1}段）${yen(r.cost)}</button>`}</div></div></details>`; }).join("")
-    : `<p class="none">まだ路線がありません。出発と到着の空港でチェックインすると、最初の路線が開設されます。</p>`;
+    : `<p class="none">まだ路線がありません。出発と到着の空港でスタンプをもらうと、最初の路線が開設されます。</p>`;
   for(const k of openK){ const d = document.querySelector(`#coRoutes details[data-k="${CSS.escape(k)}"]`); if(d) d.open = true; }
   // 機体
   const H = HANGAR, tabs = [["have", `持っている ${fl.length}`], ["buy", `買える${H ? " " + H.filter(x => !x.owned).length : ""}`],
@@ -13579,7 +13596,7 @@ function v3HomeHtml(){
   return `<h2>本拠地</h2><div class="v3box">
       <div class="satnum"><div><small>いまの本拠地</small><br><b style="font-size:26px">${home ? esc(home.name) : "まだ決めていません"}</b></div>${home && days < 30 ? `<div style="text-align:right"><small>地元の応援まで</small><br><b style="font-size:26px">${30 - days}</b> <small>日</small></div>` : ""}</div>
       <p style="margin:0 0 8px">本拠地の空港の路線は、自社のお客さんが増えます（地元の応援 ×3〜×5、空港が小さいほど大きい）。変えると、新しい本拠地の応援は30日たってから効きます。</p>
-      <select id="v3Home" aria-label="本拠地"><option value="">選ぶ（チェックインした空港）</option>${vis.map(a => `<option value="${a.id}"${CO.home === a.id ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
+      <select id="v3Home" aria-label="本拠地"><option value="">選ぶ（スタンプをもらった空港）</option>${vis.map(a => `<option value="${a.id}"${CO.home === a.id ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
     ${CO.policy === "cargo" ? "" : `<h2>サービス</h2><div class="v3box">${ratingOk(2) ? "" : ratingLock(2)}
       <small class="lbl">機内食・飲み物</small>
       <div class="pillrow" role="group" aria-label="機内食">${[["free", "無料"], ["paid", "有料"], ["none", "なし"]].map(([k, l]) => `<button class="cotab${CO.meal === k ? " on" : ""}" data-svc="meal" data-v="${k}" aria-pressed="${CO.meal === k}"${ratingOk(2) ? "" : " disabled"}>${l}</button>`).join("")}</div>
@@ -14163,7 +14180,7 @@ function renderSeen(){
     return `<div class="ride"><div class="rd" style="grid-column:1/3"><b>${esc(x.reg)}</b><span>${esc(x.name)}${x.kind === "freighter" ? "（貨物機）" : x.kind === "bizjet" ? "（ビジネスジェット）" : ""}</span>
       <small>${esc(hm)} ${esc(x.airport)}で見た・${esc(x.dep || "")}→${esc(x.arr || "")}${x.asRidden ? "・乗ったのと同じ扱い" : "・見ただけ（値段1.3倍・維持費+30%・稼ぎ0.85、30日ごとに+0.05。この機体に乗ると差はなくなります）"}</small></div>
       <button class="btn2" data-buyseen="${esc(x.reg)}"${CO.cash < x.price ? " disabled" : ""}>買う ${yen(x.price)}</button><button class="linkbtn2" data-lease-seen="${esc(x.reg)}"${(CO.leaseRoom || 0) < 1 ? " disabled" : ""}>リースで借りる（1日 約${yen(Math.round(x.price * (x.asRidden ? 0.0015 : 0.002)))}）</button></div>`; }).join("")
-    : `<p class="none">${all.length ? "この種類の見た機体はありません。" : "まだ見た機体はありません。空港でチェックインすると、その前後45分にその空港を発着した機体が分かります。"}</p>`);
+    : `<p class="none">${all.length ? "この種類の見た機体はありません。" : "まだ見た機体はありません。空港でスタンプをもらうと、その前後45分にその空港を発着した機体が分かります。"}</p>`);
 }
 // 方針ごとの画面（貨物・プライベートジェット・地域航空）。スイッチ co_v3 がオンのときだけ
 const apNm = c => intlName(String(c || ""));
@@ -14194,7 +14211,7 @@ function renderCoPolicy(){
             ${money(`収益（1t ＝ ${r.intl ? 4 : 2.5}席分）`, +e.revenue)}${money("費用（積み込み35%で赤字）", +e.cost, true)}${money("着陸料", +e.landing, true)}${+e.congestion ? money("混雑料", +e.congestion, true) : ""}
             <div class="v3row sum"><span>もうけ</span><b class="${+e.profit >= 0 ? "pos" : "neg"}">${+e.profit >= 0 ? "+" : "−"}${n0(Math.abs(+e.profit))}</b></div>` : `<p class="hint" style="margin:0">貨物機を入れると稼げます。</p>`}
           <select data-cargoassign="${esc(r.k)}" data-cur="${on ? on.id : ""}" aria-label="${esc(r.a)}⇄${esc(r.b)}の貨物機"><option value="">貨物機を入れない</option>${fr.map(a => `<option value="${a.id}"${on && on.id === a.id ? " selected" : ""}>${acName(a.id)}${a.route && a.route !== r.k ? "（ほかの路線から移す）" : ""}</option>`).join("")}</select></div>`; }).join("")
-        : `<p class="none">まだ貨物の路線がありません。空港でチェックインして、その前後に発着した貨物機を見ると、その区間が貨物の路線になります。</p>`}
+        : `<p class="none">まだ貨物の路線がありません。空港でスタンプをもらって、その前後に発着した貨物機を見ると、その区間が貨物の路線になります。</p>`}
       ${fr.length ? "" : `<p class="hint">貨物機は「見た機体」から買えます。</p>`}
       <p class="hint">貨物の量は国の統計（航空輸送統計）をもとにしたゲームの中の計算です。</p>`;
   } else if(pol === "pj"){
@@ -14219,8 +14236,8 @@ function renderCoPolicy(){
         ${opsStats([["遊覧", nS, "機"], ["チャーター", nC, "機"], ["定期便", CO.subsidy.length, "路線"]])}</div>
       <div class="v3box"><h3>きょうの仕事（自動で入ります）</h3>
         ${CO.jobs.length ? CO.jobs.map(j => `<div class="v3row job"><span><b>${acName(+j.ac_id)}</b><small>${j.job === "sightseeing" ? `${esc(apNm(j.airport))}で遊覧` : `${esc(apNm(j.airport))}からチャーター`}・${n0(j.seats)}席</small></span><span class="r"><em class="tag ${j.job === "sightseeing" ? "green" : "blue"}">${j.job === "sightseeing" ? "遊覧" : "チャーター"}</em><b>+${n0(j.earn)}</b></span></div>`).join("")
-          : `<p class="none" style="margin:0">いまは仕事がありません。路線に入れていない小型機・プロペラ機が、遊覧（本拠地）とチャーター（前の7日にチェックインした空港）に自動で入ります。</p>`}
-        <p class="hint" style="margin:8px 0 0">遊覧は1空港あたり 観光地の度合い × 6機まで。チャーターは前の7日にチェックインした空港ごとに週3件です。</p>
+          : `<p class="none" style="margin:0">いまは仕事がありません。路線に入れていない小型機・プロペラ機が、遊覧（本拠地）とチャーター（前の7日にスタンプをもらった空港）に自動で入ります。</p>`}
+        <p class="hint" style="margin:8px 0 0">遊覧は1空港あたり 観光地の度合い × 6機まで。チャーターは前の7日にスタンプをもらった空港ごとに週3件です。</p>
         <p class="hint" style="margin:8px 0 0">観光地の度合い（0.5〜1.5）は、観光庁「宿泊旅行統計調査」（2025年）の延べ宿泊者数を総務省統計局「人口推計」（2024年）の人口で割り、県ごとの順位から計算したゲームの中の数字です（離島の空港は +0.2）。</p></div>
       ${CO.subsidy.length ? `<div class="v3box"><h3>定期便と補助</h3>${CO.subsidy.map(x => `<div class="v3row job"><span><b>${esc(opsRoute(x.k) || x.k)}</b><small>${x.kind === "island" ? "離島・赤字を埋めてもらえる" : "地方・搭乗率60%まで保証"}・搭乗率 ${Math.round(+x.load * 100)}%</small></span><span class="r"><b class="${+x.subsidy >= 0 ? "pos" : "neg"}">${+x.subsidy >= 0 ? "+" : "−"}${n0(Math.abs(+x.subsidy))}</b></span></div>`).join("")}
         <p class="hint" style="margin:8px 0 0">地方の路線は搭乗率60%まで保証（上回った分の半分は返す）、離島の路線は赤字を埋めてもらえます。</p></div>` : ""}
@@ -14267,7 +14284,7 @@ function renderCompany(){
   renderRep(); renderRank(); renderV3();
   $("coGods").innerHTML = met.length ? met.map(a => { const t = tierOf(vd.get(a.id) || 0), role = ECON.roles.find(([id]) => CO.roles[id] === a.id);
     return `<button class="god" data-god="${a.id}">${godSVG(a, {ring:true})}<div class="gn">${godName(a)}</div><div class="gr">${role ? role[1] + "・" : ""}${t ? RANKS[t] : "見習い"}</div></button>`; }).join("")
-    : `<p class="none">まだ守り神に出会っていません。空港でチェックインしてみましょう。</p>`;
+    : `<p class="none">まだ守り神に出会っていません。空港でスタンプをもらってみましょう。</p>`;
 }
 document.addEventListener("change", async e => { const s = e.target.closest("[data-role]"); if(!s) return;
   const v = s.value ? +s.value : null;
@@ -14283,8 +14300,8 @@ document.addEventListener("click", e => {
   const g = e.target.closest("[data-god]");
   if(g){ const a = BY[+g.dataset.god], days = visitDays().get(a.id) || 0, n = S.checkins.filter(c => c.a === a.id).length, t = tierOf(days), first = visited().get(a.id);
     $("dGodBody").innerHTML = `<div style="width:160px;margin:0 auto">${godSVG(a, {ring:true})}</div><h3>${godName(a)}<span class="badge">仮の姿</span></h3>
-      <p>${a.pref}・${regionOf(a)}</p><p>出会った日 ${fmtD(first)}　訪れた日 ${days}日（チェックイン ${n}回）　階級 ${t ? RANKS[t] : "見習い"}</p>
-      <p class="hint">役職に就けると、階級1つごとに収益ボーナスが+${Math.round(ECON.rankBonus*100)}%増えます。経営の階級は、その空港でチェックインした日の数で決まります。公式の姿は、空港と相談のうえで準備中です。</p>
+      <p>${a.pref}・${regionOf(a)}</p><p>出会った日 ${fmtD(first)}　訪れた日 ${days}日（スタンプ ${n}回）　階級 ${t ? RANKS[t] : "見習い"}</p>
+      <p class="hint">役職に就けると、階級1つごとに収益ボーナスが+${Math.round(ECON.rankBonus*100)}%増えます。経営の階級は、その空港でスタンプをもらった日の数で決まります。公式の姿は、空港と相談のうえで準備中です。</p>
       <button class="btn2 close" data-close>閉じる</button>`;
     $("dGod").showModal(); }
 });
@@ -14341,7 +14358,7 @@ document.addEventListener("visibilitychange", () => {
 function gpsOpen(from){
   try{ track("gps", from || "open"); }catch(e){}
   if(!GPS) GPS = { cur:null, last:null, maxV:0, maxAlt:null, err:null };
-  GPS.dest = gpsDest(); GPS.view = from === "log" && !GLOG_R ? "logs" : "live"; GPS.msg = GLOG_R && GPS_W == null ? "記録の途中で止まっていたログを、続きから記録します。" : "";
+  GPS.dest = gpsDest(); GPS.view = from === "log" && !GLOG_R ? "logs" : "live"; GPS.msg = GLOG_R && GPS_W == null ? "途中で止まっていたGPS記録を、続きから始めます。" : "";
   if(GLOG_R && GPS_W == null) glogEv("resume");
   $("gpsBody").innerHTML = gpsHTML(); glogMapAfter(); const d = $("dGps"); if(!d.open) d.showModal();
   if(GPS.view === "live" && GPS_W == null) gpsStart();
@@ -14351,7 +14368,7 @@ function gpsOpen(from){
 const GPS_BG = NATIVE ? capPlugin("BackgroundGeolocation") : null;
 function gpsBgStart(){
   const w = { bg:null }; GPS_W = w;
-  Promise.resolve(GPS_BG.addWatcher({ backgroundMessage:"フライトログを記録しています", backgroundTitle:"そらメモ", requestPermissions:false, stale:false, distanceFilter:0 }, (loc, err) => {
+  Promise.resolve(GPS_BG.addWatcher({ backgroundMessage:"GPS記録をとっています", backgroundTitle:"そらメモ", requestPermissions:false, stale:false, distanceFilter:0 }, (loc, err) => {
     if(GPS_W !== w) return;
     if(err){
       if(!GPS) return;
@@ -14442,8 +14459,8 @@ function glogStop(){
   const r = GLOG_R; GLOG_R = null; try{ localStorage.removeItem(GLOG_REC); }catch(e){} gpsWake(false);
   if(r && r.p.length >= 2){ r.end = r.p[r.p.length - 1][0]; r.stop = Date.now();
     if(glogSaveList([r, ...glogList()])){ GPS.view = "log:" + r.id; GPS.msg = ""; try{ track("gps", "rec_save"); }catch(e){} }
-    else GPS.msg = "この端末の空きが足りず、ログを保存できませんでした。"; }
-  else { GPS.msg = "記録した点が少ないため、ログは残しませんでした（GPS が届いているときに、しばらく記録してください）。"; }
+    else GPS.msg = "この端末の空きが足りず、GPS記録を保存できませんでした。"; }
+  else { GPS.msg = "記録した点が少ないため、残しませんでした（GPS が届いているときに、しばらく記録してください）。"; }
   if((GPS_BG || GPS_FL) && GPS_W != null){ if($("dGps").open) gpsStart(); else gpsStop(); }   // 裏で読むのをやめて、元の読み方に戻す
   gpsRender();
 }
@@ -14526,8 +14543,8 @@ function gpsLiveHTML(){
   const v = c && c.v != null ? c.v * 3.6 : null, alt = c && c.alt;
   const dest = g.dest && c ? km(c, g.dest) : null, nLog = glogList().length;
   const rec = GLOG_R ? (() => { const s = glogStats(GLOG_R); return `<div class="glogrec" role="status"><b><i aria-hidden="true"></i>記録中 ${glogHM(GLOG_R.start)}から</b><span>${glogDur((Date.now() - GLOG_R.start) / 1000)}・${n(s.d)} km・${GLOG_R.p.length}点</span></div>
-      <button type="button" class="btn1" data-glog="stop">記録を止めて、ログに残す</button>`; })()
-    : `<button type="button" class="btn1" data-glog="start">フライトログの記録を始める</button>`;
+      <button type="button" class="btn1" data-glog="stop">記録を止めて、残す</button>`; })()
+    : `<button type="button" class="btn1" data-glog="start">GPS記録を始める</button>`;
   return `<h3 id="gpsT">機内の速度・高度</h3>${wf ? ifwStatusHTML(wf) : st}${g.msg ? `<p class="gpsst">${esc(g.msg)}</p>` : ""}
     <div class="gpsgrid">
       <div><small>速さ（対地速度）</small><b>${v != null ? n(v) : "—"}<i>km/h</i></b><span>${v != null ? `${n(v / 1.852)} kt` : "　"}</span></div>
@@ -14537,15 +14554,15 @@ function gpsLiveHTML(){
       <div class="w"><small>この画面を開いてからの最高</small><span>速さ ${GPS && GPS.maxV ? `${n(GPS.maxV * 3.6)} km/h` : "—"}・高さ ${GPS && GPS.maxAlt != null ? `${n(GPS.maxAlt * 3.28084)} ft` : "—"}</span></div>
     </div>
     ${rec}
-    <button type="button" class="btn2" data-glog="logs">これまでのフライトログ${nLog ? `（${nLog}）` : ""}</button>
-    <p class="gpsnote">iPhone の GPS で測った参考の値です（飛行機の計器の値ではありません）。電波は使わないので、機内モードのままで見られます。位置はどこにも送りません。記録したログは、この iPhone の中にだけ残します。${GLOG_R ? (GPS_BG || GPS_FL ? "記録中は画面が消えても、アプリを閉じなければ続けます（画面の上に位置を使っている印が出ます）。" : "記録中は画面を点けたままにしてください（画面が消えると記録が止まります）。") : ""}</p>
+    <button type="button" class="btn2" data-glog="logs">これまでのGPS記録${nLog ? `（${nLog}）` : ""}</button>
+    <p class="gpsnote">iPhone の GPS で測った参考の値です（飛行機の計器の値ではありません）。電波は使わないので、機内モードのままで見られます。位置はどこにも送りません。とった記録は、この iPhone の中にだけ残します。${GLOG_R ? (GPS_BG || GPS_FL ? "記録中は画面が消えても、アプリを閉じなければ続けます（画面の上に位置を使っている印が出ます）。" : "記録中は画面を点けたままにしてください（画面が消えると記録が止まります）。") : ""}</p>
     <button type="button" class="btn2" data-gps-close>${GLOG_R ? "閉じる（記録は続けます）" : "閉じる"}</button>`;
 }
 function gpsLogsHTML(){
   const a = glogList();
   const items = a.map(r => { const s = glogStats(r); return `<li><button type="button" data-glog="open" data-id="${esc(r.id)}"><b>${esc(r.label || "フライト")}</b><span>${glogDay(r.start)} ${glogHM(r.start)}〜${glogHM(r.end || r.start)}</span><small>${glogDur(s.dur)}・${fmtKm(s.d)} km${s.maxA != null ? `・最高 ${fmtKm(s.maxA * 3.28084)} ft` : ""}</small></button></li>`; }).join("");
-  return `<h3 id="gpsT">フライトログ</h3>
-    ${a.length ? `<ul class="glogls">${items}</ul>` : `<p class="gpsst">まだログはありません。機内で「フライトログの記録を始める」を押すと、飛んだ道すじと速さ・高さを残せます。</p>`}
+  return `<h3 id="gpsT">GPS記録</h3>
+    ${a.length ? `<ul class="glogls">${items}</ul>` : `<p class="gpsst">まだ記録はありません。機内で「GPS記録を始める」を押すと、飛んだ道すじと速さ・高さを残せます。</p>`}
     <button type="button" class="btn2" data-glog="live">速度・高度にもどる</button><button type="button" class="btn2" data-gps-close>閉じる</button>`;
 }
 function gpsLogHTML(id){
@@ -14565,8 +14582,8 @@ function gpsLogHTML(id){
     ${glogSpdSVG(r) ? `<div class="glogaltw"><small>速さの移り変わり</small>${glogSpdSVG(r)}</div>` : ""}
     ${ifwNoteHTML(r)}
     <button type="button" class="btn1 glogshare" data-glog="share" data-id="${esc(r.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/></svg>画像にして共有</button>
-    <button type="button" class="btn2" data-glog="del" data-id="${esc(r.id)}">${GPS && GPS.delAsk === r.id ? "もう一度押すと、このログを消します" : "このログを消す"}</button>
-    <button type="button" class="btn2" data-glog="logs">ログの一覧にもどる</button><button type="button" class="btn2" data-gps-close>閉じる</button>`;
+    <button type="button" class="btn2" data-glog="del" data-id="${esc(r.id)}">${GPS && GPS.delAsk === r.id ? "もう一度押すと、この記録を消します" : "この記録を消す"}</button>
+    <button type="button" class="btn2" data-glog="logs">記録の一覧にもどる</button><button type="button" class="btn2" data-gps-close>閉じる</button>`;
 }
 /* 見直し（再生）：12/20 本人「見直し機能がほしい」→ ▶ とスライダー。12/21「飛行機の形にして、追尾する形に」→ 飛行機の印・地図が追う。
    12/23 本人「見直すときを動画みたいに機体の三人称視点で見れるように、途切れているところは連続性を持たせてほしい」：
@@ -14857,7 +14874,7 @@ function glog3Free(){
 async function glogCardCanvas(r){
   try{ await document.fonts.ready; }catch(e){}
   const [cv, ctx] = cardBase(), s = glogStats(r), P = r.p.filter(q => Number.isFinite(q[1]));
-  ctx.textAlign = "left"; ctx.fillStyle = PAL.ink; ctx.font = `800 58px ${GOTHIC}`; ctx.fillText(r.label || "フライトログ", 80, 225, 920);
+  ctx.textAlign = "left"; ctx.fillStyle = PAL.ink; ctx.font = `800 58px ${GOTHIC}`; ctx.fillText(r.label || "GPS記録", 80, 225, 920);
   ctx.fillStyle = PAL.sumi; ctx.font = `600 30px ${GOTHIC}`; ctx.fillText(`${glogDay(r.start)}　${glogHM(r.start)}〜${glogHM(r.end || r.start)}`, 80, 275, 920);
   // 地図の枠（80,310）〜（1000,850）
   const bx = 80, by = 310, bw = 920, bh = 540;
@@ -15049,9 +15066,9 @@ function glogCardRender(){
   const el = $("glogCard"); if(!el) return;
   const n = glogList().length;
   if(GLOG_R){ const s = glogStats(GLOG_R); el.className = "glogcard rec";
-    el.innerHTML = `<div class="tx"><b>フライトログを記録中</b><small>${glogHM(GLOG_R.start)}から・${glogDur((Date.now() - GLOG_R.start) / 1000)}・${fmtKm(s.d)} km</small></div><button type="button" data-gps-open="logtab">開く</button>`; return; }
+    el.innerHTML = `<div class="tx"><b>GPS記録中</b><small>${glogHM(GLOG_R.start)}から・${glogDur((Date.now() - GLOG_R.start) / 1000)}・${fmtKm(s.d)} km</small></div><button type="button" data-gps-open="logtab">開く</button>`; return; }
   el.className = "glogcard";
-  el.innerHTML = `<div class="tx"><b>フライトログ</b><small>GPS で飛んだ道すじと速さ・高さを残します${n ? `（これまで ${n}件）` : ""}</small></div>${n ? `<button type="button" class="sub" data-gps-open="log">一覧</button>` : ""}<button type="button" data-glog-quick>記録を始める</button>`;
+  el.innerHTML = `<div class="tx"><b>GPS記録</b><small>GPS で飛んだ道すじと速さ・高さを残します${n ? `（これまで ${n}件）` : ""}</small></div>${n ? `<button type="button" class="sub" data-gps-open="log">一覧</button>` : ""}<button type="button" data-glog-quick>記録を始める</button>`;
 }
 setTimeout(glogCardRender, 0); setInterval(() => { if(GLOG_R) glogCardRender(); }, 30000);
 document.addEventListener("click", e => {
@@ -15137,12 +15154,12 @@ async function flushQueue(silent){
     await reload();
     const name = x => placeName(BY[x.a], x.term ? TBY[x.term] : null);
     const parts = [];
-    if(sent.length) parts.push(`保留していたチェックイン${sent.length}件を送りました：${sent.map(({x, r}) => name(x) + (r.flight ? "（フライトを記録）" : "")).join("、")}`);
+    if(sent.length) parts.push(`保留していたスタンプ${sent.length}件を送りました：${sent.map(({x, r}) => name(x) + (r.flight ? "（フライトを記録）" : "")).join("、")}`);
     if(rejected.length) parts.push(`${rejected.length}件は送れませんでした：${rejected.map(({x, r}) => `${name(x)}（${ckWhyText(r.reason, x, r.message, true).replace(CK_TXT.book, "").replace(/。$/, "")}）`).join("、")}`);
     if(rejected.some(({r}) => r.reason === "out_of_range")) parts.push(CK_TXT.book.replace(/。$/, ""));   // 記録帳への道は、かっこの中でなく最後に1回
     // 送れて確定したら札（design/micro の 05 の形・2秒）。範囲の外などで保留した分（ok:false）は札にしない
     const fin = sent.filter(({x}) => x.ok !== false), last = fin[fin.length - 1];
-    if(last){ const a = BY[last.r.airport_id] || BY[last.x.a], nm = a ? nearShort(a) : name(last.x); toast(fin.length > 1 ? `${nm}など${fin.length}件の印が確定しました` : `${nm}の印が確定しました`); stampBuzz(); }
+    if(last){ const a = BY[last.r.airport_id] || BY[last.x.a], nm = a ? nearShort(a) : name(last.x); toast(fin.length > 1 ? `${nm}など${fin.length}件のスタンプが確定しました` : `${nm}のスタンプが確定しました`); stampBuzz(); }
     if(expired.length) parts.push(`${expired.length}件は24時間を過ぎたため送れませんでした`);
     say(parts.join("。") + "。", !sent.length);
   } else if(!silent && q.length) say("まだサーバーにつながりません。電波のよい場所で、もう一度試してください。", true);
@@ -15206,11 +15223,11 @@ function yearStats(y){
 }
 function monthBars(m){
   const max = Math.max(1, ...m.map(x => Math.max(x.c, x.f))), W = 320, H = 120, bw = W / 12;
-  return `<svg viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="月別のチェックイン数">${m.map((x, i) => {
+  return `<svg viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="月別のスタンプの数">${m.map((x, i) => {
     const h = Math.round(x.c / max * H), hf = Math.round(x.f / max * H);
     return `<rect x="${i*bw + 4}" y="${H - h}" width="${bw - 8}" height="${h}" rx="2" fill="var(--line)"/><rect x="${i*bw + 4}" y="${H - hf}" width="${bw - 8}" height="${hf}" rx="2" fill="var(--shu)"/>
       <text x="${i*bw + bw/2}" y="${H + 14}" text-anchor="middle" font-size="10" fill="var(--sumi)">${i + 1}</text>`; }).join("")}</svg>
-    <div class="chips"><span><b style="color:var(--shu-text)">■</b> フライト</span><span><b style="color:var(--sumi)">■</b> チェックイン</span></div>`;
+    <div class="chips"><span><b style="color:var(--shu-text)">■</b> フライト</span><span><b style="color:var(--sumi)">■</b> スタンプをもらう</span></div>`;
 }
 function renderYearPlus(){
   const el = $("yrPlus"); if(!el) return; if(!YEAR || !S.checkins.length){ el.innerHTML = ""; return; }
@@ -15305,19 +15322,19 @@ function renderPassport(){
       <button class="pp-share" id="passShare" aria-label="パスポートを画像で共有"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 8l4-4 4 4"/><path d="M6 12v7h12v-7"/></svg></button></div>
     <div class="pp-tabs" role="group" aria-label="期間">${["all", ...ys].map(y => `<button data-pass-y="${y}" aria-pressed="${y === PASS_Y}">${y === "all" ? "これまで" : y + "年"}</button>`).join("")}</div>
     <div class="pp-grid">
-      <div><span class="l">フライト</span><b>${st.n}</b><span class="s">チェックインで記録</span></div>
+      <div><span class="l">フライト</span><b>${st.n}</b><span class="s">スタンプで記録</span></div>
       <div><span class="l">距離</span><b>${fmtKm(st.km)}<small>km</small></b><span class="s">地球 ${laps >= 10 ? Math.round(laps) : laps.toFixed(1)} 周ぶん</span></div>
       <div><span class="l">空の上</span><b class="t">${fbDurTxt(st.mins)}</b>${st.est ? `<span class="s">推定を含む</span>` : ""}</div>
       <div class="two"><div><span class="l">空港</span><b>${st.aps}</b></div><div><span class="l">航空会社</span><b>${st.als}</b></div></div>
     </div>
-    ${st.manual || st.car ? `<p class="pp-note pp-sep">${[st.manual ? `記録帳の便 ${st.manual}` : "", st.car ? `車など ${st.car}（${fmtKm(st.carKm)} km）` : ""].filter(Boolean).join("・")}は、フライト・距離・空の上に入れず別に数えています。</p>` : ""}
+    ${st.manual || st.car ? `<p class="pp-note pp-sep">${[st.manual ? `手で残した便 ${st.manual}` : "", st.car ? `車など ${st.car}（${fmtKm(st.carKm)} km）` : ""].filter(Boolean).join("・")}は、フライト・距離・空の上に入れず別に数えています。</p>` : ""}
     ${st.n ? `<ul class="pp-rows">
       ${st.longest ? `<li><span>いちばん長いフライト</span><b>${godShort(BY[st.longest.from])} → ${godShort(BY[st.longest.to])}　${fmtKm(st.longest.km)} km</b></li>` : ""}
       ${st.topRt && st.topRt[1] > 1 ? `<li><span>よく飛んだ路線</span><b>${rtName(st.topRt[0])}　${st.topRt[1]}回</b></li>` : ""}
       ${st.topAl ? `<li><span>いちばん乗った航空会社</span><b>${esc(ALBY[st.topAl[0]].name)}　${st.topAl[1]}便</b></li>` : ""}
       ${st.facts ? `<li><span>遅れで失った時間</span><b>${passTime(st.lost)}${st.late ? `（15分以上の遅れ ${st.late}便）` : ""}</b></li>` : ""}
       ${st.topType ? `<li><span>いちばん乗った機種</span><b>${esc(typeName(st.topType[0]))}　${st.topType[1]}便</b></li>` : ""}
-    </ul>${st.facts ? `<p class="pp-note">遅れと機種は、便名を記録したフライトのうち${st.facts}便ぶん（航空会社の運航情報と機体の位置から。2026年10月15日以降の便）</p>` : ""}` : `<p class="pp-empty">出発と到着の空港でチェックインすると、ここにフライトが集まります。</p>`}`;
+    </ul>${st.facts ? `<p class="pp-note">遅れと機種は、便名を記録したフライトのうち${st.facts}便ぶん（航空会社の運航情報と機体の位置から。2026年10月15日以降の便）</p>` : ""}` : `<p class="pp-empty">出発と到着の空港でスタンプをもらうと、ここにフライトが集まります。</p>`}`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-pass-y]"); if(b){ PASS_Y = b.dataset.passY === "all" ? "all" : +b.dataset.passY; renderPassport(); return; }
@@ -15415,10 +15432,10 @@ $("impGo").onclick = async () => {
   if(SERVER && !demo){
     const { data, error } = await sb.rpc("import_manual_flights", { p_rows: ok.map(r => ({from:r.from.id, to:r.to.id, date:r.date, airline:r.airline, no:r.no})) });
     if(error){ $("impPreview").innerHTML = `<p class="msg err">${String(error.message).includes("plus") ? "1年より前の便は取り込めません。もう一度「確認する」を押してください。" : "取り込めませんでした。内容を確かめて、もう一度試してください。"}</p>`; $("impGo").disabled = false; return; }
-    await reload(); $("impPreview").innerHTML = `<p class="msg">${data}件を記録帳に取り込みました。</p>`;
+    await reload(); $("impPreview").innerHTML = `<p class="msg">${data}件を取り込みました。</p>`;
   } else {
     ok.forEach(r => S.manual.push({from:r.from.id, to:r.to.id, d:r.date, airline:r.airline, no:r.no})); save(); render();
-    $("impPreview").innerHTML = `<p class="msg">${ok.length}件を記録帳に取り込みました。</p>`;
+    $("impPreview").innerHTML = `<p class="msg">${ok.length}件を取り込みました。</p>`;
   }
   track("import", ok.length < 10 ? "1-9" : ok.length < 100 ? "10-99" : "100+");
   $("impText").value = ""; IMP = [];
@@ -15454,8 +15471,8 @@ function exportData(kind){
     const cols = x => [fareName(x.fare), x.seat || "", x.price ?? ""];
     const R = recMerged();   // 1行＝1便。同じ便の手入力はフライトの行にまとめる
     const rows = [["日付","出発","到着","航空会社","便名","距離km","種類","運賃","座席","払った金額"],
-      ...R.flights.map(f => [ymd(f.dep), code(f.from), code(f.to), f.airline || "", f.no || "", Math.round(f.km), "チェックイン", ...cols(f)]),
-      ...R.manual.map(m => [m.d, code(m.from), code(m.to), m.airline || "", m.no || "", Math.round(km(BY[m.from], BY[m.to])), "記録帳", ...cols(m)]),
+      ...R.flights.map(f => [ymd(f.dep), code(f.from), code(f.to), f.airline || "", f.no || "", Math.round(f.km), "スタンプ", ...cols(f)]),
+      ...R.manual.map(m => [m.d, code(m.from), code(m.to), m.airline || "", m.no || "", Math.round(km(BY[m.from], BY[m.to])), "手入力", ...cols(m)]),
       ...(S.intl || []).map(g => [g.d, g.dep, g.arr, g.no ? g.no.slice(0, 2) : "", g.no || "", Math.round(g.km || 0), "国際線", "", g.seat || "", ""])];
     blob = new Blob(["\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n")], {type:"text/csv"}); name = `soramemo-flights-${stamp}.csv`;
   }
@@ -15505,8 +15522,8 @@ function renderMigrate(){
   const lr = SERVER && !demo && user && !done ? localRecords() : null;
   el.hidden = !(lr && (lr.rows.length || lr.checkins));
   if(el.hidden){ el.innerHTML = ""; return; }
-  el.innerHTML = `<b>ログイン前の記録があります</b>この端末に、フライト${lr.rows.length}件・印${lr.checkins}回分の記録があります。フライトはアカウントの記録帳に引き継げます。印は、サーバーで確かめられていないため引き継げません（端末の記録は消えずに残ります）。<br>
-    <button class="btn2" data-migrate="go"${lr.rows.length ? "" : " disabled"}>記録帳に引き継ぐ</button> <button class="btn2" data-migrate="skip">引き継がない</button>`;
+  el.innerHTML = `<b>ログイン前の記録があります</b>この端末に、フライト${lr.rows.length}件・スタンプ${lr.checkins}回分の記録があります。フライトはアカウントに引き継げます。スタンプは、サーバーで確かめられていないため引き継げません（端末の記録は消えずに残ります）。<br>
+    <button class="btn2" data-migrate="go"${lr.rows.length ? "" : " disabled"}>アカウントに引き継ぐ</button> <button class="btn2" data-migrate="skip">引き継がない</button>`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-migrate]"); if(!b) return;
@@ -15523,7 +15540,7 @@ document.addEventListener("click", async e => {
   if(err){ say(`引き継ぎの途中で止まりました（${ok}件まで完了）。電波のよい場所でもう一度押してください。`, true); b.disabled = false; return; }
   try{ localStorage.setItem(migKey(), "done"); }catch(_){}
   track("migrate", String(ok)); await reload();
-  say(`${ok}件のフライトを記録帳に引き継ぎました。${lr.rows.length - rows.length ? `（${lr.rows.length - rows.length}件はすでに記録帳にありました）` : ""}`);
+  say(`${ok}件のフライトを引き継ぎました。${lr.rows.length - rows.length ? `（${lr.rows.length - rows.length}件はすでにありました）` : ""}`);
 });
 
 
@@ -15733,8 +15750,8 @@ function handleBarcode(text){
   const cards = L.map((l, i) => { const f = l.fromId && l.toId ? bpFindFlight(l) : null, past = l.date && l.date < Date.now() - 864e5;
     const name = c => IATA[c] ? godShort(IATA[c]) : c;
     return `<div class="bpcard"><b>${name(l.from)} → ${name(l.to)}</b><br>${l.carrier}${l.no}${l.airline ? "" : "（この航空会社には、まだ対応していません）"}　${l.date ? fmtD(l.date) : "日付不明"}${l.seat ? `　座席 ${l.seat}` : ""}
-      <br><span class="hint">${!l.fromId || !l.toId ? "国内の対象空港ではない区間です。" : f ? "記録済みのフライトに付けます。" : past ? "このフライトは記録されていません。記録帳に追加できます。" : "まだ飛んでいないので、搭乗予定として覚えておき、フライトが記録されたときに自動で付けます。"}</span>
-      ${l.fromId && l.toId && l.airline ? `<div class="row2" style="margin-top:8px"><button class="btn1" data-bp="${i}" data-bp-act="${f ? "apply" : past ? "manual" : "pending"}">${f ? "フライトに付ける" : past ? "記録帳に追加" : "搭乗予定として覚える"}</button></div>` : ""}</div>`; }).join("");
+      <br><span class="hint">${!l.fromId || !l.toId ? "国内の対象空港ではない区間です。" : f ? "記録済みのフライトに付けます。" : past ? "このフライトは記録されていません。乗った便に追加できます。" : "まだ飛んでいないので、搭乗予定として覚えておき、フライトが記録されたときに自動で付けます。"}</span>
+      ${l.fromId && l.toId && l.airline ? `<div class="row2" style="margin-top:8px"><button class="btn1" data-bp="${i}" data-bp-act="${f ? "apply" : past ? "manual" : "pending"}">${f ? "フライトに付ける" : past ? "乗った便に追加" : "搭乗予定として覚える"}</button></div>` : ""}</div>`; }).join("");
   window.__bpLegs = L;
   showBP(`<h3>読み取った搭乗券</h3>${cards}<p class="hint">名前と予約番号は使わず、保存もしません。</p>`);
   track("bp", "read");
@@ -15769,7 +15786,7 @@ async function applyPendingBP(){
 }
 function renderBPPending(){
   const el = $("bpPending"); if(!el) return; const list = bpPending();
-  el.innerHTML = list.map(l => `<div class="queuebar"><b>搭乗予定</b>${godShort(BY[l.fromId])} → ${godShort(BY[l.toId])}　${l.airline}${l.no}　${fmtD(l.date)}${l.seat ? `　座席 ${l.seat}` : ""}<br><span class="hint">出発と到着でチェックインすると、このフライトに自動で付きます。</span></div>`).join("");
+  el.innerHTML = list.map(l => `<div class="queuebar"><b>搭乗予定</b>${godShort(BY[l.fromId])} → ${godShort(BY[l.toId])}　${l.airline}${l.no}　${fmtD(l.date)}${l.seat ? `　座席 ${l.seat}` : ""}<br><span class="hint">出発と到着でスタンプをもらうと、このフライトに自動で付きます。</span></div>`).join("");
 }
 $("bpCam").onclick = () => { track("bp", "camera"); startCamera(); };
 $("scanClose").onclick = stopCamera;
@@ -16474,7 +16491,7 @@ VIEW_RENDER.ops = () => {
    カードを押すと、今の見方の中身をそのまま専用ページとして出す（カードの位置から広がる：開く約0.46秒・戻る約0.38秒。動きを減らす設定では動きなし）。
    左端から引いて戻る。隠す・出すは今の見方の設定（鉛筆のシート）をそのまま使う。localStorage soramemo.ops.hub = "0" で前の形（試験用） */
 const OH_CARDS = [["runway", "滑走路", "runway", 1], ["map", "地図", "runway", 1], ["a3", "3D", null], ["board", "案内板", "board"], ["special", "特別塗装機", null], ["late", "遅れ", "board"],
-  ["strip", "短冊", "strip"], ["day", "1日の山", "day"], ["ontime", "定時", "ontime"], ["art", "空の道すじ", "art"], ["photo", "撮る人", "photo"]];
+  ["strip", "次の飛行機", "strip"], ["day", "1日の山", "day"], ["ontime", "定時", "ontime"], ["art", "空の道すじ", "art"], ["photo", "撮る人", "photo"]];
 const OH_ON = () => { try{ return localStorage.getItem("soramemo.ops.hub") !== "0"; }catch(e){ return true; } };
 let OPS_PAGE = null, OH_FROM = null, OH_BUSY = false, OH_OPEN_T = 0;   // OH_OPEN_T：開く動きの途中（戻るを押したら動きを止めてすぐ戻る）
 const OH_LIST = () => OH_ON() && !OPS_PAGE;
@@ -16733,8 +16750,8 @@ function renderOpsDerived(d){
   if(v === "strip"){
     const list = all.filter(f => Date.parse(f.t) >= now - 15 * 60000).slice(0, 14);
     $("opsStrip").hidden = false;
-    $("opsStrip").innerHTML = `<div class="bdhead"><h3>${esc(def.name)}の短冊</h3><span class="bdsum">上ほど早い</span></div>
-      <p class="stripwhat">これから動く便（着く・出る）を、時刻の順に短冊のように1本ずつ並べたものです。</p>
+    $("opsStrip").innerHTML = `<div class="bdhead"><h3>${esc(def.name)}の次の飛行機</h3><span class="bdsum">上ほど早い</span></div>
+      <p class="stripwhat">これから動く便（着く・出る）を、時刻の順に1本ずつ並べたものです。</p>
       ${list.length ? `<ol>${list.map(f => { const t = kind(f), late = Math.round((Date.parse(t) - Date.parse(f.sched)) / 60000), st = f.actual ? (f.dir === "arr" ? "着いた" : "出た") : late >= 15 ? `${late}分遅れ` : "定刻ごろ";
         return `<li><i style="background:${f.dir === "arr" ? "#6CC3E8" : "#F08A3E"}" aria-hidden="true"></i><div class="n">${esc(f.flight)}<small>${esc(f.aircraft || (f.intl ? "国際線" : ""))}</small></div>
           <div class="p">${esc(placeAny(f.other))}${f.dir === "arr" ? "から" : "へ"}<small>${f.dir === "arr" ? "到着" : "出発"}${f.intl ? "・国際線" : ""}</small></div><div class="t">${hm(t)}<small style="color:${late >= 15 ? "#C2410C" : "var(--op-mute)"}">${st}</small></div></li>`; }).join("")}</ol>` : `<p class="hint">この3時間の JAL・ANA の便はありません。</p>`}
@@ -17538,7 +17555,7 @@ function renderLivBook(){
     ${FLA_ERR ? `<p class="hint" role="status">「見た」の記録を読めませんでした。図鑑を開き直すと、もう一度読みます。</p>` : ""}
     ${cos || `<p class="hint">${FLA.mode === "normal" && FLA.g === "OTHER" ? "ほかの会社は、特別塗装機だけを入れています。" : "まだありません。"}</p>`}
     ${ex.length ? `<section class="flaco"><h3>一覧にない機体<span>${ex.length} 機</span></h3><p class="hint">JAL・ANA の便で乗った機体のうち、上の一覧に入っていないもの（退役した機体、新しく入った機体、ほかの会社が飛ばす共同運航便など）。数には入れていません。</p><div class="flagrid">${ex.map(x => `<button class="flaone got" type="button" ${to(x)}><b>${esc(x.reg)}</b><small>${esc(typeName(x.ty))}・${md(x.t)}</small></button>`).join("")}</div></section>` : ""}
-    <p class="hint" style="margin-top:12px;font-size:11px">JAL・ANA グループは全部の機体、ほかの会社は特別塗装機だけを入れています。★は特別塗装機とアライアンス塗装機です。機体の一覧は ${esc(spbYmd(FLEET_JP.asof))}時点で、位置の記録（${ADSB_A}・ODbL）などで確かめて そらメモ がまとめたものです。航空会社の公式の一覧ではなく、塗装の期間や機体の入れ替えで違うことがあります。「乗った」は便名を入れたフライト（10月19日以降）の機体、「見た」はチェックインした空港に前後45分で着いた・出た機体（10月22日以降）です。「記録外」は位置の記録に出てこないので、乗っても見ても自動では集まらない機体です（ANAウイングスの古い Q400 と RAC の Q400）。</p>`;
+    <p class="hint" style="margin-top:12px;font-size:11px">JAL・ANA グループは全部の機体、ほかの会社は特別塗装機だけを入れています。★は特別塗装機とアライアンス塗装機です。機体の一覧は ${esc(spbYmd(FLEET_JP.asof))}時点で、位置の記録（${ADSB_A}・ODbL）などで確かめて そらメモ がまとめたものです。航空会社の公式の一覧ではなく、塗装の期間や機体の入れ替えで違うことがあります。「乗った」は便名を入れたフライト（10月19日以降）の機体、「見た」はスタンプをもらった空港に前後45分で着いた・出た機体（10月22日以降）です。「記録外」は位置の記録に出てこないので、乗っても見ても自動では集まらない機体です（ANAウイングスの古い Q400 と RAC の Q400）。</p>`;
   loadFlaSeen().then(ok => { if(ok && BOOK_SEG === "liv") renderLivBook(); });
   if(!FACTS.size && S.flights.some(f => f.no)) loadFacts().then(() => { if(BOOK_SEG === "liv" && FACTS.size) renderLivBook(); });
 }
@@ -17815,7 +17832,7 @@ async function renderThatDay(){
   const T = [["flown", "乗った日"], ["ago", "1年前の今日"], ["first", "はじめての空港の日"]];
   const head = `<div class="spctop"><button class="mp-back" data-close type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>成績</button><h3>あの日の空</h3><span class="sp" aria-hidden="true"></span></div>
     <div class="tdtabs" role="group" aria-label="どの日">${T.map(([k, l]) => `<button class="chip" data-tdtab="${k}" aria-pressed="${TD.tab === k}">${l}</button>`).join("")}</div>`;
-  if(!cur){ $("dThatDayBody").innerHTML = head + `<p class="hint" style="margin-top:14px">${TD.tab === "flown" ? "まだフライトの記録がありません。" : "まだチェックインの記録がありません。"}</p>`; return; }
+  if(!cur){ $("dThatDayBody").innerHTML = head + `<p class="hint" style="margin-top:14px">${TD.tab === "flown" ? "まだフライトの記録がありません。" : "まだスタンプの記録がありません。"}</p>`; return; }
   $("dThatDayBody").innerHTML = head + (list.length > 1 ? `<select class="tdpick" id="tdPick" aria-label="日を選ぶ">${list.map(x => `<option value="${esc(x.key)}" ${x === cur ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select>` : "")
     + `<canvas class="tdcv" id="tdCv" width="900" height="900" role="img" aria-label="その日の空港の航跡"></canvas><div class="spcard" id="tdInfo"><p class="hint">読み込んでいます…</p></div>`;
   const tracks = cur.day < ART_FIRST ? [] : await loadArt(cur.iata, cur.day), info = await rpcPost("airport_day", { p_iata:cur.iata, p_day:cur.day });
@@ -18200,7 +18217,7 @@ function opsBoardFail(iata){
   const auto = !BOARD_RETRY.has(iata);
   if(auto){ BOARD_RETRY.add(iata); OPS_FAIL_WAIT = true; setTimeout(() => { OPS_FAIL_WAIT = false; if(OPS_AP === iata && BOARD_ERR === iata) renderBoard(); }, 10000); }
   const def = opsDef(), v = VIEW.ops;
-  if(v === "strip" && $("opsStrip")){ $("opsStrip").hidden = false; $("opsStrip").innerHTML = opsFailHTML(`${def.name}の短冊`, OPS_FAIL_WAIT); }
+  if(v === "strip" && $("opsStrip")){ $("opsStrip").hidden = false; $("opsStrip").innerHTML = opsFailHTML(`${def.name}の次の飛行機`, OPS_FAIL_WAIT); }
   if(v === "photo" && $("opsPhoto")){ $("opsPhoto").hidden = false; $("opsPhoto").innerHTML = opsFailHTML("撮る人", OPS_FAIL_WAIT); }
 }
 let OPS_FAIL_WAIT = false;   // 自動の取り直しを待っているあいだ（「10秒ほどで、もう一度読みに行きます」を出す）
@@ -18491,12 +18508,12 @@ function boardTT(d, now, dir){
     const f = r.f, place = esc(placeAny(f.other) || f.other || "");
     // 12/20 本人「一便一列に」：経由・国際線の小さな2行目はやめ、読み上げと長押しの説明（title）に入れる。経由の便は行き先の横に小さく「経由」
     const sub = [r.via ? `${r.via}経由` : "", f.intl ? "国際線" : "", r.usual ? "いつもの時刻（推定）" : ""].filter(Boolean).join("・");
-    const aria = `${r.usual ? "いつもの時刻 " : ""}${Number.isFinite(r.sched) ? jstHM(f.sched) : ""} ${f.flight || ""} ${placeAny(f.other) || (r.usual && f.intl ? "海外の空港" : "")}${dep ? "行き" : "から"} ${r.label}${r.chg ? `（${r.st === "gone" ? (dep ? "出発" : "到着") : "変更"} ${r.chg}）` : ""}${r.gate ? ` ゲート${r.gate}` : ""}${sub ? `（${sub}）` : ""}${f.aircraft ? ` 機材${f.aircraft}` : ""}${r.gateChg ? `。${r.gateChg}` : ""}${r.note ? `。${r.note}` : ""}`;
+    const aria = `${r.usual ? "いつもの時刻 " : ""}${Number.isFinite(r.sched) ? jstHM(f.sched) : ""} ${f.flight || ""} ${placeAny(f.other) || (r.usual ? (f.intl ? "海外の空港" : "国内の空港") : "")}${dep ? "行き" : "から"} ${r.label}${r.chg ? `（${r.st === "gone" ? (dep ? "出発" : "到着") : "変更"} ${r.chg}）` : ""}${r.gate ? ` ゲート${r.gate}` : ""}${sub ? `（${sub}）` : ""}${f.aircraft ? ` 機材${f.aircraft}` : ""}${r.gateChg ? `。${r.gateChg}` : ""}${r.note ? `。${r.note}` : ""}`;
     out += `<li class="tt s-${r.st}${r.usual ? " u" : ""}${(goSt || goT) ? " flash" : ""}" data-tt="${esc(f.flight || "")}" aria-label="${esc(aria)}">
       <span class="c-t"><span class="sch num">${Number.isFinite(r.sched) ? jstHM(f.sched) : "—"}</span></span>
       <span class="c-c">${r.usual && !r.chg ? `<small class="ugo">ごろ</small>` : ""}<span class="chg num${r.chgLate ? "" : " ok2"}" data-k="t2">${ttFlap(r.chg, goT)}</span></span>
       <span class="c-no">${r.al ? `<small class="cc" data-cc="${esc(ccKey(r.al))}">${esc(r.al)}</small>` : ""}<b class="num${r.num.length >= 4 ? " n4" : ""}">${esc(r.num)}</b></span>
-      <span class="c-dst"${sub ? ` title="${esc(sub)}"` : ""}><b${place.length >= 6 ? ` class="xl"` : place.length >= 5 ? ` class="lg"` : ""}>${place || (r.usual && f.intl ? "海外" : "")}</b>${r.via ? `<small class="via">経由</small>` : ""}${r.usual ? "" : woRowTag(f, now)}</span>
+      <span class="c-dst"${sub ? ` title="${esc(sub)}"` : ""}><b${place.length >= 6 ? ` class="xl"` : place.length >= 5 ? ` class="lg"` : ""}>${place || (r.usual ? (f.intl ? "海外" : "国内") : "")}</b>${r.via ? `<small class="via">経由</small>` : ""}${r.usual ? "" : woRowTag(f, now)}</span>
       <span class="c-eq" title="${esc(f.aircraft || "")}">${ttEq(f.aircraft)}</span>
       <span class="c-g">${r.gate ? `<span class="num">${esc(r.gate)}</span>` : `<span class="na">—</span>`}</span>
       <span class="c-st${r.label.length >= 5 ? " lg" : ""}"><span data-k="st">${ttFlap(r.label, goSt)}</span></span>${r.gateChg || r.note ? `
@@ -20089,7 +20106,7 @@ function dataHTML(){
     <p class="hint">そらメモがあなたの記録をどう使うかを、ここで選べます。いつでも変えられます。</p>
     ${!user ? `<p class="hint">ログインして使っているときに選べます。ログインせずに使っている記録は、この端末の中だけにあり、統計には使いません。</p>` : !p ? `<p class="hint">読み込んでいます…</p>` :
     `<ul class="dpl">${DATA_ITEMS.map(([k, t, d, tag]) => `<li><span class="t"><b>${t}</b><small>${d}</small><em>${tag}</em></span><button class="dsw" role="switch" aria-checked="${!!p[k]}" aria-label="${t}" data-dpref="${k}"></button></li>`).join("")}</ul>`}
-    <div class="spcard"><b>外に出さないもの</b><div class="dnever">${["チェックインした場所", "乗った便の記録", "金額", "カード・会員の情報", "メールアドレス"].map(x => `<span>${x}</span>`).join("")}</div>
+    <div class="spcard"><b>外に出さないもの</b><div class="dnever">${["スタンプをもらった場所", "乗った便の記録", "金額", "カード・会員の情報", "メールアドレス"].map(x => `<span>${x}</span>`).join("")}</div>
       <small>どの設定でも、これらを1人ずつの形で会社に渡すことはありません。</small></div>
     <p class="fwnote">くわしくは<a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>をご覧ください。自分の記録の書き出し・削除は、設定からいつでもできます。</p>`;
 }
@@ -21364,7 +21381,7 @@ function sgFind(){
       <div class="sgsyr" role="radiogroup" aria-label="行く空港">${[["any", "おまかせ", "どこの空港でも、ねらいに合う行程を探す"], ["via", "この空港に寄る", "選んだ空港を必ず通る行程だけ"], ["only", "この空港だけで", "選んだ空港と出発の空港のあいだだけを行き来する"]].map(([k, l, d]) => `<button type="button" role="radio" data-sg-set="apmode" data-v="${k}" aria-checked="${q.apmode === k}"><b>${l}</b><small>${d}</small></button>`).join("")}</div>
       ${q.apmode !== "any" ? `<small class="t0">選んだ空港</small><div class="sgaps">${q.via.map(c => `<span class="on">${esc(placeShort(c))}<button type="button" data-sg-apdel="via:${c}" aria-label="${esc(placeShort(c))}を外す">×</button></span>`).join("")}${sgApAdd("sgPqVia", [q.home, ...q.via, ...q.avoid])}</div>` : ""}
       <small class="t0">行かない空港（任意）</small><div class="sgaps">${q.avoid.map(c => `<span>${esc(placeShort(c))}<button type="button" data-sg-apdel="avoid:${c}" aria-label="${esc(placeShort(c))}を外す">×</button></span>`).join("")}${sgApAdd("sgPqAvoid", [q.home, ...q.via, ...q.avoid])}</div>
-      <button class="sg-sw" type="button" role="switch" data-sg-pfresh aria-checked="${!!q.fresh}"><span><b>まだ行っていない空港を優先</b><small>新しい空港の印がもらえる行程を上に</small></span><i aria-hidden="true"></i></button></div>` : ""}
+      <button class="sg-sw" type="button" role="switch" data-sg-pfresh aria-checked="${!!q.fresh}"><span><b>まだ行っていない空港を優先</b><small>新しい空港のスタンプがもらえる行程を上に</small></span><i aria-hidden="true"></i></button></div>` : ""}
     </div></details>
     ${q.how === "manual" ? `<div class="sg-card list">
       <button class="sg-li tap" data-sg-build="" type="button"><span><b>時刻表から1区間ずつ組む</b><small>着いた空港から乗れる便を選んでつなぐ</small></span><b>›</b></button>
@@ -21389,7 +21406,7 @@ async function sgFillFind(){
       <b class="rt">${esc(sgTripLabel(r.legs).replace(/→/g, " → ").replace(/⇢/g, " ⇢ "))}</b>
       ${sgDayBar(r.legs)}
       <small>${sgHM(r.legs[0].d)}発　${sgHM(r.back)}着　${r.n}区間${r.yen && SG_MONEY ? `　${fmtKm(r.yen)}円（1${unit} ${Math.round(r.yen / r.pts * 10) / 10}円）` : ""}</small>
-      <small class="sgr3">${[r.n > 1 ? `乗り継ぎ いちばん短くて ${sgDur(r.minLay)}` : "", ac ? `機材 ${esc(ac)}` : "", r.fresh.length ? `新しい空港の印 ${esc(r.fresh.map(placeShort).join("・"))}` : ""].filter(Boolean).join("　")}</small></button>`; }).join("");
+      <small class="sgr3">${[r.n > 1 ? `乗り継ぎ いちばん短くて ${sgDur(r.minLay)}` : "", ac ? `機材 ${esc(ac)}` : "", r.fresh.length ? `新しい空港のスタンプ ${esc(r.fresh.map(placeShort).join("・"))}` : ""].filter(Boolean).join("　")}</small></button>`; }).join("");
 }
 // P2：時刻表から組む
 function sgBuild(){
@@ -21583,7 +21600,7 @@ function sgConfirmHTML(){
     return `<div class="sgcf"><div class="hh"><span class="sgk p">確認</span><b>${sgMD(d)}（${sgWD(d)}）の予定、乗りましたか？</b></div><small>乗った便だけが実績に入ります</small>
       ${xs.map(({ p, done }) => `<div class="sgcl"><span><b>${esc(placeShort(BY[p.from].iata))} → ${esc(placeShort(BY[p.to].iata))}</b><small>${esc(p.no ? p.no.slice(0, 2) + " " + p.no.slice(2) : p.car)}${p.hm ? "・" + esc(p.hm) + "発" : ""}${done ? "" : "・記録がありません"}</small></span>
         ${done ? `<em class="ok">記録あり・実績に入っています</em>` : `<span class="sgcb"><button type="button" data-sg-cf="flew:${esc(p.id)}">乗った</button><button type="button" data-sg-cf="no:${esc(p.id)}">乗らなかった</button><button type="button" data-sg-cf="later:${esc(p.id)}">あとで</button></span>`}</div>`).join("")}
-      ${allDone ? `<button class="sg-btn" type="button" data-sg-cf="ok:${d}">確認しました</button>` : `<p class="n">「乗った」は記録帳に入れて実績に足します（運賃と金額は予定のものを使い、あとで直せます）。「乗らなかった」は予定から消します。</p>`}</div>`; };
+      ${allDone ? `<button class="sg-btn" type="button" data-sg-cf="ok:${d}">確認しました</button>` : `<p class="n">「乗った」は乗った便に入れて実績に足します（運賃と金額は予定のものを使い、あとで直せます）。「乗らなかった」は予定から消します。</p>`}</div>`; };
   return `${days.map(dayHTML).join("")}${old ? `<div class="sgcf"><div class="hh"><span class="sgk a">実績</span><b>いまのポイントを合わせませんか</b></div><small>${car}の数字を${sgMD(old.at)}に合わせてから30日たちました</small><button class="sg-btn ghost" type="button" data-sg-open="profile">合わせる</button></div>` : ""}`;
 }
 async function sgRecordPlan(p){
@@ -22086,7 +22103,7 @@ async function stampCard(a, t, term){
   ctx.fillStyle = C.card; scRR(ctx, X, Y, W, H, 64); ctx.fill(); ctx.restore();
   ctx.strokeStyle = "rgba(17,24,39,.07)"; ctx.lineWidth = 2; scRR(ctx, X, Y, W, H, 64); ctx.stroke();
   // 上の札と日付（日本時間）
-  const tag = st.isFirst ? "はじめての印" : "チェックイン";
+  const tag = st.isFirst ? "はじめてのスタンプ" : "スタンプ";
   ctx.font = `800 40px ${GOTHIC}`; ctx.textBaseline = "middle"; const tw = ctx.measureText(tag).width + 72;
   ctx.fillStyle = st.isFirst ? C.first : C.pill; scRR(ctx, 124, 180, tw, 78, 39); ctx.fill();
   ctx.fillStyle = st.isFirst ? "#FFFFFF" : C.sub; ctx.textAlign = "left"; ctx.fillText(tag, 160, 220);
@@ -22206,7 +22223,7 @@ async function openShare(cv, fname, mime = "image/png", opt = {}){
   const info = $("shareInfo");
   info.hidden = !opt.stamp && !opt.info;
   if(opt.info) info.innerHTML = opt.info;
-  else if(opt.stamp) info.innerHTML = "<b>画像に入るもの</b>：印・空港名・日付・訪問の回数・集めた空港の数・小目標・「そらメモ 非公式アプリ」の字<br><b>入れないもの</b>：いる場所の地図や緯度経度・時刻・座席・便名・表示名";
+  else if(opt.stamp) info.innerHTML = "<b>画像に入るもの</b>：スタンプ・空港名・日付・訪問の回数・集めた空港の数・小目標・「そらメモ 非公式アプリ」の字<br><b>入れないもの</b>：いる場所の地図や緯度経度・時刻・座席・便名・表示名";
   if($("dStamp").open) $("dStamp").close();
   if($("dAirport").open) $("dAirport").close();
   $("dShare").showModal();
@@ -22295,8 +22312,8 @@ async function authAfterLoad(){
   if(needsConsent(p) && !$("dAuth").open){ authOpen("gate", "terms"); }
   renderWelcome(); if($("dSettings").open) renderMyPage();
 }
-function authOpen(flow, step){
-  Object.assign(AU, { flow, step: step || (flow === "signup" || flow === "gate" ? "terms" : "login"), msg:"", err:false, busy:false, code:"", pw:"", pwNew:"", pwShow:false });
+function authOpen(flow, step, why){   // why：開いた理由（"flight"＝便を残そうとした）
+  Object.assign(AU, { flow, step: step || (flow === "signup" || flow === "gate" ? "terms" : "login"), msg:"", err:false, busy:false, code:"", pw:"", pwNew:"", pwShow:false, why:why || "" });
   if(flow === "pwset"){ AU.step = "pwset"; AU.pwHad = pwIsSet(); }
   if(flow === "signup") AU.name = myName() || auTmpName();
   if(flow === "rename"){ AU.name = myName(); AU.step = "name"; }
@@ -22317,6 +22334,19 @@ const AU_MAIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" w
 const auMsg = () => `<p class="amsg${AU.err ? " err" : ""}" id="auMsg" role="status" aria-live="polite">${esc(AU.msg)}</p>`;
 function auWait(){ const last = LOGIN_GUARD.get("sentAt") || 0; return Math.max(0, Math.ceil((60000 - (Date.now() - last)) / 1000)); }
 let AU_TICK = null;
+// はじめの画面の絵：何のアプリか一目で分かるように、日本地図に乗った線とスタンプ（12/24 初めての人の点検）
+function auArt(){
+  const at = c => proj(IATA[c]), line = (a, b) => { const [x1, y1] = at(a), [x2, y2] = at(b), k = .16; return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}Q${((x1 + x2) / 2 + (y2 - y1) * k).toFixed(1)} ${((y1 + y2) / 2 - (x2 - x1) * k).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`; };
+  return `<div class="au-art" aria-hidden="true"><svg viewBox="85 20 260 262"><path class="jp" d="${JP_OUTLINE}"/>
+    <g class="ln">${line("CTS", "HND")}${line("HND", "FUK")}${line("HND", "KMJ")}${line("SDJ", "ITM")}</g>
+    <g class="pt">${["CTS", "HND", "FUK", "KMJ", "SDJ", "ITM"].map(c => { const [x, y] = at(c); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4"/>`; }).join("")}</g>
+    <g class="st" transform="translate(142 88) rotate(-10)"><circle r="42"/><circle r="37" class="in"/><text y="-15" class="s">羽田</text><text y="9" class="l">HND</text><text y="25" class="s">そらメモ</text></g></svg></div>`;
+}
+// 登録のあとに残す便（入力の欄の中身）
+function auFlight(){
+  const f = BY[+$("mFrom").value], t = BY[+$("mTo").value], d = $("mDate").value; if(!f || !t || !d) return "";
+  return `<p class="au-fl"><b>${esc(obApName(f.id))} → ${esc(obApName(t.id))}</b><span>${d.replaceAll("-", "/")}${$("mNo").value.trim() ? "・" + esc($("mNo").value.trim().toUpperCase()) : ""}</span></p>`;
+}
 function authRender(){
   const st = $("auStep"), ft = $("auFoot"), s = AU.step, F = AU.flow; let top = "", foot = "";
   clearInterval(AU_TICK); AU_TICK = null;
@@ -22328,10 +22358,12 @@ function authRender(){
     top = `<div class="top" style="justify-content:flex-end"><button class="skip" type="button" data-au="close">${AU.first ? "登録しないで見る" : "あとで"}</button></div>
       <div class="hero au-lhero" style="text-align:center">
         <div class="logo"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="var(--a-card)"/><circle cx="32" cy="32" r="20" fill="none" stroke="var(--c-apt)" stroke-width="2.5" stroke-dasharray="3 4"/><path d="M20 38 L44 24" stroke="var(--a-strong)" stroke-width="3" stroke-linecap="round"/><path d="M38 22 l7 1.5 -2.5 6.5" fill="none" stroke="var(--a-strong)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="38" r="3.5" fill="var(--a-jal)"/></svg></div>
-        <h1 style="margin-top:18px;font-size:34px">そらメモ</h1>
-        <p class="lead" style="margin-top:6px">${AU.first ? "はじめに登録すると、記録がずっと残ります。" : "空港にチェックインして、印を集める。"}</p>
-      </div><div class="spacer"></div>${auMsg()}`;
-    foot = `<div class="au-ways" role="group" aria-label="ログイン・登録の方法"><button class="cta" type="button" data-au="to-code"${dis}>${AU_MAIL}メールのコードで続ける</button><button class="cta alt" type="button" data-au="to-pw"${dis}>${AU_KEY}パスワードで続ける</button>${appleBtn("Appleで続ける")}</div>
+        ${AU.why === "flight" ? `<h1 style="margin-top:18px">この便を残すために<br>登録します</h1>${auFlight()}
+        <p class="lead">無料です。入れた内容は、<br>登録のあとそのまま残ります。</p>`
+        : `<h1 style="margin-top:18px;font-size:34px">そらメモ</h1>
+        <p class="lead" style="margin-top:6px">空港でスタンプを集めて、<br>乗った便を地図に残すアプリ</p>`}
+      </div>${AU.first ? auArt() : ""}<div class="spacer"></div>${auMsg()}`;
+    foot = `${AU.first ? `<p class="note au-keep">はじめに登録すると、記録がずっと残ります。</p>` : ""}<div class="au-ways" role="group" aria-label="ログイン・登録の方法"><button class="cta" type="button" data-au="to-code"${dis}>${AU_MAIL}メールのコードで続ける</button><button class="cta alt" type="button" data-au="to-pw"${dis}>${AU_KEY}パスワードで続ける</button>${appleBtn("Appleで続ける")}</div>
       <p class="note" style="text-align:center">はじめての方も、登録済みの方も同じです。</p><div class="au-demo"><button type="button" data-au="demo"><b>デモで試す</b></button></div>`;
   } else if(s === "login"){
     top = `${auTop("to-way")}<div class="hero au-shero"><h1>メールアドレスを<br>入れてください</h1><p class="lead">${OTP_LEN ? OTP_LEN + "けたの" : ""}コードを送ります。<br>はじめての方も同じです。</p></div>
@@ -22677,9 +22709,9 @@ function renderWelcome(){
   const nm = myName(), P = PROFILE && PROFILE.persona, f3 = $("first3"), mini = !!f3 && !f3.hidden;   // 「はじめの3つ」が出ているあいだは1行だけ（押し方は3つ目にある）。1つ終わったら消す
   if(mini && f3.dataset.n !== "0"){ box.hidden = true; return; }
   box.classList.toggle("mini", mini);
-  const tip = P === "spot" ? "運用のタブで、いま使っている滑走路と、これから来る機体が見られます。空港の範囲の中で半券を切ると、印も押せます。"
-    : P === "shugyo" ? "修行のタブで、今年のポイントの進みが見られます。空港の範囲の中で半券を切ると、最初の印が押せます。"
-    : "空港の範囲の中で搭乗券の半券を切ると、最初の印が押せます。";
+  const tip = P === "spot" ? "運用のタブで、いま使っている滑走路と、これから来る機体が見られます。空港に着いてチケットを右へスライドすると、スタンプももらえます。"
+    : P === "shugyo" ? "修行のタブで、今年のポイントの進みが見られます。空港に着いてチケットを右へスライドすると、最初のスタンプがもらえます。"
+    : "空港に着いてチケットを右へスライドすると、最初のスタンプがもらえます。";
   const done = S.checkins.length > 0;   // もう印を押した人（登録してすぐ押した人）には、押し方を書かない
   box.innerHTML = `<div><b>ようこそ${nm ? "、" + esc(nm) + "さん" : ""}</b>${done || mini ? "" : `<small>${tip}</small>`}<button class="wname" type="button" id="welcomeName">名前を変える</button></div><button class="x" type="button" id="welcomeX" aria-label="閉じる">×</button>`;
   if(mini && box.hidden) F3_FIT = true;   // 1行ふえたぶん、シートの高さを合わせ直す
@@ -22728,10 +22760,13 @@ const OB_ICON = {
   now:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>'
 };
 const obTop = () => `<div class="top"><button class="back" type="button" data-ob="close" aria-label="閉じる">×</button><span></span><span style="width:40px"></span></div>`;
-const obApName = id => BY[id] ? placeShort(BY[id].iata) : "";
-const obChip = (a, on, attr) => `<button class="obchip${on ? " on" : ""}" type="button" ${attr}="${a.id}" aria-pressed="${on}">${on ? OB_ICON.pin : ""}${esc(placeShort(a.iata))}</button>`;
+// 3文字の記号がない空港（調布・新島・神津島）は IATA の表で引けない（どれも「—」で、最後の1つの名前になる）ので、空港そのものの名前から作る
+const obApLabel = a => /^[A-Z]{3}$/.test(a.iata || "") ? placeShort(a.iata) : godShort(a);
+const obApCode = id => /^[A-Z]{3}$/.test(BY[id].iata || "") ? BY[id].iata : godShort(BY[id]);
+const obApName = id => BY[id] ? obApLabel(BY[id]) : "";
+const obChip = (a, on, attr) => `<button class="obchip${on ? " on" : ""}" type="button" ${attr}="${a.id}" aria-pressed="${on}">${on ? OB_ICON.pin : ""}${esc(obApLabel(a))}</button>`;
 function obApOpts(sel, none){
-  return `<option value="">${none}</option>` + REGION.map(([rg]) => `<optgroup label="${rg}">${zkRegionList(rg).map(a => `<option value="${a.id}"${String(a.id) === String(sel) ? " selected" : ""}>${esc(placeShort(a.iata))}（${esc(a.iata)}）</option>`).join("")}</optgroup>`).join("");
+  return `<option value="">${none}</option>` + REGION.map(([rg]) => `<optgroup label="${rg}">${zkRegionList(rg).map(a => `<option value="${a.id}"${String(a.id) === String(sel) ? " selected" : ""}>${esc(obApLabel(a))}${/^[A-Z]{3}$/.test(a.iata || "") ? `（${a.iata}）` : ""}</option>`).join("")}</optgroup>`).join("");
 }
 function obnRender(st, ft){
   const s = OBS.step; let top = "", foot = "";
@@ -22739,7 +22774,7 @@ function obnRender(st, ft){
     const n = OBS.memo.size, rgs = REGION.map(([rg]) => { const l = zkRegionList(rg); return { rg, l, got:l.filter(a => OBS.memo.has(a.id)).length }; });
     top = `${obTop()}<div class="hero obh"><h1>行ったことがある空港を<br>選んでください</h1></div>
       <div class="card obcnt" aria-live="polite">${n ? `<small>選んだ空港</small><p><b id="obMemoN">${n}</b><span>/ ${A.length} 空港</span></p>` : `<p class="z">これから最初の1空港へ</p>`}<small>選び直すと、すぐに図鑑に出ます</small></div>
-      <div class="card obnote"><i aria-hidden="true"></i><span>ここで選んだ空港は<b>「行ったことがある（メモ）」</b>として図鑑に淡く残ります。次に行ってチェックインすると、<b>印</b>に変わります。メモは印の数に入りません</span></div>
+      <div class="card obnote"><i aria-hidden="true"></i><span>ここで選んだ空港は<b>「行ったことがある（メモ）」</b>として図鑑に淡く残ります。次に行ってもらうと、<b>スタンプ</b>に変わります。メモはスタンプの数に入りません</span></div>
       <h2 class="obsec">よく選ばれる空港</h2><div class="obchips">${OB_POP.map(c => IATA[c]).filter(Boolean).map(a => obChip(a, OBS.memo.has(a.id), "data-ob-memo")).join("")}</div>
       <h2 class="obsec">地方から探す</h2><div class="obrgs">${rgs.map(r => `<div class="obrg${OBS.rgOpen === r.rg ? " open" : ""}"><button class="obrgh" type="button" data-ob-rg="${r.rg}" aria-expanded="${OBS.rgOpen === r.rg}"><b>${r.rg}</b><span>${r.got ? `<b>${r.got}</b> / ` : ""}${r.l.length} 空港</span><i aria-hidden="true">›</i></button>${OBS.rgOpen === r.rg ? `<div class="obchips">${r.l.map(a => obChip(a, OBS.memo.has(a.id), "data-ob-memo")).join("")}</div>` : ""}</div>`).join("")}</div><div class="spacer"></div>`;
     foot = `<button class="cta" type="button" data-ob="save">保存する</button>`;
@@ -22772,7 +22807,7 @@ document.addEventListener("click", async e => {
     const p = { from:+OBS.from, to:+OBS.to, day:OBS.day };
     if(OBS.step === "o4" && (OBS.from || OBS.to || OBS.day) && !obPlanOk(p)){ track("onb", "plan_ng"); toast("出発・到着・日付をそろえてください"); return; }
     const o = obnSave(); track("onb", OBS.step === "o4" ? "plan_save" : "memo_save:" + OBS.memo.size);
-    AU.flow = "login"; authClose(); if(OBS.step === "o4"){ obMyApApply(o); obHomeRender(); } else try{ renderBook(); }catch(_){}
+    AU.flow = "login"; authClose(); if(OBS.step === "o4"){ obMyApApply(o); obHomeRender(); if(obPlanOk(o.plan)){ const n = obDaysTo(o.plan.day); toast(n ? `次のフライトまで、あと${n}日です` : "次のフライトは今日です"); } } else try{ renderBook(); }catch(_){}
     if($("dSettings").open) renderMyPage(); return; }
 });
 document.addEventListener("change", e => {
@@ -22797,7 +22832,7 @@ function obTryOn(){ try{ return localStorage.getItem(OB_TRY_KEY) !== "0"; }catch
 /* ---------- はじめの3つ（ログインしていない人と、登録して30日までの人。3つ終わるか × で消える） ---------- */
 let F3_FIT = false;   // 高さを合わせ直すか
 const F3_DAYS = 30, F3_PLAN_KEY = "soramemo.f3plan";
-const F3_ROWS = [["flight", "前に乗った便を1つ残す", "日付と便名で、地図に線が引かれます"], ["plan", "次に乗る日を入れる", "ホームに、あと何日かが出ます"], ["stamp", "空港で印をもらう", "着いたら、上の半券を右へ引くだけ"]];
+const F3_ROWS = [["flight", "前に乗った便を1つ残す", "日付と便名で、地図に線が引かれます"], ["plan", "次に乗る日を入れる", "ホームに、あと何日かが出ます"], ["stamp", "空港でスタンプをもらう", "着いたら、チケットを右へスライド"]];
 function f3New(){ if(demo || !SERVER) return false; if(!user) return true; const t = Date.parse(user.created_at || ""); return t > Date.now() - F3_DAYS * 864e5; }
 function f3Done(){
   let plan = false;
@@ -22808,8 +22843,9 @@ function f3Render(){
   const box = $("first3"); if(!box) return;
   let on = MODE === "rally" && obTryOn() && f3New(); const d = f3Done(), n = F3_ROWS.filter(([k]) => d[k]).length;
   if(on && n === F3_ROWS.length){ on = false; try{ localStorage.setItem(OB_TRY_KEY, "0"); }catch(e){} track("first3", "all"); }
+  const pl = obGet().plan, left = d.plan && obPlanOk(pl) ? obDaysTo(pl.day) : null;   // 予定を入れたら、その行に「あと◯日」（下のカードはタブ帯に隠れて見えないことがある）
   const next = (F3_ROWS.find(([k]) => !d[k]) || [])[0], html = !on ? "" : `<div class="hd"><b>はじめの3つ</b><span>${n} / 3</span><button type="button" id="obTryX" aria-label="はじめの3つを閉じる">×</button></div>`
-    + F3_ROWS.map(([k, t, sub], i) => `<button type="button" class="rw${d[k] ? " ok" : ""}${k === next ? " nx" : ""}" data-f3="${k}"${d[k] ? ' disabled' : ""}><span class="k" aria-hidden="true">${d[k] ? "✓" : i + 1}</span><span class="t"><b>${t}${d[k] ? '<span class="srt">（終わりました）</span>' : ""}</b>${d[k] ? "" : `<small>${sub}</small>`}</span>${d[k] ? "" : '<i aria-hidden="true">›</i>'}</button>`).join("");
+    + F3_ROWS.map(([k, t, sub], i) => `<button type="button" class="rw${d[k] ? " ok" : ""}${k === next ? " nx" : ""}" data-f3="${k}"${d[k] ? ' disabled' : ""}><span class="k" aria-hidden="true">${d[k] ? "✓" : i + 1}</span><span class="t"><b>${t}${d[k] ? '<span class="srt">（終わりました）</span>' : ""}</b>${d[k] ? "" : `<small>${sub}</small>`}</span>${d[k] ? (k === "plan" && left != null ? `<span class="dl">${left ? `あと <b>${left}</b> 日` : "<b>今日</b>"}</span>` : "") : '<i aria-hidden="true">›</i>'}</button>`).join("");
   if(box.dataset.k !== html){ box.dataset.k = html; box.dataset.n = n; box.innerHTML = html; box.hidden = !on; F3_FIT = true; renderWelcome(); }
   if(F3_FIT && currentView() === "home" && $("homeSheet").sheetGo){ F3_FIT = false; $("homeSheet").sheetGo($("homeSheet").dataset.snap || "half"); }   // ほかの画面を見ているあいだは高さを測れないので、ホームに戻ったときに合わせる
 }
@@ -22841,7 +22877,7 @@ function obHomeRender(){
   if(!obPlanOk(p) || rp || demo){ box.hidden = true; box.innerHTML = ""; return; }
   const left = obDaysTo(p.day);
   box.innerHTML = `<div class="l"><small>次のフライト</small><p>${left ? `あと <b>${left}</b><span>日</span>` : "<b class=\"td\">今日</b>"}</p></div>
-    <div class="r"><b class="rt">${esc(BY[p.from].iata)} → ${esc(BY[p.to].iata)}</b><span>${obMDW(p.day)}</span></div><button class="x" type="button" data-obplan-off aria-label="次のフライトの予定を消す">×</button>`;
+    <div class="r"><b class="rt">${esc(obApCode(p.from))} → ${esc(obApCode(p.to))}</b><span>${obMDW(p.day)}</span></div><button class="x" type="button" data-obplan-off aria-label="次のフライトの予定を消す">×</button>`;
   box.hidden = false;
 }
 document.addEventListener("click", async e => {
@@ -22858,15 +22894,15 @@ function obRegOpen(n){
   OB_PEND = { a:n.a.id, term:n.term ? n.term.id : null, at:Date.now() };
   const memo = obMemo().size, plan = obPlanOk(obGet().plan);
   $("obRegBody").innerHTML = `<div class="sph"><span class="grab" aria-hidden="true"></span></div><span class="obfree">無料</span>
-    <h3 id="obRegT">印を残すために、<br>記録をバックアップします</h3>
-    <p>印はサーバーで確かめてから押します。<b>登録しないと、${esc(placeName(n.a, n.term))}の印は押されません。</b>登録すると、機種を変えても記録を戻せます。</p>
+    <h3 id="obRegT">スタンプを残すために、<br>記録をバックアップします</h3>
+    <p>スタンプはサーバーで確かめてから押します。<b>登録しないと、${esc(placeName(n.a, n.term))}のスタンプはもらえません。</b>登録すると、機種を変えても記録を戻せます。</p>
     ${memo || plan ? `<p class="sm">行ったことがある空港のメモ${memo ? `（${memo}空港）` : ""}${plan ? "と次の予定" : ""}は、いまはこの端末にだけ残ります。</p>` : ""}
     <label class="lb" for="obRegEmail">メールアドレス</label><input class="in" id="obRegEmail" type="email" autocomplete="email" inputmode="email" placeholder="メールアドレス">
     <p class="amsg" id="obRegMsg" role="status" aria-live="polite"></p>
     <button class="cta" type="button" data-obreg="send">メールのコードで続ける</button>
     <button class="cta alt" type="button" data-obreg="login">パスワードで続ける</button>
     ${appleOn() ? `<button class="au-apple" type="button" data-obreg="apple">${APPLE_ICON}Appleで続ける</button>` : ""}
-    <button class="ghost" type="button" data-obreg="later">いまはやめる（印は押されません）</button>`;
+    <button class="ghost" type="button" data-obreg="later">いまはやめる（スタンプはもらえません）</button>`;
   const d = $("dObReg"); if(!d.open) d.showModal();
   track("obreg", "open"); return true;
 }
@@ -22874,7 +22910,7 @@ function obRegSay(t){ const m = $("obRegMsg"); if(m){ m.textContent = t; m.class
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-obreg]"); if(!b) return;
   const a = b.dataset.obreg;
-  if(a === "later"){ track("obreg", "later"); OB_PEND = null; $("dObReg").close(); say("登録しなかったため、印は押されていません。登録すると、次から印を押せます。", true); ckNote(); return; }
+  if(a === "later"){ track("obreg", "later"); OB_PEND = null; $("dObReg").close(); say("登録しなかったため、スタンプはもらえていません。登録すると、次からスタンプをもらえます。", true); ckNote(); return; }
   if(a === "login"){ track("obreg", "login"); AU.email = String($("obRegEmail").value || "").trim() || AU.email; $("dObReg").close(); authOpen("login", "pw"); return; }
   if(a === "apple"){ track("obreg", "apple"); $("dObReg").close(); authOpen("login", "way"); auApple(); return; }
   if(a === "send"){
@@ -22896,7 +22932,7 @@ function obPendRun(){
 }
 // 登録の画面を途中で閉じたとき（ログインしないまま）：印は押されていないと伝える
 $("dAuth").addEventListener("close", () => { if(MF_PEND && !user){ MF_PEND = 0; $("mMsg").textContent = "登録を終えていないため、まだ残っていません。"; }
-  if(OB_PEND && !user && AU.flow !== "onb"){ OB_PEND = null; say("登録を終えていないため、印は押されていません。", true); try{ ckNote(); }catch(e){} } });
+  if(OB_PEND && !user && AU.flow !== "onb"){ OB_PEND = null; say("登録を終えていないため、スタンプはもらえていません。", true); try{ ckNote(); }catch(e){} } });
 obHomeRender();
 
 /* ---------- 不具合・意見を送る（11/27 本人の指示・画面案 design/gemini-1126 の F1〜F4・データ data/feedback） ----------

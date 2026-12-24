@@ -48,7 +48,7 @@ async def main():
         await pg.evaluate("goTab('log')"); await pg.wait_for_timeout(500)
         await pg.click('#v-log [data-gps-open="log"]'); await pg.wait_for_timeout(300)
         r = await pg.evaluate("({ open:$('dGps').open, txt:$('gpsBody').textContent, watch:GPS_W })")
-        check('8 フライトのタブのボタンから、ログの一覧（まだない）', r['open'] and 'まだログはありません' in r['txt'] and r['watch'] is None, r['txt'][:80])
+        check('8 フライトのタブのボタンから、ログの一覧（まだない）', r['open'] and 'まだ記録はありません' in r['txt'] and r['watch'] is None, r['txt'][:80])
         await pg.click('[data-glog="live"]'); await pg.wait_for_timeout(200)
         await pg.click('[data-glog="start"]'); await pg.wait_for_timeout(200)
         T0 = "Date.now() + 1000"
@@ -77,7 +77,7 @@ async def main():
         # 11 フライトのタブの「フライトログ」の欄（電波があっても始められる）
         await c.set_offline(False); await pg.evaluate("goTab('log')"); await pg.wait_for_timeout(300)
         r = await pg.evaluate("(() => { const el = $('glogCard'), b = el && el.querySelector('[data-glog-quick]'); return { txt:el ? el.textContent : '', h:b ? Math.round(b.getBoundingClientRect().height) : 0, vis:!!b && b.getBoundingClientRect().width > 0 }; })()")
-        check('11 フライトのタブに「フライトログ」の欄と「記録を始める」（高さ44）', 'フライトログ' in r['txt'] and r['vis'] and r['h'] >= 44, r)
+        check('11 フライトのタブに「GPS記録」の欄と「記録を始める」（高さ44）', 'GPS記録' in r['txt'] and r['vis'] and r['h'] >= 44, r)
         await pg.click('#glogCard [data-glog-quick]'); await pg.wait_for_timeout(300)
         r = await pg.evaluate("({ open:$('dGps').open, rec:!!GLOG_R, watch:GPS_W != null })")
         check('11 押すと記録が始まり、速度・高度の画面が開く', r['open'] and r['rec'] and r['watch'], r)
