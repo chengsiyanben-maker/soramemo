@@ -1,0 +1,61 @@
+// そらメモ＋「乗った機体のその後」plane_after（移行236）：いちばん新しい1便は無料・前の便は加入・自分の便を数えない・権限
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'fs';
+const db = new PGlite(); const dir = new URL('../../supabase/migrations/', import.meta.url).pathname;
+await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin; create schema auth;
+create table auth.users (id uuid primary key, email text, created_at timestamptz default now());
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('sub', current_setting('request.jwt.claim.sub', true), 'aal', 'aal2') $$;
+grant usage on schema public, auth to anon, authenticated, service_role; grant execute on function auth.uid(), auth.jwt() to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant execute on functions to anon, authenticated;`);
+for (const f of fs.readdirSync(dir).sort()) await db.exec(fs.readFileSync(dir + f, 'utf8'));
+let bad = 0; const check = (label, ok, v) => { console.log((ok ? 'OK ' : 'NG ') + label, ok ? '' : JSON.stringify(v)); if (!ok) bad++; };
+const A = '11111111-1111-1111-1111-111111111111', B = '22222222-2222-2222-2222-222222222222';
+await db.exec(`insert into auth.users (id) values ('${A}'), ('${B}')`);
+const as = async (u, sql, a, role = 'authenticated') => { try { await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub','${u}',false);`); return Object.values((await db.query(sql, a)).rows[0])[0]; } catch (e) { return 'ERROR: ' + e.message.split('\n')[0]; } finally { await db.exec('reset role'); } };
+const J = (d, t) => `${d}T${t}:00+09:00`;
+const fh = (d, no, dep, arr, std, sta, atd, ata, reg, x = {}) => db.query(`insert into public.flight_history (svc_date, flight, dep, arr, std, sta, atd, ata, reg, type, cancelled, also) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'A359',$10,$11)`, [d, no, dep, arr, J(d, std), J(d, sta), atd && J(d, atd), ata && J(d, ata), reg, !!x.c, x.also || []]);
+const leg = (reg, cs, d, a, b, dep, arr) => db.query(`insert into public.reg_legs (reg, callsign, day, type, first_at, last_at, dep, arr) values ($1,$2,$3,'A359',$4,$5,$6,$7)`, [reg, cs, d, J(d, a), J(d, b), dep, arr]);
+await fh('2026-12-01', 'JL501', 'HND', 'CTS', '08:00', '09:35', '08:05', '09:40', 'JA14XJ', { also: ['HA5501'] });
+await fh('2026-12-02', 'JL907', 'HND', 'OKA', '08:00', '10:45', '08:10', null, 'JA15XJ');
+await fh('2026-12-03', 'JL999', 'HND', 'OKA', '08:00', '10:45', null, null, null);
+await fh('2026-12-04', 'JL111', 'HND', 'ITM', '08:00', '09:05', null, null, 'JA16XJ', { c: true });
+await leg('JA14XJ', 'JAL500', '2026-12-01', '06:00', '07:20', 'CTS', 'HND');   // 乗る前
+await leg('JA14XJ', 'JAL501', '2026-12-01', '08:15', '09:38', 'HND', 'CTS');   // 乗った便
+await leg('JA14XJ', 'JAL506', '2026-12-01', '10:40', '12:00', 'CTS', 'HND');
+await leg('JA14XJ', 'JAL907', '2026-12-02', '08:15', '10:30', 'HND', 'OKA');
+await leg('JA14XJ', 'JAL908', '2026-12-02', '12:15', '14:30', 'OKA', 'HND');
+await leg('JA14XJ', 'JAL529', '2026-12-05', '18:15', '19:30', null, null);
+await leg('JA17XJ', 'JAL529', '2026-12-04', '18:15', '19:30', 'HND', 'CTS');   // 同じ便名の前の日（空港を補う元）
+await leg('JA15XJ', 'JAL907', '2026-12-02', '08:22', '10:40', 'HND', 'OKA');   // 乗った便（到着の時刻なし）
+await leg('JA15XJ', 'JAL908', '2026-12-02', '11:40', '13:50', 'OKA', 'HND');
+const F1 = { f: 'JL501', d: '2026-12-01', a: 'HND' }, F2 = { f: 'JL907', d: '2026-12-02', a: 'HND' };
+const get = (u, l, role) => as(u, 'select public.plane_after($1::jsonb)', [JSON.stringify(l)], role);
+const ID = Object.fromEntries((await db.query(`select iata, id from public.airports where iata in ('HND','CTS','OKA','ITM')`)).rows.map(r => [r.iata, r.id]));
+const fly = (u, no, d, dep, arr) => db.query(`insert into public.flights (user_id, from_airport, to_airport, dep_at, arr_at, distance_km, flight_no) values ($1,$2,$3,$4,$5,800,$6)`, [u, ID[dep], ID[arr], J(d, '07:30'), J(d, '11:00'), no]);
+let g = await get(A, [F1, F2]);
+check('便がない人には何も返さない', g.plus === false && g.free === null && g.items.length === 0, g);
+await fly(A, 'JL501', '2026-12-01', 'HND', 'CTS');
+g = await get(A, [F1, F2]); const x = g.items[0];
+check('いちばん新しい1便は無料', g.free.f === 'JL501' && g.free.d === '2026-12-01' && g.items.length === 1 && x.reg === 'JA14XJ', g);
+check('降りたあとの便だけを数える', x.legs === 4 && x.days === 3 && x.aps === 2, x);
+check('いちばん多く着いた空港・最初の便・最新の便', x.top[0] === 'HND' && x.top[1] === 2 && x.next.callsign === 'JAL506' && x.last.callsign === 'JAL529', x);
+check('最新の便の空港が空なら、同じ便名の前の記録で補う', x.last.dep === 'HND' && x.last.arr === 'CTS', x.last);
+await fly(A, 'JL999', '2026-12-03', 'HND', 'OKA'); await fly(A, 'JL111', '2026-12-04', 'HND', 'ITM'); await fly(A, null, '2026-12-06', 'HND', 'CTS');
+g = await get(A, [F1]); check('機体の記録のない便・欠航・便名のない便は、新しくても飛ばす', g.free.f === 'JL501' && g.items.length === 1, g);
+await fly(A, null, '2026-12-02', 'HND', 'OKA');
+g = await get(A, [F2]); check('便名のない便だけでは入れ替わらない', g.free.f === 'JL501' && g.items.length === 0, g);
+await db.query(`insert into public.manual_flights (user_id, from_airport, to_airport, flown_on, flight_no) values ($1,$2,$3,'2026-12-02','JL907')`, [A, ID.HND, ID.OKA]);
+g = await get(A, [F1, F2]); check('手入力の便名で補った新しい便に入れ替わる・前の便は返らない', g.free.f === 'JL907' && g.items.map(i => i.f).join() === 'JL907', g);
+g = await get(B, [F1, F2]); check('ほかの人の便では見えない', g.free === null && g.items.length === 0, g);
+await db.exec(`insert into subscriptions (user_id, status, current_period_end) values ('${A}','active', now() + interval '30 days')`);
+g = await get(A, [F2, F1]); check('加入すると全部・頼んだ順', g.plus && g.items.map(i => i.f).join() === 'JL907,JL501', g);
+check('到着の時刻がない便でも、自分の便を数えない', g.items[0].legs === 1 && g.items[0].next.callsign === 'JAL908', g.items[0]);
+g = await get(A, Array.from({ length: 45 }, () => F1)); check('1回40便まで', g.items.length === 40, g.items?.length);
+g = await get(A, [{ f: 'JL501', d: '2026-13-01', a: 'HND' }, { f: null }, 3]); check('おかしな行は無視', Array.isArray(g.items) && g.items.length === 0, g);
+await db.exec(`update subscriptions set current_period_end = now() - interval '1 day'`);
+g = await get(A, [F1, F2]); check('期限が切れたら、新しい1便だけに戻る', !g.plus && g.items.length === 1 && g.items[0].f === 'JL907', g);
+g = await get('', [F1], 'anon'); check('ログインしていない人は呼べない', String(g).startsWith('ERROR'), g);
+const r = (await db.query(`select has_function_privilege('authenticated','public.plane_after(jsonb)','execute') a, has_function_privilege('authenticated','public.plane_after_newest(uuid)','execute') b, has_function_privilege('authenticated','public.plane_after_flight(text,date,text)','execute') c, has_function_privilege('anon','public.plane_after(jsonb)','execute') d`)).rows[0];
+check('権限：呼べるのは画面向けだけ・ログインした人だけ', r.a && !r.b && !r.c && !r.d, r);
+console.log('NG の数', bad); process.exit(bad ? 1 : 0);

@@ -16,7 +16,7 @@ SETUP = """() => { const id = i => IATA[i].id, T = s => Date.parse('2026-12-' + 
   S.checkins = [{a:id('HND'),t:T('20T23:40'),acc:20,term:null}]; goTab('log'); render(); }"""
 CLOSE = "document.querySelectorAll('dialog[open]').forEach(d => d.close())"
 # まるごとの画面の開き方（本物の開く関数。中身がサーバー待ちの所は、上の並びが出た所まで）
-FULL = {'dGuide':"guideOpen()",
+FULL = {'dGuide':"guideOpen()", 'dAfter':"$('dAfterBody').innerHTML = afListHTML(); $('dAfter').showModal()",
  'dFbView':"fbOpenView('f3')", 'dSpecial':"openSpecial()", 'dPlane':"openPlane('JA801A')", 'dAircraft':"openAircraft('JA14XJ',{type:'A359',air:'JAL'})", 'dThatDay':"openThatDay()", 'dTrend':"openTrend()",
  'dPins':"pinListOpen()", 'dSpotSel':"openSpSel()", 'dSpotCond':"openSpCond()", 'dData':"openData()", 'dAtc':"openAtc()", 'dAtcFeed':"openAtcFeed()",
  'dAtcTaxi':"openAtcTaxi({at:new Date().toISOString(),callsign:'JL530',items:[{k:'taxi',via:['A','B'],to:'SPOT 5'}]})", 'dAtcJoin':"openAtcJoin()", 'dSpotPush':"openSpPush()",
