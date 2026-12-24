@@ -35,6 +35,7 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FlightLogPlugin())
         bridge?.registerPluginInstance(StoreReviewPlugin())
         bridge?.registerPluginInstance(SoraDevicePlugin())
+        bridge?.registerPluginInstance(StorePlugin())   // そらメモ＋の App Store のサブスクリプション
     }
 }
 

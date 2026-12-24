@@ -1,7 +1,7 @@
 import os, sys, json, asyncio
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
 # そらメモ＋の新しい2つ（12/24）：過去の年と比べる・乗った機体のその後（いちばん新しい1便は無料）
-#   1 スイッチ PLUS_NEW が false（配る形）のあいだは何も出さず、サーバーにも聞かない
+#   1 スイッチ PLUS_NEW が false だと何も出さず、サーバーにも聞かない
 #   2 ON・未加入：新しい1便は見える・前の便は鍵・押すとそらメモ＋の欄。比べる画面も鍵
 #   3 ON・加入：全部の便・比べる表・年の切り替え・月を押す・順位。今年は同じ月日までで比べる
 #   4 ON・iPhone のアプリ：未加入の人には、案内も鍵も出さない（買えないため）
@@ -12,9 +12,11 @@ SHOTS = os.environ.get('SORAMEMO_SHOTS'); fails = []
 def check(name, ok, detail=''):
     print(('OK  ' if ok else 'NG  ') + name + (('  ' + str(detail)[:400]) if detail != '' and not ok else ''))
     if not ok: fails.append(name)
-SRC = open(os.path.join(WEB, 'index.html'), encoding='utf-8').read(); OFF = 'PLUS_NEW=!1'
+SRC = open(os.path.join(WEB, 'index.html'), encoding='utf-8').read(); ON = 'PLUS_NEW=!0'
 open(os.path.join(WORK, 'config.js'), 'w', encoding='utf-8').write('window.SORAMEMO_CONFIG = { supabaseUrl: "https://fake.supabase.co", supabaseAnonKey: "anon" };')
-open(os.path.join(WORK, 'plus_off.html'), 'w', encoding='utf-8').write(SRC); open(os.path.join(WORK, 'plus_on.html'), 'w', encoding='utf-8').write(SRC.replace(OFF, 'PLUS_NEW=!0'))
+open(os.path.join(WORK, 'plus_off.html'), 'w', encoding='utf-8').write(SRC.replace(ON, 'PLUS_NEW=!1'))
+# 配る形はアプリだけで売る（PLUS_WEB・ウェブでは案内も鍵も出さない）。plus_on はウェブでも売る形、plus_noiap はアプリで売らない形
+open(os.path.join(WORK, 'plus_on.html'), 'w', encoding='utf-8').write(SRC.replace('PLUS_WEB=!1', 'PLUS_WEB=!0')); open(os.path.join(WORK, 'plus_web.html'), 'w', encoding='utf-8').write(SRC); open(os.path.join(WORK, 'plus_noiap.html'), 'w', encoding='utf-8').write(SRC.replace('IAP_ON=!0', 'IAP_ON=!1'))
 LS = "localStorage.setItem('soramemo.onboarded','1'); localStorage.setItem('soramemo.persona','all'); localStorage.setItem('soramemo.zk.notice','new'); localStorage.setItem('soramemo.install.later','1');"
 CAP = "window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: () => ({}), Plugins: {} };"
 # 時計は 2026-12-24 21:00 JST。2025年の便は 12/24 までに2便・12/30 に1便（比べるときに数えない）
@@ -30,7 +32,7 @@ SETUP = """() => { document.querySelectorAll('dialog[open]').forEach(d => d.clos
   FB_Y = 2026; VIEW.log = 'year'; goTab('log'); render(); renderLog(); }"""
 WIDE = "(() => { const W = innerWidth, root = [...document.querySelectorAll('dialog[open]')].pop() || document.querySelector('#v-log'); return document.documentElement.scrollWidth <= W && ![...root.querySelectorAll('.fbcard *,.fbtile *,.fbh *')].some(e => { if(e.closest('svg,.cmpys')) return false; const r = e.getBoundingClientRect(); const k = e.closest('.fbcard'), q = k && k.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1 || q && r.right > q.right + 1); }); })()"
 async def main():
-    check('組み立てた形にスイッチが1つだけあり、OFF', SRC.count(OFF) == 1, SRC.count(OFF))
+    n = [SRC.count(x) for x in (ON, 'PLUS_WEB=!1', 'IAP_ON=!0')]; check('組み立てた形のスイッチ：そらメモ＋は ON・ウェブでは売らない・アプリ内課金は ON', n == [1, 1, 1], n)
     async with async_playwright() as p:
         b = await p.chromium.launch(); allerr = []
         async def page(html, init='', w=390, plus=False, night=False):
@@ -85,15 +87,18 @@ async def main():
         # 読めないとき・そのあと
         c, pg = await page('plus_on.html'); await pg.evaluate("window.__afErr = true"); await view(pg, 'NH462'); await pg.wait_for_timeout(300); check('3 読めないとき', '読み込めませんでした' in await pg.inner_text('#fvAfter'))
         await pg.evaluate("window.__afErr = false"); await view(pg, 'NH462'); await pg.wait_for_timeout(300); check('3 開き直すと読める', 'NH999' in await pg.inner_text('#fvAfter')); await c.close()
+        # 4 配る形のウェブ：売らないので、未加入の人には今までどおり何も出さない
+        c, pg = await page('plus_web.html'); await view(pg, 'JL907'); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ cmp:$('yrCmp').innerHTML, af:$('fvAfter').innerHTML, n:__af.length, sec:$('mpPlus').closest('section').hidden, idx:mpIdxHTML().includes('そらメモ＋') })"); check('4 ウェブ（配る形）・未加入：何も出さない', r == {'cmp':'', 'af':'', 'n':0, 'sec':True, 'idx':False}, r); await c.close()
         # 4 アプリ
-        c, pg = await page('plus_on.html', CAP); await view(pg, 'JL907'); await pg.wait_for_timeout(300)
+        c, pg = await page('plus_noiap.html', CAP); await view(pg, 'JL907'); await pg.wait_for_timeout(300)
         r = await pg.evaluate("({ cmp:$('yrCmp').innerHTML, af:$('fvAfter').innerHTML, n:__af.length, sec:$('mpPlus').closest('section').hidden })"); check('4 アプリ・未加入：案内も鍵も出さない', r == {'cmp':'', 'af':'', 'n':0, 'sec':True}, r); await c.close()
-        c, pg = await page('plus_on.html', CAP, plus=True); await view(pg, 'JL907'); await pg.wait_for_timeout(300); check('4 アプリ・加入中の人は使える', 'JA' in await pg.inner_text('#fvReg') and '飛んだ便' in await pg.inner_text('#fvAfter') and '比べる' in await pg.inner_text('#yrCmp')); await c.close()
+        c, pg = await page('plus_noiap.html', CAP, plus=True); await view(pg, 'JL907'); await pg.wait_for_timeout(300); check('4 アプリ・加入中の人は使える', 'JA' in await pg.inner_text('#fvReg') and '飛んだ便' in await pg.inner_text('#fvAfter') and '比べる' in await pg.inner_text('#yrCmp')); await c.close()
         # 5 機体の図鑑
         BOOK = "() => { goTab('book', 'main'); document.querySelector('#bookHead [data-zkside=liv]').click(); }"
         KIND = "[...document.querySelectorAll('#bookLiv .flakind')].map(x => x.dataset.fla + '/' + x.getAttribute('aria-pressed') + '/' + !!x.querySelector('.plustag')).join()"
         ALL = 'mode:all/true/false,mode:normal/false/false,mode:special/false/false'
-        for name, html, init, plus in (('OFF', 'plus_off.html', '', False), ('加入', 'plus_on.html', '', True), ('買えないアプリ', 'plus_on.html', CAP, False)):
+        for name, html, init, plus in (('OFF', 'plus_off.html', '', False), ('加入', 'plus_on.html', '', True), ('買えないアプリ', 'plus_noiap.html', CAP, False), ('ウェブ（配る形）', 'plus_web.html', '', False)):
             c, pg = await page(html, init, plus=plus); await pg.evaluate(BOOK); await pg.wait_for_timeout(300); k = await pg.evaluate(KIND); await pg.click('[data-fla="mode:normal"]')
             check(f'5 図鑑・{name}：今までどおり通常塗装も見える', k == ALL and await pg.locator('#bookLiv .pllock').count() == 0 and await pg.locator('#bookLiv .flahd').count() > 5, k); await c.close()
         for w, night in ((390, False), (320, False), (390, True)):

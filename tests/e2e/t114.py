@@ -54,7 +54,7 @@ async def main():
         check('押すまでは何も記録しない', await pg.evaluate('!window.__agree && !__fake.db.user_profiles[0].display_name'))
         await pg.click('#dAuth [data-au=agree]'); await pg.wait_for_timeout(800)
         a = await pg.evaluate('JSON.stringify(window.__agree)')
-        check('同意を記録（いまの版）', a == '{"p_terms_version":"2026-10-15","p_privacy_version":"2026-12-22"}', a)
+        check('同意を記録（いまの版）', a == '{"p_terms_version":"2026-12-25","p_privacy_version":"2026-12-25"}', a)
         prof = await pg.evaluate('JSON.stringify(__fake.db.user_profiles[0])')
         check('仮の表示名をプロフィールに保存（使い方は未回答）', nm in prof and '"persona":"unanswered"' in prof, prof)
         check('構成は全部乗せのまま（11/8）', await pg.evaluate('PERSONA') == 'all' and await pg.evaluate('loTabs().join()') == 'home,book,log,ops,sg')
@@ -151,7 +151,7 @@ async def main():
         check('今いる利用者：エラーなし', not errs, errs); await c.close()
 
         # 6. ほかの端末：サーバーの答え（撮る）で構成を合わせる。マイページで表示名を変える
-        c, pg, errs = await page(b, "window.__profiles = [{user_id:'u1', display_name:'まえのな', persona:'spot', terms_version:'2026-10-15', privacy_version:'2026-12-22', agreed_at:'2026-10-20T00:00:00Z'}];")
+        c, pg, errs = await page(b, "window.__profiles = [{user_id:'u1', display_name:'まえのな', persona:'spot', terms_version:'2026-12-25', privacy_version:'2026-12-25', agreed_at:'2026-10-20T00:00:00Z'}];")
         await pg.evaluate('__fake.login()'); await pg.wait_for_timeout(800)
         check('サーバーの答えで構成を合わせる', await pg.evaluate('PERSONA') == 'spot' and await step(pg) == 'closed')
         await pg.click('#openSettings'); await pg.wait_for_timeout(200)
