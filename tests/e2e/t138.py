@@ -73,7 +73,7 @@ async def main():
             check(tag + ' 横にはみ出さない', await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'))
             ok, v = await inview(pg, '#opsAside .vwedit'); check(tag + ' 空港の側：鉛筆が画面の中', ok, v)
             ok, v = await inview(pg, '#opsViews [aria-selected="true"]'); check(tag + ' 空港の側：選んだ見方（撮る人）が画面の中', ok, v)
-            t = await pg.inner_text('#opsViews'); check(tag + ' 空港の側の見方は7つ（撮る人を含む・案2）', all(x in t for x in ['案内板', '1日の山', '滑走路', '定時', '空の道すじ', '短冊', '撮る人']), t)
+            t = await pg.inner_text('#opsViews'); check(tag + ' 空港の側の見方は7つ（撮る人を含む・案2）', all(x in t for x in ['案内板', '1日の山', '滑走路', '定時', '空の道すじ', '次の飛行機', '撮る人']), t)
             if H == 844: await pg.screenshot(path=os.path.join(WORK, 'shots-ops-split', f'01-ap-{H}.png'))
             # 2 機体の側
             reqs.clear(); await pg.click('[data-ops-side="plane"]'); await pg.wait_for_timeout(700)

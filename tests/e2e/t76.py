@@ -37,7 +37,7 @@ async def main():
         await pg.evaluate("openShugyo('compare')"); await pg.wait_for_timeout(500)
         t = await pg.inner_text('#v-sg'); print('CMP', t[:700].replace('\n', ' | '))
         check('くらべる：2つの案を表で（案A 8区間・案B 2区間）:', '案A' in t and '案B' in t and '+18,944' in t and '+4,736' in t)
-        check('くらべる：計画の印と「まだ予定ではありません」:', '計画' in t and 'まだ予定ではありません' in t)
+        check('くらべる：計画のスタンプと「まだ予定ではありません」:', '計画' in t and 'まだ予定ではありません' in t)
         check('効き：実績と予定に案Aを足すと届く・案Bでは届かない:', f"に届く" in t and '年内は届かない' in t)
         r = await pg.evaluate("(() => { const Y = sgYear(), g = sgGoal('ANA', Y); return [sgReachWith(g, Y, sgDraftItems(sgDrafts('ANA')[0])).d, sgReachWith(g, Y, []).d || null]; })()")
         check('案Aを足すと、案Aの日に届く（予定だけでは届かない）:', r == [D2, None])

@@ -4,7 +4,7 @@ import asyncio, json
 from playwright.async_api import async_playwright
 sys.path.insert(0, HERE); from keepls import goto_http
 # 11/24 アプリ全体の見直し A の回（kaizen/sweep-all-a・report-sweep-all-a.md）の直し（checkin/sweep-all-1）
-#   1 マイページの頭の札と成績のパスポートは車などと記録帳の便を入れない（ホームと同じ 30フライト・24,017km）
+#   1 マイページの頭の札と成績のパスポートは車などと手で残した便を入れない（ホームと同じ 30フライト・24,017km）
 #   2 「記録を書き出す」の説明（バックアップは有料にしない。PM の決定①）と見出し「データとバックアップ」
 #   5 デモの見本の最後の便は昨日。1回押すと「今日の印」は 1、印の日付は今日
 #   6 375×667 の同意の画面で、チェックと「同意してはじめる」が送らずに見える
@@ -58,10 +58,10 @@ async def main():
           const n = [...al.matchAll(/(\\d+)\\s*便/g)].reduce((x, m) => x + +m[1], 0);
           return { yr, al:n, ys:ys.length, unset:/未記録/.test(al) }; })()""")
         check('航空会社別の便は合わせて 30・「未記録のフライト」が出ない（車などを入れない）', o['al'] == 30 and not o['unset'], o)
-        # 記録帳の便を足しても、フライトの数は変わらず別の行に
+        # 手で残した便を足しても、フライトの数は変わらず別の行に
         await pg.evaluate("S.manual.push({d:'2026-01-05', from:A.find(a=>a.iata==='HND').id, to:A.find(a=>a.iata==='CTS').id, airline:'JL'});")
         pp2 = await pg.evaluate('(() => { renderPassport(); return $("passport").innerText; })()')
-        check('記録帳の便はフライトに入れず「記録帳の便 1・車など 1」の1行', re.search(r'フライト\s*30(?!\d)', pp2) is not None and '記録帳の便 1・車など 1' in pp2, pp2[:200].replace('\n', ' '))
+        check('手で残した便はフライトに入れず「手で残した便 1・車など 1」の1行', re.search(r'フライト\s*30(?!\d)', pp2) is not None and '手で残した便 1・車など 1' in pp2, pp2[:200].replace('\n', ' '))
         await pg.evaluate('S.manual.pop()')
         # 1回押す：今日の印は 1、印の日付は今日
         await pg.select_option('#demoAirport', 't:HND-T1'); await pg.press('#checkin', 'Enter'); await pg.wait_for_timeout(900)

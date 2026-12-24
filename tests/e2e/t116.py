@@ -68,8 +68,8 @@ async def main():
         c, pg, errs = await page(b, HND, login=True, shots=True)
         check('範囲の中：形', await state(pg) == 'in', await state(pg))
         nd = await pg.inner_text('#nearDist')   # 11/26 home-stub：範囲の中は「いま空港にいます」と訪問の回数（横長の半券）
-        check('範囲の中：空港名と「判定範囲の中」', '東京国際空港' in await pg.inner_text('#nearName') and any(w in nd for w in ('判定範囲の中', 'はじめての空港', '回目の訪問')) and await pg.inner_text('#nearLabel') == 'いま空港にいます')
-        check('範囲の中：半券は琥珀で「右へ引いて印をもらう」', '右へ引いて' in await pg.inner_text('#stubSub') and not await pg.evaluate('$("checkin").classList.contains("off")'))
+        check('範囲の中：空港名と「もらえる範囲の中」', '東京国際空港' in await pg.inner_text('#nearName') and any(w in nd for w in ('もらえる範囲の中', 'はじめての空港', '回目の訪問')) and await pg.inner_text('#nearLabel') == 'いま空港にいます')
+        check('範囲の中：半券は琥珀で「右へスライドしてスタンプをもらう」', '右へ' in await pg.inner_text('#stubSub') and not await pg.evaluate('$("checkin").classList.contains("off")'))
         check('範囲の中：数字の帯が出て、ログインの案内は出ない', await pg.is_visible('#homeStrip') and not await pg.is_visible('#homeGate'))
         check('範囲の中：上の段は「マイページ」', (await pg.inner_text('#openSettings')).strip() == 'マイページ')
         check('範囲の中：上の段は1段（切り替えとマイページが同じ高さ）', abs(await pg.evaluate("$('modeSw').getBoundingClientRect().top - $('openSettings').getBoundingClientRect().top")) < 6)
@@ -79,15 +79,15 @@ async def main():
         await pg.screenshot(path=os.path.join(SHOTS, '01-home-in.png'))
         # 押すだけ → 確かめ → やめる
         await pg.click('#checkin'); await pg.wait_for_timeout(300)
-        check('範囲の中：押すと「印をもらいますか」', await pg.evaluate('$("dCkConfirm").open') and '印をもらいますか' in await pg.inner_text('#dCkConfirm'))
+        check('範囲の中：押すと「スタンプをもらいますか」', await pg.evaluate('$("dCkConfirm").open') and 'スタンプをもらいますか' in await pg.inner_text('#dCkConfirm'))
         await pg.click('#dCkConfirm button[value=no]'); await pg.wait_for_timeout(200)
         # 引き上げる
         await pg.click('#hsUp'); await pg.wait_for_timeout(600)
         check('引き上げ：シートは2段の上の位置', await pg.evaluate('$("homeSheet").dataset.snap') == 'full')
         check('引き上げ：数字は3枚のカード', await pg.evaluate("getComputedStyle($('homeStrip')).display") == 'grid')
-        check('引き上げ：最近の印の見出しに図鑑へのピル', await pg.is_visible('#recentBook'))
+        check('引き上げ：最近のスタンプの見出しに図鑑へのピル', await pg.is_visible('#recentBook'))
         o = await pg.evaluate('''(() => { const st = $("homeStrip").getBoundingClientRect(), rc = document.querySelector('[data-lo="home:recent"]').getBoundingClientRect(); return { strip: st.bottom, recent: rc.top }; })()''')
-        check('引き上げ：最近の印は3枚の数字のすぐ下', 0 <= o['recent'] - o['strip'] <= 40, o)
+        check('引き上げ：最近のスタンプは3枚の数字のすぐ下', 0 <= o['recent'] - o['strip'] <= 40, o)
         rb = await pg.evaluate(RATIO_OF + "('#recentBook')")
         check(f'引き上げ：「図鑑 ›」の色の濃さ4.5:1 以上（{rb:.2f}）', rb >= 4.5)
         await pg.screenshot(path=os.path.join(SHOTS, '02-home-open.png'))
@@ -117,7 +117,7 @@ async def main():
         c, pg, errs = await page(b, OUT, login=True, shots=True)
         check('範囲の外：形', await state(pg) == 'out', await state(pg))
         d = await pg.inner_text('#nearDist')
-        check('範囲の外：「判定範囲の外・ここから ○km」', '判定範囲の外' in d and 'ここから' in d and 'km' in d, d)
+        check('範囲の外：「もらえる範囲の外・ここから ○km」', 'もらえる範囲の外' in d and 'ここから' in d and 'km' in d, d)
         check('範囲の外：半券は灰色で「範囲に入ると切れる」', '範囲に入る' in await pg.inner_text('#stubSub') and await pg.evaluate('$("checkin").classList.contains("off")'))
         v = await pg.evaluate(INVIEW)
         check('範囲の外：自分と空港が両方地図に入る縮尺', v['ap'] and v['me'] and not v['edge'], v)
@@ -129,7 +129,7 @@ async def main():
         for _ in range(30):   # 調べ直しは長くても8秒で終わる
             await pg.wait_for_timeout(500)
             if '調べ直しています' not in await pg.inner_text('#msg'): break
-        check('範囲の外：押しても確かめは出ず、位置を調べ直す（切らない）', not await pg.evaluate('$("dCkConfirm").open') and await pg.evaluate('window.__ck') == 0 and '判定範囲の外' in await pg.inner_text('#msg'), await pg.inner_text('#msg'))
+        check('範囲の外：押しても確かめは出ず、位置を調べ直す（切らない）', not await pg.evaluate('$("dCkConfirm").open') and await pg.evaluate('window.__ck') == 0 and 'もらえる範囲の外' in await pg.inner_text('#msg'), await pg.inner_text('#msg'))
         # 範囲に入ると切れる形に変わる
         await c.set_geolocation({'latitude':HND[0], 'longitude':HND[1], 'accuracy':20}); await pg.wait_for_timeout(1500)
         if await state(pg) != 'in': await pg.click('#checkin')   # 見張りの位置がまだ届かないときは、押して調べ直す

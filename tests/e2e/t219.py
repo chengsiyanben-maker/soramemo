@@ -159,7 +159,7 @@ async def main():
             rl = await pg.evaluate("[...document.querySelectorAll('#dP3 .p3ratio b')].map(b => b.textContent)")
             el = f"{SPEC['B789']['全長 (m)'] / SPEC['B738']['全長 (m)']:.1f}倍"; es = f"{SPEC['B789']['全幅 (m)'] / SPEC['B738']['全幅 (m)']:.1f}倍"
             check(tag + ' 長さと翼の幅の倍', rl == [el, es], (rl, el, es))
-            check(tag + ' 上から見た絵の印は ANA の色', await pg.evaluate("getComputedStyle(document.querySelector('#dP3 .p3leg i.me')).backgroundColor") == 'rgb(19, 49, 125)')
+            check(tag + ' 上から見た絵のスタンプは ANA の色', await pg.evaluate("getComputedStyle(document.querySelector('#dP3 .p3leg i.me')).backgroundColor") == 'rgb(19, 49, 125)')
             check(tag + ' 横にはみ出さない（くわしい寸法）', await nowide(pg) is True, await nowide(pg))
             await shot(pg, 'a2-spec' + sfx)
             await pg.locator('#dP3 .p3cmp').scroll_into_view_if_needed(); await shot(pg, 'b3-compare' + sfx)

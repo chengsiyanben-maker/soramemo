@@ -75,7 +75,7 @@ async def main():
         c, pg = await ctx(); want = await pg.evaluate(OLD + '(30)'); pg = await app(c, pg); await pg.evaluate('glogList(), fill()')
         await pg.evaluate("gpsOpen(); glogStart(); GLOG_R.p = mk(60, 300, Date.now()).p; window.newId = GLOG_R.id; glogStop()"); await pg.wait_for_timeout(100)
         t = await pg.inner_text('#gpsBody'); r = await pg.evaluate("w => ({ n:glogList().length, old:canon(glogList().filter(r => r.wx)) === w, has:glogList()[0].id === newId })", want)
-        check('3 入らないとき：前のログは消えず、新しいログも一覧に出て、知らせる', r['n'] == 31 and r['old'] and r['has'] and '1本のログをまだ保存できていません' in t, (r, t[:90]))
+        check('3 入らないとき：前のログは消えず、新しいログも一覧に出て、知らせる', r['n'] == 31 and r['old'] and r['has'] and '1件のGPS記録をまだ保存できていません' in t, (r, t[:90]))
         if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 't293_hold.png'))
         i2 = await pg.evaluate("glogList()[30].id"); await pg.click(f'[data-glog=open][data-id="{i2}"]'); await pg.click('[data-glog=del]'); await pg.click('[data-glog=del]')
         check('3 1本消すと保存して、知らせが変わる', 'まだ保存できていません' not in await pg.inner_text('#gpsBody'))

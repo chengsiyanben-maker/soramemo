@@ -42,8 +42,8 @@ async def main():
             ny: parseFloat(q('.sc').style.getPropertyValue('--ny')), mxTop: q('.scmx').offsetTop, rwy: !!q('.rwy'), ring: !!q('.scst.ms'),
             share: !!q('[data-share-a]'), photo: !!q('[data-photo-a]'), lab: d.getAttribute('aria-labelledby') }; })()""")
         print(' 1:', r)
-        ok(r['open'] and r['scd'], '1 印のカード（.scd）が開く')
-        ok(r['st'] == 'はじめての印' and r['name'] == '出雲空港' and r['lab'] == 'scName', '1 上の札「はじめての印」と空港名（見出しで読み上げる）')
+        ok(r['open'] and r['scd'], '1 スタンプのカード（.scd）が開く')
+        ok(r['st'] == 'はじめてのスタンプ' and r['name'] == '出雲空港' and r['lab'] == 'scName', '1 上の札「はじめてのスタンプ」と空港名（見出しで読み上げる）')
         ok('訪問 1 回目' in r['mx'] and f'集めた空港 {n0 + 1} /86' in r['mx'], f"1 訪問 1回目・集めた空港 {n0 + 1}/86（{r['mx']}）")
         ok(r['goal'] and r['goal'].startswith('中国') and '/9' in r['goal'] and '中国がそろいます' in r['goal'], f"1 地方の小目標（{r['goal']}）")
         ok(r['press'], '1 ハンコが押される（press）')
@@ -58,7 +58,7 @@ async def main():
         r = await pg.evaluate("""(() => { const d = $('dStamp'), q = s => d.querySelector(s);
           return { st: q('.scst').textContent, mx: [...q('.scmx').children].map(c => c.querySelector('.k').textContent + ' ' + (c.querySelector('.vh') || c.querySelector('.scnum')).textContent + ' ' + [...c.querySelectorAll('.scu')].map(u => u.textContent).join(' ')).join(' '), body: q('.sc').innerText, flight: !!q('[data-flight]'), hint: q('.schint') && q('.schint').textContent }; })()""")
         print(' 2:', r)
-        ok(r['st'] == 'チェックイン' and 'はじめての印' not in r['body'], '2 上の札は「チェックイン」（はじめての印は出さない）')
+        ok(r['st'] == 'スタンプ' and 'はじめてのスタンプ' not in r['body'], '2 上の札は「スタンプ」（はじめてのスタンプは出さない）')
         ok('訪問 2 回目' in r['mx'] and '前回から' in r['mx'], f"2 訪問 2回目・前回から（{r['mx']}）")
         ok(r['flight'] and r['hint'] and '伊丹 → 出雲' in r['hint'] and 'km の移動を記録しました' in r['hint'], f"2 フライトの行と「乗った便を記録する」（{r['hint']}）")
         # 4 下へなでて閉じる
@@ -71,7 +71,7 @@ async def main():
         await pg.click('#dStamp [data-close]')
         # 4 ターミナルの印の画面は今の形
         await pg.evaluate("openTermStamp(A.find(a=>a.iata=='HND').id, 'HND-T1')"); await pg.wait_for_timeout(200)
-        ok(await pg.evaluate("$('dStamp').open && !$('dStamp').classList.contains('scd') && !!$('dStamp').querySelector('.row2 .btn2')"), '4 ターミナルの印の画面は今の形のまま')
+        ok(await pg.evaluate("$('dStamp').open && !$('dStamp').classList.contains('scd') && !!$('dStamp').querySelector('.row2 .btn2')"), '4 ターミナルのスタンプの画面は今の形のまま')
         await pg.evaluate("$('dStamp').close()")
         allerrs += errs; await b.close()
         # 3 送信待ち（サーバー版で電波がない：はじめから淡い印）・届かない（開いたあとで淡い印へ）
@@ -92,7 +92,7 @@ async def main():
               return { st: q('.scst').textContent, pale: !!q('.scmark.pale'), mx: q('.scmx').innerText.replace(/\\s+/g, ' '), note: q('.scnote') && q('.scnote').textContent,
                 share: !!q('[data-share-a]'), main: q('.scpill.main').textContent, goal: !!q('.scgoal'), still: d.classList.contains('still') }; })()""")
             print(f' 3 {mode}:', r)
-            ok(r['st'] == '送信待ち' and r['pale'], f'3 {mode}：淡い印で「送信待ち」')
+            ok(r['st'] == '送信待ち' and r['pale'], f'3 {mode}：淡いスタンプで「送信待ち」')
             ok('押した時刻' in r['mx'] and '端末に保存' in r['mx'] and r['note'] and '数には入れません' in r['note'], f'3 {mode}：押した時刻・端末に保存・確定まで数に入れない')
             ok(not r['share'] and not r['goal'] and r['main'] == '閉じる', f'3 {mode}：閉じるだけ（共有・小目標は出さない）')
             if mode == 'busy': ok(r['still'], '3 開いたあとで保留になったら、動かさずに描き直す')

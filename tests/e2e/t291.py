@@ -60,7 +60,7 @@ async def main2():
         await pg.evaluate("$('dGps').scrollTop = 0"); await pg.tap('#gpsBack'); await pg.wait_for_timeout(200)
         r = await pg.evaluate("({ v:GPS.view, g:GLOG3 === null, back:$('gpsBack').hidden })"); check('3 3D から「‹ 一覧」でもどり、3D は片づく', r == {'v':'logs','g':True,'back':True}, r)
         await pg.tap('[data-glog="open"][data-id="gk"]'); check('3 開き直しても 3D が出る', await ready())
-        await pg.evaluate("document.querySelector('[data-glog=\"del\"]').click()"); check('3 「このログを消す」の確かめで描き直しても 3D が出る', await ready() and await pg.evaluate("document.querySelector('#glog3Cv').isConnected && GLOG3 && glogList().length === 1"))
+        await pg.evaluate("document.querySelector('[data-glog=\"del\"]').click()"); check('3 「この記録を消す」の確かめで描き直しても 3D が出る', await ready() and await pg.evaluate("document.querySelector('#glog3Cv').isConnected && GLOG3 && glogList().length === 1"))
         await pg.evaluate("$('dGps').scrollTop = 0"); r = await pg.evaluate("(() => { const r = $('dGps').getBoundingClientRect(); return [r.left + r.width / 2, r.top + 12]; })()"); await drag(*r, 240)
         r = await pg.evaluate("({ o:$('dGps').open, g:GLOG3 === null })"); check('2 つまみを引くと閉じて、3D も片づく', r == {'o':False,'g':True}, r)
         await b.close()
