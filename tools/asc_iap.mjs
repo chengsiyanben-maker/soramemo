@@ -34,6 +34,8 @@ const maybe = async (url) => { try { return (await call("GET", url)).data; } cat
 async function read() {
   const app = await getApp();
   console.log(`サーバー通知 本番 ${app.attributes.subscriptionStatusUrl ?? "（空）"}（${app.attributes.subscriptionStatusUrlVersion ?? "-"}）・サンドボックス ${app.attributes.subscriptionStatusUrlForSandbox ?? "（空）"}（${app.attributes.subscriptionStatusUrlVersionForSandbox ?? "-"}）`);
+  for (const b of (await all(`/bundleIds?filter[identifier]=${BUNDLE}&limit=20`)).filter((x) => x.attributes.identifier === BUNDLE))
+    console.log(`アプリの ID ${b.attributes.identifier}・使える機能 ${(await all(`/bundleIds/${b.id}/bundleIdCapabilities`)).map((c) => c.attributes.capabilityType).join("・")}`);
   const groups = await all(`/apps/${app.id}/subscriptionGroups?limit=50`);
   if (!groups.length) console.log("サブスクリプショングループ（なし）");
   for (const g of groups) {
