@@ -25,14 +25,17 @@ Deno.serve(async (req) => {
       const ri = await verifyAppleJws(payload.data.signedRenewalInfo) as { gracePeriodExpiresDate?: number };
       grace = ri.gracePeriodExpiresDate ?? 0;
     }
-    // 誰の購入か：アプリが付けた appAccountToken（＝ログイン中の人の ID）か、前に書いた同じ購入の行から探す
-    let uid = tx.appAccountToken && UUID.test(tx.appAccountToken) ? tx.appAccountToken.toLowerCase() : null;
-    if (!uid && tx.originalTransactionId) {
-      const { data } = await admin.from("subscriptions").select("user_id").eq("provider", "apple").eq("provider_subscription", tx.originalTransactionId).maybeSingle();
-      uid = data?.user_id ?? null;
+    // 誰の購入か：前に書いた同じ購入の行か、アプリが付けた appAccountToken（＝申し込んだときにログイン中だった人の ID）から探す
+    //   行を先に見る：アカウントを作り直した人は、行が新しいアカウントに付いていて、appAccountToken は消えたアカウントのまま（plus-apple）
+    let uid: string | null = null;
+    if (tx.originalTransactionId) {
+      const { data, error } = await admin.from("subscriptions").select("user_id").eq("provider", "apple").eq("provider_subscription", tx.originalTransactionId).limit(1);
+      if (error) throw error;
+      uid = data?.[0]?.user_id ?? null;
     }
+    if (!uid && tx.appAccountToken && UUID.test(tx.appAccountToken)) uid = tx.appAccountToken.toLowerCase();
     if (!uid) { console.log("持ち主の分からない通知", payload.notificationType); return new Response("ok"); }
-    const r = appleRow(tx, uid, { graceUntil: grace });
+    const r = appleRow({ ...tx, appAccountToken: undefined }, uid, { graceUntil: grace });
     if ("reason" in r) { console.error("この通知は使えません", r.reason); return new Response("ok"); }
     const { data: cur } = await admin.from("subscriptions").select("provider, status, current_period_end, provider_subscription, updated_at").eq("user_id", uid).maybeSingle();
     if (keepsStripe(cur) || staleApple(cur, r.row, tx)) return new Response("ok");
