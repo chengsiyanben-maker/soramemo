@@ -1,0 +1,17 @@
+name: iPhone のアプリが組み立てられるか（一時）
+on:
+  push:
+    branches: [ci/calendar-build]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: npm ci && npm run sync
+        working-directory: ios-app
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning:.*(Calendar|Scene)|BUILD" | head -40; exit ${PIPESTATUS[0]}
+        working-directory: ios-app
+        shell: bash
