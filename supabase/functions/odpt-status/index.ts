@@ -14,6 +14,8 @@ import { notifyFlights, sendSpPush } from "../_shared/alert_push.ts";
 import { liveryTag, quietWindow } from "../_shared/livery_note.ts";
 import { quietNow } from "../_shared/go_around.ts";
 import { fastTargets } from "../_shared/odpt_fast.ts";
+import { noForms, normNo } from "../_shared/trip_notes.ts";
+import { notifyTrips } from "../_shared/trip_push.ts";
 import { LIVERIES } from "../_shared/liveries.ts";
 import { feedDates, putFeedDates } from "../_shared/odpt_date.ts";
 import { jobGate } from "../_shared/job_gate.ts";
@@ -82,16 +84,19 @@ async function fast() {
     .eq("id", 2).lt("ran_at", new Date(Date.now() - 50_000).toISOString()).select("id");
   if (!run?.length) return new Response(JSON.stringify({ skipped: "recent" }), { headers: JSON_HEADERS });
   const now = Date.now();
+  // 乗る便の人だけへの知らせ（搭乗口の変更・前の便の遅れ・特別塗装機の予定）。失敗しても、遅れの知らせは続ける
+  const trips = async () => { try { return await notifyTrips(admin); } catch (e) { console.error("trips", e); return 0; } };
   const { data: subs } = await admin.from("push_subs").select("flights").neq("flights", "{}").limit(5000);
   const keys = [...new Set(((subs ?? []) as { flights: string[] | null }[]).flatMap((s) => s.flights ?? []))].filter((k) => /^[A-Z0-9]{2}\d{1,4}[A-Z]?@\d{4}-\d{2}-\d{2}$/.test(k));
   if (!keys.length) return new Response(JSON.stringify({ fast: 0 }), { headers: JSON_HEADERS });
-  const flights = [...new Set(keys.map((k) => k.split("@")[0]))], dates = [...new Set(keys.map((k) => k.split("@")[1]))];
+  // 時刻表の便名は NH061 のように0が付くことがある。画面からの申し込みは NH61
+  const flights = [...new Set(keys.flatMap((k) => noForms(k.split("@")[0])))], dates = [...new Set(keys.map((k) => k.split("@")[1]))];
   const { data: rows } = await admin.from("flight_schedule").select("id, svc_date, flight, dep, arr, std, sta, source, atd, ata")
     .in("flight", flights).in("svc_date", dates).gte("std", new Date(now - 8 * 60 * MIN).toISOString()).lte("std", new Date(now + 4 * 60 * MIN).toISOString()).limit(500);
-  const want = new Set(keys);
-  const mine = (rows ?? []).filter((r) => want.has(`${r.flight}@${r.svc_date}`) && !r.ata);
+  const want = new Set(keys.map((k) => { const [no, d] = k.split("@"); return `${normNo(no)}@${d}`; }));
+  const mine = (rows ?? []).filter((r) => want.has(`${normNo(r.flight)}@${r.svc_date}`) && !r.ata);
   const { calls, scheds } = fastTargets(mine, now, 6);
-  if (!calls.length) return new Response(JSON.stringify({ fast: mine.length, calls: 0 }), { headers: JSON_HEADERS });
+  if (!calls.length) return new Response(JSON.stringify({ fast: mine.length, calls: 0, trips: await trips() }), { headers: JSON_HEADERS });
   const errors: string[] = [], depItems: unknown[] = [], arrItems: unknown[] = [];
   await Promise.all(calls.map(async (c) => {
     try { (c.type === "Departure" ? depItems : arrItems).push(...await odpt(c.type, c.op, c.airport)); } catch (e) { errors.push(String(e)); }
@@ -106,7 +111,7 @@ async function fast() {
   const { changed, error } = await putAlerts(alerts);
   if (error) errors.push("put " + error.message);
   const pushed = await notifyFlights(admin, changed);
-  return new Response(JSON.stringify({ fast: mine.length, calls: calls.length, alerts: alerts.length, new: changed.length, pushed, errors: errors.slice(0, 3) }), { headers: JSON_HEADERS });
+  return new Response(JSON.stringify({ fast: mine.length, calls: calls.length, alerts: alerts.length, new: changed.length, pushed, trips: await trips(), errors: errors.slice(0, 3) }), { headers: JSON_HEADERS });
 }
 
 Deno.serve(async (req) => {

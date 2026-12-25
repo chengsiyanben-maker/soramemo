@@ -2,7 +2,7 @@
 //   GET  /functions/v1/push-subscribe                         → { key: VAPID の公開鍵, apns: iPhone アプリへ送る鍵があるか }（鍵がまだなければ key は null・apns は false）
 //   iPhone アプリ（12/14）：endpoint は "https://api.push.apple.com/3/device/<デバイストークン>"、keys は付けない（送るのは _shared/send_push.ts）
 //   POST /functions/v1/push-subscribe  { endpoint, keys:{p256dh, auth}, airports:["HND", ...], flights:["JL509@2026-10-26", ...] }
-//        → 申し込み（同じ endpoint は上書き）。flights は「この便に乗る」で選んだ便（5便まで）
+//        → 申し込み（同じ endpoint は上書き）。flights は「この便に乗る」で選んだ便・先の便の予定（30便まで）
 //        sp_airports:["HND", ...] を付けると、その空港に特別塗装機が着陸に向かってきたときも知らせる
 //        sp_regs:["JA339J", ...] を付けると、その特別塗装機が新しい便で飛び始めたときに知らせる（どの空港でも。20機まで）
 //        spot:{ iata:"HND", kinds:["special","big","foreign","reg","ops","dep"], lead:5, regs:["JA01XJ"], flights:["JL123@2026-10-21"] } を付けると、
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
   const p256dh = apns ? "" : typeof b.keys?.p256dh === "string" ? b.keys.p256dh : "", auth = apns ? "" : typeof b.keys?.auth === "string" ? b.keys.auth : "";
   if (!apns && (!/^[A-Za-z0-9_-]{20,200}={0,2}$/.test(p256dh) || !/^[A-Za-z0-9_-]{8,100}={0,2}$/.test(auth))) return res({ error: "bad keys" }, 400);
   const airports = Array.isArray(b.airports) ? [...new Set(b.airports.filter((x) => typeof x === "string" && /^[A-Z]{3}$/.test(x)))].slice(0, 12) as string[] : [];
-  const flights = Array.isArray(b.flights) ? [...new Set(b.flights.filter((x) => typeof x === "string" && /^[A-Z0-9]{2}\d{1,4}[A-Z]?@\d{4}-\d{2}-\d{2}$/.test(x)))].slice(0, 5) as string[] : [];
+  const flights = Array.isArray(b.flights) ? [...new Set(b.flights.filter((x) => typeof x === "string" && /^[A-Z0-9]{2}\d{1,4}[A-Z]?@\d{4}-\d{2}-\d{2}$/.test(x)))].slice(0, 30) as string[] : [];
   const sp_airports = Array.isArray(b.sp_airports) ? [...new Set(b.sp_airports.filter((x) => typeof x === "string" && /^[A-Z]{3}$/.test(x)))].slice(0, 14) as string[] : [];
   const sp_regs = Array.isArray(b.sp_regs) ? [...new Set(b.sp_regs.filter((x) => typeof x === "string" && /^[A-Z0-9-]{2,10}$/.test(x)))].slice(0, 20) as string[] : [];
   const spot = spotOf(b.spot), hasSpot = !!spot.spot_iata && (spot.spot_kinds.length > 0 || spot.spot_flights.length > 0 || spot.spot_fams.length > 0 || spot.spot_livs.length > 0);
