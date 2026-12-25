@@ -3817,6 +3817,16 @@ dialog.fbx .aft{margin:0 4px 14px;font:800 22px/1.4 var(--gothic);color:var(--fb
 dialog.fbx .afhd{display:block;width:100%;border:0;background:none;padding:0 0 10px;text-align:left;color:var(--fb-ink);font-family:var(--gothic);min-height:44px}
 dialog.fbx .afhd b{font:700 24px var(--sign);margin-right:8px}dialog.fbx .afhd span{font-size:13px;font-weight:700;color:var(--fb-mute)}dialog.fbx .afhd small{display:block;margin-top:2px;font-size:13px;color:var(--fb-mute)}
 dialog.fbx .aflk{margin:0;font-size:13px;color:var(--fb-mute)}
+/* 乗った機体のその後：1機のくわしい画面（12/26） */
+dialog.fbx .afmo{display:flex;width:100%;justify-content:center;margin:12px 0 0}
+dialog.fbx .afone{margin:0 4px 14px}dialog.fbx .afone h2{margin:0;font:700 32px/1.2 var(--sign);color:var(--fb-ink)}dialog.fbx .afone p{margin:4px 0 0;font-size:14px;line-height:1.6;color:var(--fb-mute)}
+dialog.fbx .afnow small{display:block;font-size:13px;font-weight:700;color:var(--fb-mute)}dialog.fbx .afnow b{display:block;margin:4px 0;font:800 22px/1.4 var(--gothic);color:var(--fb-ink)}dialog.fbx .afnow p{margin:0;font-size:14px;line-height:1.7;color:var(--fb-mute)}
+dialog.fbx .afseg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}dialog.fbx .afseg button{min-height:44px;border:0;border-radius:999px;background:var(--fb-wash);color:var(--fb-ink);font:800 15px var(--gothic)}dialog.fbx .afseg button[aria-pressed="true"]{background:var(--fb-ink);color:var(--fb-card)}
+dialog.fbx .afrt,dialog.fbx .afnew{list-style:none;margin:0;padding:0}dialog.fbx .afrt li{padding:9px 0;font-size:15px;font-weight:800;color:var(--fb-ink)}dialog.fbx .afrt li+li,dialog.fbx .afnew li+li{box-shadow:inset 0 1px 0 var(--fb-sep)}
+dialog.fbx .afrt div{display:flex;align-items:baseline;gap:10px}dialog.fbx .afrt span{flex:1;min-width:0}dialog.fbx .afrt b{font:700 20px var(--sign)}dialog.fbx .afrt b small{margin-left:2px;font:600 12px var(--gothic);color:var(--fb-mute)}
+dialog.fbx .afrt i{display:block;height:6px;margin-top:6px;border-radius:3px;background:var(--fb-line)}
+dialog.fbx .afnew li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:10px 0;font-size:15px;font-weight:800;color:var(--fb-ink)}dialog.fbx .afnew small{font-size:13px;font-weight:600;color:var(--fb-mute)}dialog.fbx .afnew small:last-child{text-align:right}
+dialog.fbx .rtlw .rwmap{margin:0 0 14px;padding-bottom:12px}
 dialog.fbx .fvmap{display:block;width:100%;height:auto;max-height:280px;background:#E9EEF2;border-radius:22px;box-shadow:var(--fb-shadow);margin:0 0 6px}
 :is([data-palette="board"],[data-night="on"]) dialog.fbx .fvmap{background:#0E1218}
 dialog.fbx .fbsh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 12px}
@@ -15603,10 +15613,10 @@ document.addEventListener("click", e => {
 
 // 乗った機体のその後（移行236 plane_after）：無料は機体の記録が付いた便のうち、いちばん新しい1便だけ。前の便は そらメモ＋（12/24 本人「そのごは１便まで無料でそれ以降は課金に使用」→「いちばん新しい1便」を選択）
 //   見てよい便かどうかはサーバーが決める。アプリは、返ってきた便だけを出す
-const AF = { uid:null, plus:false, free:null, by:new Map(), asked:new Set(), err:false, n:20, busy:null };
+const AF = { uid:null, plus:false, free:null, by:new Map(), asked:new Set(), err:false, n:20, busy:null, one:null, from:"", top:0, days:7, w31:new Map() };
 const afOn = () => PLUS_NEW && SERVER && !demo && !!sb && !!user && plusSee();
 const afKeyOf = x => `${x.f}|${x.d}|${x.a}`;
-const afReset = () => Object.assign(AF, { uid:user && user.id, plus:PLUS, free:null, by:new Map(), asked:new Set(), err:false });
+const afReset = () => Object.assign(AF, { uid:user && user.id, plus:PLUS, free:null, by:new Map(), asked:new Set(), err:false, one:null });
 async function afLoad(keys){
   if(AF.uid !== (user && user.id) || AF.plus !== PLUS) afReset();
   while(AF.busy) await AF.busy;
@@ -15643,7 +15653,7 @@ const AF_SRC = `<p class="fbnote">機体の位置の記録（${ADSB_A}・ODbL）
 async function afCard(k){
   const draw = () => { const el = $("fvAfter"); if(!el || el.dataset.k !== k) return;
     const lock = afLocked(k);
-    el.innerHTML = `<h3 class="fbh">この機体のその後${lock ? " " + PLUS_TAG : ""}<button class="linkbtn" type="button" data-af-open>乗った機体ぜんぶ ›</button></h3>` + (lock ? (plusSell() ? plusLock(AF_FREE, "after") : "") : `<div class="fbcard">${afState(k)}</div>${AF.by.has(k) ? AF_SRC : ""}`); };
+    el.innerHTML = `<h3 class="fbh">この機体のその後${lock ? " " + PLUS_TAG : ""}<button class="linkbtn" type="button" data-af-open>乗った機体ぜんぶ ›</button></h3>` + (lock ? (plusSell() ? plusLock(AF_FREE, "after") : "") : `<div class="fbcard">${afState(k)}${afMore(k)}</div>${AF.by.has(k) ? AF_SRC : ""}`); };
   const el = $("fvAfter"); if(!el) return; el.dataset.k = k; if(!afOn()){ el.innerHTML = ""; return; } draw(); await afLoad([k]); draw();
 }
 // 乗った機体ぜんぶ
@@ -15652,16 +15662,105 @@ function afListHTML(){
   const head = r => { const f = r.f, seen = LIVERY_NAMES[r.reg]; return `<button type="button" class="afhd" data-acopen="${esc(r.reg)}" data-actype="${esc(r.type)}" data-acair="${esc(f.airline || "")}" aria-label="機体 ${esc(r.reg)} の画面を開く"><b>${esc(r.reg)}</b><span>${esc([r.type && typeName(r.type), seen && "★" + seen].filter(Boolean).join("・"))}</span><small>${new Date(f.dep).getFullYear()}年${afMd(f.dep)} ${esc(f.no)} ${esc(godShort(BY[f.from]))}→${esc(godShort(BY[f.to]))} に乗った</small></button>`; };
   return `<div class="fvtop"><button type="button" class="fbback" data-fbclose="dAfter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>戻る</button></div><h2 class="aft">乗った機体のその後</h2>
     ${!all.length ? `<div class="fbcard"><p class="fbnote" style="margin:0">機体の記録が付いた便は、まだありません。便名を記録した便に、飛んだ次の朝に機体の登録記号が付きます（2026年10月19日以降の便）。</p></div>` : ""}
-    ${show.map((r, i) => `${i === lk && plusSell() ? plusLock(AF_FREE, "after_list") : ""}<div class="fbcard afc">${head(r)}${afLocked(r.k) ? `<p class="aflk">${PLUS_TAG} で見られます</p>` : afState(r.k)}</div>`).join("")}
+    ${show.map((r, i) => `${i === lk && plusSell() ? plusLock(AF_FREE, "after_list") : ""}<div class="fbcard afc">${head(r)}${afLocked(r.k) ? `<p class="aflk">${PLUS_TAG} で見られます</p>` : afState(r.k) + afMore(r.k)}</div>`).join("")}
     ${all.length > show.length ? `<button type="button" class="btn2 fbmore" data-af-more>さらに古い便を見る（残り${all.length - show.length}便）</button>` : ""}${all.length ? AF_SRC : ""}`;
 }
 async function afDraw(){
-  if(!$("dAfter").open) return; $("dAfterBody").innerHTML = afListHTML();
-  await afLoad(afRides().slice(0, AF.n).map(r => r.k)); if($("dAfter").open) $("dAfterBody").innerHTML = afListHTML();
+  if(!$("dAfter").open || AF.one) return; $("dAfterBody").innerHTML = afListHTML();
+  await afLoad(afRides().slice(0, AF.n).map(r => r.k)); if($("dAfter").open && !AF.one) $("dAfterBody").innerHTML = afListHTML();
 }
-async function afOpen(){ if(!afOn()) return; track("plus_view", "after_open"); AF.n = 20; $("dAfter").showModal(); $("dAfter").scrollTop = 0; $("dAfterBody").innerHTML = `<p class="hint">読み込んでいます…</p>`; await loadFacts(); afDraw(); }
+// ---- 1機のくわしい画面（12/26）：最後の記録・降りてからの活動・よく飛ぶ路線・新しい5便 ----
+//   開けるのは、サーバーが見てよいと返した便（AF.by）だけ。中身は機体の1週間と同じ reg_week（31日まで）で、新しいデータも契約も要らない
+//   「飛んでいない」とは書かない：受信できなかっただけの日と見分けられないため、記録がないと書く
+const AF_DAYS = 31, afMore = k => AF.by.has(k) && AF.by.get(k).legs ? `<button type="button" class="fbpill afmo" data-af-one="${esc(k)}">くわしく見る</button>` : "";
+const afJa = c => !!IATA[c], afTo = l => l.diverted_to || l.arr, afNo = l => String(l.flight || csFlight(l.callsign || "") || l.callsign || "").replace(/^([A-Z0-9]{2})0+(?=\d)/, "$1");
+const afHM = t => new Date(Date.parse(t) + 9 * 36e5).toISOString().slice(11, 16), afDay = k => `${Number(k.slice(5, 7))}月${Number(k.slice(8, 10))}日`;
+// 同じ便が2行で返る会社がある（ソラシドエアの 6J74 と 6J074：運航情報と位置の記録が結ばれない）。便名の頭の0を除いて同じ・1時間半以内なら1便にまとめる
+function afMerge(legs){
+  const out = [];
+  for(const l of legs.filter(l => !l.cancelled && rwT(l)).sort((a, b) => rwT(a) - rwT(b))){
+    const i = out.findIndex(o => o.kind !== l.kind && afNo(o) === afNo(l) && Math.abs(rwT(o) - rwT(l)) < 90 * 6e4); if(i < 0){ out.push(l); continue; }
+    const [a, b] = l.kind === "odpt" ? [l, out[i]] : [out[i], l];
+    out[i] = { ...a, dep:a.dep || b.dep, arr:a.arr || b.arr, atd:a.atd || b.atd, atd_src:a.atd ? a.atd_src : b.atd_src, ata:a.ata || b.ata, ata_src:a.ata ? a.ata_src : b.ata_src, callsign:a.callsign || b.callsign };
+  }
+  return out;
+}
+// x：plane_after の1便・d：reg_week・days：さかのぼる日数。降りたあとの便だけを数える
+function afAct(x, d, days, now = Date.now()){
+  const to = d.to || jstDay(now), lo = [addDay(to, 1 - days), d.from || "", x.d].sort().pop(), t0 = Date.parse(x.since);
+  const legs = afMerge(d.legs).filter(l => l.day >= lo && rwT(l) > t0 && rwT(l) <= now), rt = new Map(), aps = new Set(), use = {}, seen = new Set(legs.map(l => l.day)); let min = 0, minN = 0, noAp = 0, gap = 0;
+  legs.forEach((l, i) => { const a = l.dep, b = afTo(l), p = legs[i - 1]; if(b) aps.add(b);
+    if(a && b){ const k = [a, b].sort().join("|"); rt.set(k, (rt.get(k) || 0) + 1); for(const c of [a, b]) use[c] = (use[c] || 0) + 1; } else noAp++;
+    if(p && a && afTo(p) && a !== afTo(p)) gap++;
+    // 飛んだ時間は国内の便だけ：国際線は日本の外が見えず、記録の終わりが到着ではない
+    const m = afJa(a) && afJa(b) && !afLive(l, now) ? (Date.parse(l.ata || "") - Date.parse(l.atd || "")) / 6e4 : 0; if(m > 0 && m < 1200){ min += m; minN++; } });
+  let none = 0; for(let k = x.d === lo ? addDay(lo, 1) : lo; k < to; k = addDay(k, 1)) if(!seen.has(k)) none++;   // 乗った日と今日は途中なので数えない
+  return { lo, to, legs, min:Math.round(min), minN, noAp, gap, none, aps:aps.size, routes:[...rt].sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1)).map(([k, n]) => [k.split("|").sort((p, q) => use[q] - use[p] || (p < q ? -1 : 1)).join("|"), n]), cut:d.legs.length >= 300 };
+}
+const afLive = (l, now = Date.now()) => l.ata_src === "adsb" && !!l.ata && now - Date.parse(l.ata) < 6 * 6e4;
+function afNowHTML(x, l){
+  if(!l){ const z = x.last; if(!z) return ""; l = { callsign:z.callsign, dep:z.dep, arr:z.arr, atd:z.first, ata:z.last, ata_src:"adsb" }; }
+  const b = afTo(l), at = l.ata || l.atd || l.std, est = l.ata_src === "adsb" || !l.ata, when = `${afMd(at)} ${afHM(at)}${est ? "ごろ" : ""}`, no = esc(afNo(l)), rt = `${no}（${afRoute(l.dep, b)}）`, old = Math.floor((Date.now() - Date.parse(at)) / 864e5);
+  const [h, t] = afLive(l) ? ["いま飛んでいます", rt] : !l.ata ? [`${no} で出発`, `${when}・${rt}。着いた記録は、まだありません。`] : !b ? [`${no} で見えました`, `${when}。行き先は分かりません。`]
+    : !afJa(b) ? [`${esc(placeShort(b))}へ向かいました`, `${when}まで見えた ${rt}。日本の外は見えないので、戻るとまた出ます。`] : [`${esc(placeShort(b))}に${l.ata_src === "adsb" ? "着いたようです" : "着きました"}`, `${when}・${rt}`];
+  return `<div class="fbcard afnow"><small>いちばん新しい記録</small><b>${h}</b><p>${t}</p>${old >= 2 ? `<p>それから${old}日、記録がありません。</p>` : ""}</div>`;
+}
+const afTiles = L => `<div class="fbtiles s3">${L.map(([l, v]) => `<div class="fbtile"><small>${l}</small><div>${v}</div></div>`).join("")}</div>`, afN = (n, u) => `<b>${fmtKm(n)}</b><small>${u}</small>`;
+function afOneHTML(k, d){
+  const x = AF.by.get(k), r = afRides().find(r => r.k === k), nm = LIVERY_NAMES[x.reg], type = x.type || r && r.type || "", f = r && r.f, today = jstDay(Date.now()), age = Math.round((Date.parse(today) - Date.parse(x.d)) / 864e5);
+  const top = `<div class="fvtop"><button type="button" class="fbback" data-af-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>戻る</button></div>
+    <div class="afone"><h2>${esc(x.reg)}</h2><p>${esc([type && typeName(type), nm && "★" + nm].filter(Boolean).join("・"))}</p><p>${Number(x.d.slice(0, 4))}年${afDay(x.d)} ${esc(x.f)}${f ? ` ${esc(godShort(BY[f.from]))}→${esc(godShort(BY[f.to]))}` : ""} に乗った機体です。</p></div>`;
+  if(!d) return top + `<div class="fbcard"><p class="fbnote" style="margin:0">読み込んでいます…</p></div>`;
+  if(d.err) return top + afNowHTML(x) + `<div class="fbcard"><p class="fbnote" style="margin:0">くわしい記録を読み込めませんでした。電波のよい所で開き直してください。</p></div>`;
+  // 7日より前に乗った便だけ、期間を選べる。31日より前に乗った便は、降りてからの合計（サーバーの数）も出す
+  const whole = age < AF_DAYS, seg = age >= 7, days = seg ? AF.days : 7, a = afAct(x, d, days), all = whole && days > age, last = a.legs[a.legs.length - 1];
+  const nm2 = all ? "降りてから" : `この${days}日`, max = a.routes.length ? a.routes[0][1] : 1, h = [];
+  if(!whole) h.push(`<h3 class="fbh">降りてから今日まで</h3>`, afTiles([["飛んだ便", afN(x.legs, "便")], ["飛んだ日", afN(x.days, "日")], ["着いた空港", afN(x.aps, "か所")]]));
+  h.push(`<h3 class="fbh">${whole ? "あなたが降りてからの活動" : "最近の活動"}</h3>`);
+  if(seg) h.push(`<div class="afseg" role="group" aria-label="期間">${[[7, "この7日"], [AF_DAYS, whole ? "降りてから" : `この${AF_DAYS}日`]].map(([n, l]) => `<button type="button" data-af-days="${n}" aria-pressed="${days === n}">${l}</button>`).join("")}</div>`);
+  if(!a.legs.length) h.push(`<div class="fbcard"><p class="fbnote" style="margin:0">${afDay(a.lo)}からの記録がありません。整備などで飛ばなかったのか、見えなかっただけかは分かりません。</p></div>`);
+  else {
+    const m = a.min, notes = [];
+    h.push(afTiles([["飛んだ便", afN(a.legs.length, "便")], ["飛んだ時間", a.minN ? m < 600 ? `<b>${Math.floor(m / 60)}</b><small>時間</small><b>${m % 60}</b><small>分</small>` : `<b>${fmtKm(m / 60)}</b><small>時間</small>` : "<b>—</b>"], ["着いた空港", afN(a.aps, "か所")]]));
+    if(a.minN < a.legs.length) notes.push(a.minN ? `飛んだ時間は、出発と到着が分かる国内の${a.minN}便の合計です。` : "国際線や、空港の分からない便は、飛んだ時間を出していません。");
+    if(a.none) notes.push(`記録のない日が${a.none}日あります。整備などで飛ばなかったのか、見えなかっただけかは分かりません。`);
+    if(a.gap) notes.push("前の便の到着と次の便の出発が合わない所があり、間の便が抜けているかもしれません。");
+    if(a.cut) notes.push("便が多いため、数え切れていない日があるかもしれません。");
+    if(all && a.legs.length !== x.legs) notes.push("運航情報からも補うので、前の画面の便の数と少し違うことがあります。");
+    if(notes.length) h.push(`<p class="fbnote">${notes.join("")}</p>`);
+    const wk = rwDays({ from:a.lo, to:a.to, legs:a.legs }), map = afMap(wk); if(map) h.push(`<div class="rtlw">${map}</div>`);
+    if(a.routes.length) h.push(`<h3 class="fbh">${max > 1 ? "よく飛ぶ路線" : "飛んだ路線"}<small>${nm2}</small></h3><div class="fbcard"><ol class="afrt">${a.routes.slice(0, 5).map(([p, n]) => { const [u, v] = p.split("|"); return `<li><div><span>${esc(placeShort(u))} ↔ ${esc(placeShort(v))}</span><b>${n}<small>便</small></b></div><i style="width:${Math.max(4, Math.round(n / max * 100))}%"></i></li>`; }).join("")}</ol>${a.noAp ? `<p class="fbnote" style="margin:8px 0 0">空港の分からない${a.noAp}便は入れていません。</p>` : ""}</div>`);
+    h.push(`<h3 class="fbh">新しい${Math.min(5, a.legs.length)}便</h3><div class="fbcard"><ul class="afnew">${a.legs.slice(-5).reverse().map(l => { const t = l.atd || l.std; return `<li><small>${esc(afNo(l))}</small><span>${afRoute(l.dep, afTo(l))}</span><small>${afMd(t)} ${afHM(t)}${l.atd_src === "adsb" ? "ごろ" : ""}発</small></li>`; }).join("")}</ul></div>`);
+  }
+  return top + afNowHTML(x, last) + h.join("") + `<button type="button" class="fbpill afmo" data-acopen="${esc(x.reg)}" data-actype="${esc(type)}" data-acair="${esc(f && f.airline || "")}">3Dと、この先の予想を見る</button><p class="fbnote">空港と便は、${ODPT_CREDIT}と、機体の位置の記録（${ADSB_A}・ODbL）から。日本の上空で見えた航空会社の便だけで、抜けることがあります。航空会社の発表ではありません。</p>`;
+}
+// 地図だけを大きく描く（区間の順位は下の「よく飛ぶ路線」に出すので、地図の横には置かない）
+const afMap = days => { const svg = rwMapSVG(days, false, true, true); return svg ? `<section class="rwmap big">${svg.replace("1週間に飛んだ", "飛んだ")}<p class="rwmsrc">空港の右の数は、出発と到着を合わせた回数です。線は空港と空港を結んだもので、実際に飛んだ経路ではありません。明るい線は今日、点線は推定の便です。混み合う所は、空港の名前を省いています。</p></section>` : ""; };
+const afRoute = (a, b) => a || b ? `${esc(a ? placeShort(a) : "不明")} → ${esc(b ? placeShort(b) : "不明")}` : "空港は不明";
+async function afWeek(reg, days){
+  if(days <= RW_DAYS) return rwLoad(reg);
+  const c = AF.w31.get(reg); if(c && Date.now() - c.at < RW_TTL) return c.d;
+  const d = await rpcPost("reg_week", { p_reg:reg, p_days:AF_DAYS }); if(!d || d.error || !Array.isArray(d.legs)) return { err:true };
+  AF.w31.set(reg, { at:Date.now(), d }); return d;
+}
+async function afOneDraw(){
+  const k = AF.one, x = AF.by.get(k), n = AF.days, put = d => { if($("dAfter").open && AF.one === k && AF.days === n && AF.by.has(k)) $("dAfterBody").innerHTML = afOneHTML(k, d); };
+  if(!x) return; put(null); put(await afWeek(x.reg, n));
+}
+function afOneOpen(k){
+  if(!afOn() || !AF.by.has(k)) return; const dl = $("dAfter"); track("plus_view", "after_open");
+  AF.from = dl.open ? "list" : "flight"; AF.top = dl.scrollTop; AF.one = k; AF.days = 7; if(!dl.open) dl.showModal(); afOneDraw(); dl.scrollTop = 0;
+}
+function afBack(){ const dl = $("dAfter"); if(AF.from !== "list"){ dl.close(); return; } AF.one = null; $("dAfterBody").innerHTML = afListHTML(); dl.scrollTop = AF.top; }
+$("dAfter").addEventListener("close", () => { AF.one = null; });
+$("dAfter").addEventListener("cancel", e => { if(AF.one && AF.from === "list"){ e.preventDefault(); afBack(); } });
+async function afOpen(){ if(!afOn()) return; track("plus_view", "after_open"); AF.n = 20; AF.one = null; $("dAfter").showModal(); $("dAfter").scrollTop = 0; $("dAfterBody").innerHTML = `<p class="hint">読み込んでいます…</p>`; await loadFacts(); afDraw(); }
 document.addEventListener("click", e => {
+  let b;
   if(e.target.closest("[data-af-open]")) afOpen();
+  else if((b = e.target.closest("[data-af-one]"))) afOneOpen(b.dataset.afOne);
+  else if(e.target.closest("[data-af-back]")) afBack();
+  else if((b = e.target.closest("[data-af-days]"))){ AF.days = Number(b.dataset.afDays); afOneDraw(); }
   else if(e.target.closest("[data-af-more]")){ AF.n += 20; afDraw(); }
 });
 // パスポート：これまで（または年ごと）のフライトの数・距離・推定の飛行時間・空港・航空会社と、いちばん長いフライト・よく飛んだ路線。
@@ -18138,7 +18237,8 @@ function rwDayCard(day, allEst, live){
     + (day.age === 0 ? `<button type="button" class="rwmore" data-plseg="day">この先の便（予想）は「今日」で ›</button>` : "") + `</section>`;
 }
 // 紺の地図：src の proj（日本の輪郭 JP_OUTLINE と同じ座標）で描く。同じ区間は少しずつずらして重ね、航路の跡のように
-function rwMapSVG(days, allEst, big){
+// thin：空港の名前が重なる所は、回数の多い空港だけ名前を書く（点は全部描く）
+function rwMapSVG(days, allEst, big, thin){
   const P = c => { const a = aptPos(c); if(!a) return null; const [x, y] = proj({ lat:a.lat, lon:a.lon }); return x > -20 && x < 420 && y > -20 && y < 440 ? [x, y] : null; };
   const cnt = {}, seen = {}, paths = [], pts = [];
   for(const day of days) for(const l of day.legs){ if(l.cancelled) continue;
@@ -18158,7 +18258,10 @@ function rwMapSVG(days, allEst, big){
   const grid = [];
   for(let lat = 24; lat <= 46; lat += 2){ const [, y] = proj({ lat, lon:130 }); grid.push(`<path d="M-100 ${y.toFixed(1)}H500"/>`); }
   for(let lon = 122; lon <= 148; lon += 2){ const [x] = proj({ lat:36, lon }); grid.push(`<path d="M${x.toFixed(1)} -100V520"/>`); }
-  const ap = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(c => { const [x, y] = P(c), left = x - x0 > w * .6;
+  const boxes = [], fits = (c, x, y, left) => { const bw = fs * (placeShort(c).length + 1.6), bx = left ? x - w / 40 - bw : x + w / 40, q = [bx, y - fs * .6, bx + bw, y + fs * .6];
+    if(q[0] < x0 || q[2] > x0 + w || boxes.some(o => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) return false; boxes.push(q); return true; };
+  const ap = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(c => { const [x, y] = P(c); let left = x - x0 > w * .6;
+    if(thin && !fits(c, x, y, left) && !fits(c, x, y, left = !left)) return `<circle class="apd" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(w / 90).toFixed(1)}"/>`;
     return `<circle class="apd" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(w / 90).toFixed(1)}"/><text class="apl" style="font-size:${fs.toFixed(1)}px" x="${(x + (left ? -1 : 1) * w / 40).toFixed(1)}" y="${(y + fs * .35).toFixed(1)}" text-anchor="${left ? "end" : "start"}">${esc(placeShort(c))}${big ? `<tspan style="font-size:${(fs * .85).toFixed(1)}px"> ${cnt[c]}</tspan>` : ""}</text>`; }).join("");
   return `<svg class="wmap${big ? " big" : ""}" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" role="img" aria-label="1週間に飛んだ道すじの地図（空港と空港を結んだ線）"><g class="rwgr">${grid.join("")}</g><path class="land" d="${JP_OUTLINE}"/><g>${paths.join("")}</g>${ap}</svg>`;
 }
