@@ -1,4 +1,4 @@
-# 明朝体（Shippori Mincho）・ドット文字（DotGothic16）・標識の書体（Barlow Condensed）から、アプリに出てくる文字だけを抜き出した小さなフォントを作る（どちらも SIL Open Font License 1.1）
+# 明朝体（Shippori Mincho）・ドット文字（DotGothic16）・標識の書体（Barlow）・操縦席の画面の書体（B612）から、アプリに出てくる文字だけを抜き出した小さなフォントを作る（どちらも SIL Open Font License 1.1）
 #   python3 tools/build_font.py <文字の一覧のファイル> <出力フォルダ> [mincho|dot]
 # 文字を「英数字・かな・記号」と「漢字（文字コードの順に約100字ずつ）」の小分けのファイルに分ける。
 # 出力は1行に1ファイル「ファイル名<TAB>unicode-range」。ブラウザは、画面に実際に出た文字を含むファイルだけを取りに行く。
@@ -9,11 +9,15 @@ from fontTools import subset
 FONTS = {
     "mincho": ("ShipporiMincho-ExtraBold.ttf", "ofl/shipporimincho/ShipporiMincho-ExtraBold.ttf"),
     "dot": ("DotGothic16-Regular.ttf", "ofl/dotgothic16/DotGothic16-Regular.ttf"),
-    # 案内標識のような細長い書体（3レターコードと大きな数字だけに使う）。英数字と記号だけを抜き出す
-    "sign": ("BarlowCondensed-Bold.ttf", "ofl/barlowcondensed/BarlowCondensed-Bold.ttf"),
+    # 英数字と記号だけを抜き出す書体：空港の案内標識（空港コード・搭乗口）と、操縦席の画面（便名・時刻・高さや速さ。太さ2つ）
+    # 名前の頭が重なると、古い版を消すところで別の書体まで消すので、flyr・flyb のように分ける
+    "sign": ("Barlow-Bold.ttf", "ofl/barlow/Barlow-Bold.ttf"),
+    "flyr": ("B612-Regular.ttf", "ofl/b612/B612-Regular.ttf"),
+    "flyb": ("B612-Bold.ttf", "ofl/b612/B612-Bold.ttf"),
 }
 # 取りに行く先（上から順に試す）。パスは Google Fonts のリポジトリの中の場所
 MIRRORS = ["https://raw.githubusercontent.com/google/fonts/main/", "https://github.com/google/fonts/raw/main/"]
+LATIN = ("sign", "flyr", "flyb")   # 英数字と記号だけの書体
 TRIES = 3          # 1つの取得先で試す回数（最初の1回＋取り直し2回）
 WAITS = [10, 30]   # 取り直す前に待つ秒数（回を重ねるほど長く）
 # ブラウザが標準で使う組版の機能だけ残す（縦書きなどは使わない）
@@ -66,7 +70,7 @@ def main():
     if not os.path.exists(src):
         os.makedirs(os.path.dirname(src), exist_ok=True); fetch(path, src)
     text = sorted(set(open(chars_file, encoding="utf-8").read()))
-    if kind == "sign": text = [c for c in text if 0x20 <= ord(c) < 0x7f]   # 英数字と記号だけ（日本語の文字はゴシックのまま）
+    if kind in LATIN: text = [c for c in text if 0x20 <= ord(c) < 0x7f]   # 英数字と記号だけ（日本語の文字はゴシックのまま）
     kanji = [c for c in text if is_kanji(c)]
     groups = [[c for c in text if not is_kanji(c)]] + [kanji[i:i + CHUNK] for i in range(0, len(kanji), CHUNK)]
     os.makedirs(out_dir, exist_ok=True)
@@ -80,7 +84,7 @@ def main():
         data = open(tmp, "rb").read(); name = f"{kind}{i}-{hashlib.sha256(data).hexdigest()[:10]}.woff2"
         os.replace(tmp, os.path.join(out_dir, name))
         rng = ranges([ord(c) for c in g])
-        if i == 0 and kind != "sign": rng = "U+0-7F," + rng if not rng.startswith("U+20-7E") else "U+0-7F" + rng[len("U+20-7E"):]
+        if i == 0 and kind not in LATIN: rng = "U+0-7F," + rng if not rng.startswith("U+20-7E") else "U+0-7F" + rng[len("U+20-7E"):]
         made.append((name, rng))
     keep = {n for n, _ in made}
     for f in os.listdir(out_dir):   # 古い版は消す
