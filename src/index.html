@@ -8853,7 +8853,7 @@ function holdStrip(){   // ホームの数字の帯：0 の代わりに出す。
   st.dataset.wait = k; st.classList.toggle("wait", !!k); const o = st.querySelector(".hold"); if(o) o.remove(); if(k) st.insertAdjacentHTML("beforeend", holdHTML(true));
 }
 async function loadServer(){
-  const uid = user && user.id; if(!srvAny() && SRV_ST !== "load"){ SRV_ST = "load"; homeState(); }
+  const uid = user && user.id; plusKept(); if(!srvAny() && SRV_ST !== "load"){ SRV_ST = "load"; homeState(); }
   const all = authLive().then(ok => !ok ? [{ error:{ message:"no session" } }, {}, {}, {}, null] : Promise.all([
     fetchAll("checkins", "id,airport_id,terminal_id,created_at,accuracy_m,weather,wind_kt,ops", "created_at"),
     // 実際の出発・到着（11/20 data/flight-actual・移行187）。列がまだないサーバーでは前の列で読み直す
@@ -8917,7 +8917,7 @@ function srvCacheWhen(){
   const d = new Date(S_CACHE_AT), now = new Date(), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
   return d.toDateString() === now.toDateString() ? hm : `${d.getMonth() + 1}月${d.getDate()}日 ${hm}`;
 }
-function srvCacheDrop(uid){ if(!uid) return; try{ localStorage.removeItem(srvCacheKey(uid)); }catch(e){} }
+function srvCacheDrop(uid){ if(!uid) return; try{ localStorage.removeItem(srvCacheKey(uid)); localStorage.removeItem(plusKey(uid)); }catch(e){} }
 // つながったら、端末の記録を出していた分をサーバーから読み直す（送れていない印があれば flushQueue のほうが読み直す）
 window.addEventListener("online", () => setTimeout(() => { if((S_CACHE_AT || SRV_ST === "err") && SERVER && user && !demo && !flushing) reload(); }, 1200));
 async function reload(){
@@ -15382,8 +15382,17 @@ const IAP_IDS = ["jp.soramemo.app.plus.month", "jp.soramemo.app.plus.year"];   /
 let IAP_PRODUCTS = null, IAP_BUSY = false, IAP_STARTED = false, IAP_MSG = "";
 const iapOn = () => IAP_ON && NATIVE && !!capPlugin("Store");
 const plusOn = () => demo || (SERVER && PLUS);
+// 加入中かどうかを端末にも控える（アカウントごと・期限まで）。電波のない所（機内など）で開いても、加入中の人に鍵や申し込みの案内を出さないため。決めるのはいつもサーバーで、読めたら置きかわる
+const plusKey = uid => "soramemo.plus." + uid;
+function plusKept(){
+  let o = null; try{ o = user && JSON.parse(localStorage.getItem(plusKey(user.id)) || "null"); }catch(e){}
+  const now = Date.now(); PLUS = !!(o && o.on && (!o.until || o.until + 3 * 864e5 > now));   // 更新された直後に電波なしで開く人のため、期限のあと3日までは控えを使う
+  PLUS_UNTIL = PLUS && o.until > now ? o.until : null;
+}
 async function loadPlus(){ if(!sb || !user){ PLUS = false; return; }
-  const { data, error } = await sb.rpc("plus_status"); if(!error && data){ PLUS = !!data.plus; PLUS_UNTIL = data.until ? Date.parse(data.until) : null; }
+  const uid = user.id, { data, error } = await sb.rpc("plus_status"); if(!user || user.id !== uid) return;   // 待つ間にログアウト・切り替えをした人には付けない
+  if(!error && data){ PLUS = !!data.plus; PLUS_UNTIL = data.until ? Date.parse(data.until) : null;
+    try{ PLUS ? localStorage.setItem(plusKey(uid), JSON.stringify({ on:true, until:PLUS_UNTIL })) : localStorage.removeItem(plusKey(uid)); }catch(e){} }
   if(iapOn() && !IAP_STARTED) setTimeout(iapStart, 0); }
 function renderPlusSettings(){
   const info = $("plusInfo"), btn = $("plusBtn"), sec = $("mpPlus") && $("mpPlus").closest("section");
@@ -15470,8 +15479,8 @@ async function iapAct(act, id){
   track("plus_iap_" + act, id || null);
   try{
     const list = act === "buy" ? [(await S.purchase({ id, account: user.id })).jws] : ((await S.restore()).jws || []);
-    for(const j of list) await iapSend(j);
-    await loadPlus();
+    let ng = null; for(const j of list){ try{ await iapSend(j); }catch(e){ ng = ng || e; } }   // 使えない記録が混ざっていても、残りは送る
+    await loadPlus(); if(ng && !PLUS) throw ng;
     IAP_MSG = PLUS ? "そらメモ＋が有効になりました。" : act === "restore" ? "このアカウントで有効な購入は見つかりませんでした。" : "反映に時間がかかっています。少したってから「購入を復元」を押してください。";
   }catch(e){
     const c = e && e.code;
@@ -15902,7 +15911,7 @@ $("delAcct").onclick = async () => {
   $("delAcct").disabled = false;
   if(!ok){ alert(msg); return; }
   const uid = user.id;
-  try{ ["soramemo.company." + uid, "soramemo.queue." + uid, srvCacheKey(uid)].forEach(k => localStorage.removeItem(k)); }catch(e){}
+  try{ ["soramemo.company." + uid, "soramemo.queue." + uid, srvCacheKey(uid), plusKey(uid)].forEach(k => localStorage.removeItem(k)); }catch(e){}
   await authSignOut();
   try{ localStorage.removeItem("soramemo.welcome"); localStorage.removeItem("soramemo.signupPending"); }catch(e){}
   user = null; CO = null; PLUS = false; PROFILE = null; PROFILE_UID = null; $("dSettings").close(); await reload();
