@@ -45,6 +45,9 @@ async function read() {
       const pr = await call("GET", `/subscriptions/${s.id}/prices?filter[territory]=JPN&include=subscriptionPricePoint&limit=10`);
       console.log(`    日本の値段 ${(pr.included ?? []).map((x) => x.attributes.customerPrice).join("・") || "（なし）"}・値段のある国 ${(await all(`/subscriptions/${s.id}/prices?limit=200`)).length}`);
       console.log(`    無料体験の登録 ${(await all(`/subscriptions/${s.id}/introductoryOffers?limit=200`)).length} 件`);
+      const av = await maybe(`/subscriptions/${s.id}/subscriptionAvailability`);
+      const at = av ? (await all(`/subscriptionAvailabilities/${av.id}/availableTerritories?limit=200`)).map((x) => x.id) : [];
+      console.log(`    売る国 ${av ? at.length : "（未設定）"}・日本 ${at.includes("JPN") ? "あり" : "なし"}`);
       const sh = await maybe(`/subscriptions/${s.id}/appStoreReviewScreenshot`); console.log(`    審査用の画像 ${sh ? sh.attributes.assetDeliveryState?.state ?? "あり" : "（なし）"}`);
     }
   }
