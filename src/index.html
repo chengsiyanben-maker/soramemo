@@ -2413,6 +2413,29 @@ ol.steps{padding-left:1.4em;line-height:1.9}
 .triplist .tact{display:flex;flex-wrap:wrap;gap:8px}
 .triplist .tact .chip{min-height:44px;flex:1 1 auto}
 .triplist .hint{margin:8px 0 0;font-size:12px}
+/* カレンダーから取り込む（12/26） */
+.calgo{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 14px;padding:12px 16px;border:0;border-radius:22px;background:var(--paper);color:var(--ink);font:inherit;text-align:left;box-shadow:0 10px 24px -18px rgba(15,23,42,.35)}
+.calgo[hidden]{display:none}
+.calgo svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.calgo b{display:block;font-size:15px}.calgo small{display:block;font-size:12px;line-height:1.5;color:var(--sumi)}
+.rideadd .calgo{grid-column:1/-1;margin:0;padding:8px 0;min-height:44px;border-radius:0;background:none;color:inherit;box-shadow:none}
+.calmsg b{display:block;font-size:17px;line-height:1.5;text-wrap:balance}#dCal .btn1{background:var(--fb-ink);color:var(--fb-card)}#dCal .btn2{border-color:var(--fb-ink);color:var(--fb-ink)}.calmsg .btn1,.calmsg .btn2{width:100%;margin-top:14px;min-height:48px;border-radius:999px}
+.calsum{margin:0 4px 10px;font-size:15px}.calsum b{font-size:28px;margin-right:4px;font-variant-numeric:tabular-nums}
+.calcals{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.calcals .chip{min-height:44px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calcals .chip{background:var(--fb-card);border-color:var(--fb-fade);color:var(--fb-mute)}.calcals .chip[aria-pressed="true"]{background:var(--fb-ink);border-color:var(--fb-ink);color:var(--fb-card)}
+#dCal .calall{min-height:44px;padding:0 4px;color:var(--fb-ink)}
+.calh{display:flex;justify-content:space-between;align-items:baseline;margin:12px 4px 8px}.calh h3{margin:0;font-size:15px;color:var(--fb-ink)}.calh span{font-size:13px;color:var(--fb-mute)}
+.calrow{display:grid;grid-template-columns:24px 62px minmax(0,1fr);gap:12px;align-items:center;min-height:60px;padding:8px 16px;color:var(--fb-ink);cursor:pointer}
+#dCal .fbrows li+li .calrow{box-shadow:inset 0 1px 0 var(--fb-sep)}
+.calrow input{width:22px;height:22px;margin:0;accent-color:var(--fb-line)}
+.calrow b{display:block;font-size:15px;line-height:1.4}.calrow .dt b{font-size:17px;font-variant-numeric:tabular-nums}
+.calrow small{display:block;font-size:12px;color:var(--fb-mute);font-variant-numeric:tabular-nums}.calrow i{font-style:normal}.calrow i.est{color:#8A5A12;font-weight:700}
+:is([data-palette="board"],[data-night="on"]) .calrow i.est{color:#E8B765}
+.calrow.no{cursor:default}.calrow.no .dt,.calrow.no .tx b{color:var(--fb-mute)}
+.calng{margin-top:14px}.calng summary{min-height:28px;font-weight:700;cursor:pointer}.calng ul{margin:8px 0 0;padding:0;list-style:none}.calng li{padding:8px 0;border-top:1px solid var(--fb-sep)}.calng b{display:block;font-size:13px;overflow-wrap:anywhere}.calng small{font-size:12px;color:var(--fb-mute)}
+.calbar{position:sticky;bottom:0;margin:0 -16px -32px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#EEF1F5}
+:is([data-palette="board"],[data-night="on"]) .calbar{background:#0E1014}
+.calbar .btn1{width:100%;min-height:52px;border-radius:999px;font-size:16px}.calbar .btn1:disabled{opacity:.45}.calbar .msg:empty{display:none}.calbar .msg{margin:0 0 8px}
 .ridecard .newreg{display:block;margin-top:8px;padding:8px 12px;border-radius:14px;background:var(--hm-pill,rgba(17,24,39,.06));font-weight:700}
 .ridecard .newreg small{display:block;font-size:12px;font-weight:600;color:var(--hm-sub,#6B7280)}
 .ridecard .rh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -5184,7 +5207,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="lo-zone" id="homeBlocks">
     <div class="lo" data-lo="home:ride">
       <div class="ridecard" id="rideCard" hidden aria-live="polite"></div>
-      <form class="rideadd" id="rideAdd" hidden><label for="rideNo">これから乗る便</label><input id="rideNo" placeholder="例 JL509" autocapitalize="characters" autocomplete="off" maxlength="7" inputmode="latin"><button class="chip" type="submit">予定に入れる</button><label class="rd" for="rideDay">乗る日</label><input type="date" id="rideDay"><p class="hint" id="rideMsg" role="status" aria-live="polite"></p></form>
+      <form class="rideadd" id="rideAdd" hidden><label for="rideNo">これから乗る便</label><input id="rideNo" placeholder="例 JL509" autocapitalize="characters" autocomplete="off" maxlength="7" inputmode="latin"><button class="chip" type="submit">予定に入れる</button><label class="rd" for="rideDay">乗る日</label><input type="date" id="rideDay"><p class="hint" id="rideMsg" role="status" aria-live="polite"></p><button type="button" class="calgo" data-cal-go hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 15l2 2 4-4"/></svg><span><b>カレンダーから取り込む</b><small>iPhone の予定から探します。予定の文は送りません</small></span></button></form>
       <section class="triplist" id="tripList" aria-label="これからの予定" hidden></section>
     </div>
     <div class="lo" data-lo="home:pins"><button class="pinhome" type="button" id="pinHome" hidden aria-label="ピン止めした空港の知らせを開く"></button></div>
@@ -5323,6 +5346,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div id="lsBook" hidden>
     <button class="fbback" id="fbBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>フライト</button>
     <h2>前に乗った便を残す</h2>
+    <button type="button" class="calgo" data-cal-go hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 15l2 2 4-4"/></svg><span><b>カレンダーから取り込む</b><small>iPhone の予定から便を探して、まとめて残します。予定の文は送りません</small></span></button>
     <section class="fsug" id="fsugBook" hidden aria-label="今日の便から記録"></section>
     <p class="hint">空港でスタンプをもらっていないフライトも記録できます。スタンプや路線の数には入らず、一覧と地図に残ります。</p>
     <div class="onehint" data-hint="mf" role="note" hidden><p><b>便名と日付だけで大丈夫です</b>JAL・ANA の便は、空港が自動で入ります。</p><button type="button" data-hint-ok>わかった</button></div>
@@ -5522,6 +5546,7 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
 <dialog id="dFsug" class="spsheet fsugd" aria-labelledby="fsugT"><div class="dlg" id="dFsugBody"></div></dialog>   <!-- 今日の便から記録（11/25 flight-suggest） -->
 <dialog id="dFbView" class="spfull fbx" aria-label="1便のくわしい所"><div class="dlg" id="dFbViewBody"></div></dialog>
 <dialog id="dFbShare" class="spsheet fbx" aria-label="画像で共有"><div class="dlg" id="dFbShareBody"></div></dialog>
+<dialog id="dCal" class="spfull fbx" aria-label="カレンダーから取り込む"><div class="dlg" id="dCalBody"></div></dialog>
 <dialog id="dAfter" class="spfull fbx" aria-label="乗った機体のその後"><div class="dlg" id="dAfterBody"></div></dialog>
 <dialog id="dFbYears" class="spsheet fbx" aria-label="年を選ぶ"><div class="dlg" id="dFbYearsBody"></div></dialog>
 <dialog id="dScan" aria-label="搭乗券を読み取る"><div class="dlg">
@@ -16004,6 +16029,219 @@ $("impGo").onclick = async () => {
   $("impText").value = ""; IMP = [];
 };
 
+/* ---------- iPhone のカレンダーから取り込む（12/26 本人「いいよー」「どんどんやって」） ----------
+   予定の題名・場所・メモを端末の中だけで読み、便名と区間を見つけて、選んでまとめて残す。予定の文は送らない（区間が書いていない便だけ、便名と日付で時刻表を引く）。
+   ・これまでの便：国内線は記録帳（import_manual_flights）、国際線は国際線の記録（intl_flights）　・これからの便：先の便の予定（soramemo.trips）
+   ・iPhone の部品は ios-app の CalendarPlugin.swift。許可はボタンを押したときに直接聞く（説明の画面をはさまない。審査 5.1.1(iv)）
+   ・「GMT-6」などの時差や、チェックインの知らせを便と読まない */
+const CAL_CX = new Set(("AA UA DL HA AC WS AM BA AF LH KL AY SK LX OS AZ IB TK QR EK EY SV MS ET LY LO SU SQ TR TG VZ FD XJ SL WE VN VJ QH PR 5J Z2 MH AK D7 OD GA QZ ID CX UO HX HB CI BR JX IT KE OZ 7C TW LJ BX RS ZE YP CA MU FM CZ HO 9C HU ZH MF SC 3U GS KN NX RA OM AI 6E UL BG NZ QF JQ VA FJ SB TN AS WN B6 ZG NQ").split(" "));
+const CAL_JP = new Set([...AIRLINES.map(a => a.id).filter(x => x !== "OT"), "FW", "OC", "NQ"]);
+const CAL_ICAO = { JAL:"JL", ANA:"NH", JTA:"NU", SKY:"BC", APJ:"MM", JJP:"GK", SJO:"IJ", SNJ:"6J", ADO:"HD", SFJ:"7G", FDA:"JH", FDJ:"JH", IBX:"FW", ORC:"OC", AAL:"AA", UAL:"UA", DAL:"DL", KAL:"KE", AAR:"OZ", CAL:"CI", EVA:"BR", CPA:"CX", SIA:"SQ", THA:"TG" };
+const CAL_NAME = { "日本航空":"JL", "全日本空輸":"NH", "全日空":"NH", "日本トランスオーシャン航空":"NU", "スカイマーク":"BC", "ピーチ":"MM", "ジェットスター":"GK", "スプリングジャパン":"IJ", "スプリング・ジャパン":"IJ", "ソラシドエア":"6J", "ソラシド":"6J", "エア・ドゥ":"HD", "AIRDO":"HD", "スターフライヤー":"7G", "フジドリームエアラインズ":"JH", "アイベックス":"FW", "オリエンタルエアブリッジ":"OC" };
+// 都市の名前。空港が1つに決まらないものは [候補]。候補のはじめが、いちばん多く使われる空港
+const CAL_CITY = { "東京":["HND", "NRT"], "大阪":["ITM", "KIX", "UKB"], "札幌":["CTS", "OKD"], "名古屋":["NGO", "NKM"], "沖縄":["OKA"], "千歳":["CTS"], "関空":["KIX"], "セントレア":["NGO"], "丘珠":["OKD"], "小牧":["NKM"], "奄美":["ASJ"], "山口宇部":["UBJ"], "米子":["YGJ"], "白浜":["SHM"],
+  "仁川":["ICN"], "金浦":["GMP"], "浦東":["PVG"], "虹橋":["SHA"], "桃園":["TPE"], "羽田":["HND"], "伊丹":["ITM"], "成田":["NRT"],
+  tokyo:["HND", "NRT"], haneda:["HND"], narita:["NRT"], osaka:["ITM", "KIX", "UKB"], itami:["ITM"], kansai:["KIX"], sapporo:["CTS", "OKD"], chitose:["CTS"], nagoya:["NGO", "NKM"], okinawa:["OKA"], naha:["OKA"], fukuoka:["FUK"], sendai:["SDJ"], hiroshima:["HIJ"], kagoshima:["KOJ"], kumamoto:["KMJ"], nagasaki:["NGS"], miyazaki:["KMI"], oita:["OIT"], matsuyama:["MYJ"], takamatsu:["TAK"], kochi:["KCZ"], komatsu:["KMQ"], hakodate:["HKD"], asahikawa:["AKJ"], obihiro:["OBO"], kushiro:["KUH"], memanbetsu:["MMB"], aomori:["AOJ"], akita:["AXT"], ishigaki:["ISG"], miyako:["MMY"], kobe:["UKB"],
+  seoul:["ICN", "GMP"], incheon:["ICN"], gimpo:["GMP"], busan:["PUS"], beijing:["PEK", "PKX"], shanghai:["PVG", "SHA"], "hong kong":["HKG"], taipei:["TPE", "TSA"], kaohsiung:["KHH"], manila:["MNL"], bangkok:["BKK", "DMK"], singapore:["SIN"], hanoi:["HAN"], "ho chi minh city":["SGN"], "kuala lumpur":["KUL"], jakarta:["CGK"], delhi:["DEL"], doha:["DOH"], dubai:["DXB"], istanbul:["IST"], sydney:["SYD"], melbourne:["MEL"], guam:["GUM"], honolulu:["HNL"],
+  "los angeles":["LAX"], "san francisco":["SFO"], "san jose":["SJC"], "san diego":["SAN"], seattle:["SEA"], "new york":["JFK", "EWR"], chicago:["ORD"], houston:["IAH"], dallas:["DFW"], boston:["BOS"], washington:["IAD"], vancouver:["YVR"], toronto:["YYZ"], london:["LHR"], paris:["CDG"], frankfurt:["FRA"], munich:["MUC"], helsinki:["HEL"], amsterdam:["AMS"], zurich:["ZRH"], vienna:["VIE"], rome:["FCO"], milan:["MXP"], madrid:["MAD"], barcelona:["BCN"] };
+const CAL_WORD = /便|搭乗|フライト|航空券|flight|boarding|✈|🛫|🛬/i;
+const CAL_SKIP = /キャンセル|取り?消|欠航|cancel+ed|チェックイン|check-?in|見送り|迎え|送迎|pick-?\s?up|予約開始|発売/i;
+const calNorm = s => String(s || "").normalize("NFKC").replace(/[−–—‐]/g, "-");
+let CAL_LEX = null;
+function calLex(){   // 空港の名前 → 候補。長い名前から当てる（「台北(松山)」を愛媛の松山と読まない）
+  if(CAL_LEX) return CAL_LEX;
+  const m = new Map(), add = (k, v) => { k = calNorm(k).toLowerCase(); if(k.length > 1 && !m.has(k)) m.set(k, v); };
+  for(const [c, n] of Object.entries(WORLD_JA)) add(n, [c]);
+  for(const [k, v] of Object.entries(CAL_CITY)) add(k, v);
+  for(const a of A) if(/^[A-Z]{3}$/.test(a.iata || "") && !a.kind){ add(a.name, [a.iata]); add(a.name.replace(/（.*）/, ""), [a.iata]); add(godShort(a), [a.iata]); }
+  for(const [c, n] of Object.entries(WORLD_JA)){ const b = n.replace(/（.*$/, ""); if(b !== n) add(b, Object.keys(WORLD_JA).filter(x => WORLD_JA[x].replace(/（.*$/, "") === b)); }
+  const esc2 = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ks = [...m.keys()].sort((a, b) => b.length - a.length);
+  const part = k => /^[a-z]/.test(k) ? `(?<![a-z])${esc2(k)}(?![a-z])` : /^[ァ-ヶー]+$/.test(k) ? `(?<![ァ-ヶー])${esc2(k)}(?![ァ-ヶー])` : esc2(k);
+  return CAL_LEX = { m, re:new RegExp(`(?:${ks.map(part).join("|")})(?!\\s?(?:さん|様|くん|君|ちゃん|氏|部長|課長|先生))`, "gi") };
+}
+// 文の中の空港を、出てくる順に。[{ c:[候補], i, e, to }]。to＝「〜行き」「to 〜」
+function calPlaces(s){
+  const L = calLex(), out = []; let x;
+  L.re.lastIndex = 0; while((x = L.re.exec(s))) out.push({ c:L.m.get(x[0].toLowerCase()), i:x.index, e:x.index + x[0].length });
+  const pair = new Set(); for(const p of s.matchAll(/(?<![A-Za-z0-9])([A-Z]{3})\s*(?:-+>?|→|⇒|➡️?|>|~|\/|to)\s*([A-Z]{3})(?![A-Za-z0-9])/g)){ pair.add(p.index); pair.add(p.index + p[0].length - 3); }
+  for(const p of s.matchAll(/(?<![A-Za-z0-9])[A-Z]{3}(?![A-Za-z0-9])/g)) if(!CAL_ICAO[p[0]] && (IATA[p[0]] || WORLD_JA[p[0]] || (pair.has(p.index) && !/^(GMT|UTC|JST)$/.test(p[0])))) out.push({ c:[p[0]], i:p.index, e:p.index + 3 });
+  out.sort((a, b) => a.i - b.i);
+  // 「東京(羽田)」「羽田 HND」「HND 東京」は1つの空港。近くに並ぶ、候補が重なる2つをまとめる
+  const r = [];
+  for(const p of out){ const q = r[r.length - 1], both = q && q.c.filter(c => p.c.includes(c)), gap = q ? s.slice(q.e, p.i) : "";
+    if(q && both.length && !/→|⇒|>|~|\bto\b|から|発/i.test(gap)){ q.c = both; q.e = p.e; } else r.push({ ...p }); }
+  for(const p of r) p.to = /^[)）]?(?:国際)?(?:空港)?\s?(?:行|着|へ)/.test(s.slice(p.e, p.e + 8)) || /(?:\bto|→|⇒|>)\s*$/i.test(s.slice(0, p.i));
+  return r;
+}
+// 便名を、出てくる順に。知っている航空会社だけ
+function calNos(s){
+  const out = [], put = (al, n, i) => { const no = al + String(+n); if(+n && !out.some(o => o.no === no)) out.push({ no, al, i }); };
+  const t = s.replace(/(?:GMT|UTC|JST)\s*[+-]?\s*\d{1,2}(?::?\d{2})?/gi, m => " ".repeat(m.length));
+  for(const m of t.matchAll(/(?<![A-Za-z0-9])([A-Z]{3}|[A-Z]{2}|[A-Z]\d|\d[A-Z])[ -]?(\d{1,4})(?![\dA-Za-z]|[:.,]\d|\s?[:%時分月日年円階番名])/g)){
+    const al = m[1].length === 3 ? CAL_ICAO[m[1]] : CAL_JP.has(m[1]) || CAL_CX.has(m[1]) ? m[1] : null; if(al) put(al, m[2], m.index); }
+  for(const [n, al] of Object.entries(CAL_NAME)) for(let i = t.indexOf(n); i >= 0; i = t.indexOf(n, i + 1)){ const m = /^[^\d\n]{0,8}?(\d{1,4})\s?便/.exec(t.slice(i + n.length)); if(m) put(al, m[1], i); }
+  return out.sort((a, b) => a.i - b.i);
+}
+// 予定1件 → 便（0〜何便か）。{ no, al, dep:[候補], arr:[候補], any, day, at, end, allDay, sure }
+function calParse(ev){
+  const T = calNorm(ev.title), W = calNorm(ev.location), N = calNorm(ev.notes); if(CAL_SKIP.test(T)) return [];
+  let nos = calNos(T); if(!nos.length) nos = calNos(W);
+  const tp = calPlaces(T), wp = calPlaces(W), word = CAL_WORD.test(T) || CAL_WORD.test(W);
+  if(!nos.length && (word || tp.length > 1)){ const n = calNos(N); if(n.length === 1) nos = n; }
+  const one = (a, b) => a.c.some(c => b.c.includes(c)), uniq = l => l.reduce((r, p) => (!r.length || !one(r[r.length - 1], p) ? [...r, p] : r), []);
+  let seq = uniq(tp);
+  const base = { at:ev.allDay ? null : ev.start, end:ev.allDay ? null : ev.end, allDay:!!ev.allDay, day0:ev.day || null, days:ev.days || 1, cal:ev.cal, title:String(ev.title || "").trim() };
+  if(!nos.length) return seq.length > 1 && word && !/新幹線|バス|フェリー/.test(T) ? [{ ...base, no:null, al:null, dep:seq[0].c, arr:seq[1].c, any:null, sure:true }] : [];
+  // 題名に「羽田→那覇→羽田 JL915/JL920」：便の数と区間の数が合えば、順に当てる
+  if(nos.length > 1 && seq.length === nos.length + 1) return nos.map((n, i) => ({ ...base, no:n.no, al:n.al, dep:seq[i].c, arr:seq[i + 1].c, any:null, sure:true }));
+  if(nos.length > 1 && seq.length < 2) return nos.map(n => ({ ...base, no:n.no, al:n.al, dep:null, arr:null, any:null, sure:word || !!seq.length }));
+  const n = nos[0], q = { ...base, no:n.no, al:n.al, dep:null, arr:null, any:null, sure:word || !!seq.length || !!wp.length };   // 便名が2つで区間が1つ：共同運航。はじめの便名
+  if(seq.length > 1){ q.dep = seq[0].c; q.arr = seq[1].c; if(seq[0].to && !seq[1].to && !/→|⇒|>/.test(T)){ q.dep = seq[1].c; q.arr = seq[0].c; } return [q]; }
+  const w = uniq(wp).filter((p, i, l) => l.findIndex(x => one(x, p)) === i), t = seq[0];
+  if(!t && w.length > 1){ q.dep = w[0].c; q.arr = w[1].c; return [q]; }
+  const away = w.find(p => !t || !one(p, t));
+  if(t && away){ q.dep = away.c; q.arr = t.c; return [q]; }   // 題名は行き先、場所は出発の空港
+  const np = uniq(calPlaces(N)).filter((p, i, l) => l.findIndex(x => one(x, p)) === i);
+  if(np.length === 2 && (!t || np.some(p => one(p, t)))){ q.dep = np[0].c; q.arr = np[1].c; return [q]; }
+  if(t){ if(t.to) q.arr = t.c; else q.any = t.c; } else if(away) q.dep = away.c;
+  return [q];
+}
+const calOne = l => l && l.length === 1 ? l[0] : null;
+const calLocalDay = (t, c) => new Intl.DateTimeFormat("sv-SE", { timeZone: IATA[c] ? "Asia/Tokyo" : WORLD_TZ[c] || "Asia/Tokyo" }).format(t);
+// 区間が決まらない便は、便名と日付で引く。その日の記録 → その日の時刻表 → 今の時刻表（昔の便は区間が違うことがあるので est）
+async function calRoute(q, day){
+  const ok = h => (!q.dep || q.dep.includes(h.dep)) && (!q.arr || q.arr.includes(h.arr)) && (!q.any || q.any.includes(h.dep) || q.any.includes(h.arr));
+  const today = jstDay(Date.now()), pick = (l, est) => { const h = l.filter(ok), rt = new Set(h.map(x => x.dep + x.arr)); return rt.size === 1 ? { dep:h[0].dep, arr:h[0].arr, est } : null; };
+  if(!SERVER || navigator.onLine === false || !q.no) return null;
+  if(day <= today){ const l = await mNoLookup(day, [q.no]), r = l && pick(l.filter(h => h.no === q.no), false); if(r) return r; }
+  const op = fsugOp(q.al); if(!op) return null;
+  const T = await sgLoadTT(day < today ? today : day, op); if(!T) return null;
+  return pick(T.f.filter(x => fsugNz(x.no) === q.no), day < today);
+}
+// 予定の一覧 → { rows, ng }。同じ日・同じ便は1つ
+async function calFind(events, step){
+  const list = events.flatMap(calParse), rows = [], ng = [], now = Date.now(); let done = 0;
+  const work = async q => {
+    const day1 = q.allDay ? q.day0 : jstDay(q.at), bad = why => { if(q.sure) ng.push({ day:day1, title:q.title, no:q.no, why, cal:q.cal }); };
+    if(q.allDay && q.days > 1) return bad("何日かにわたる予定のため、乗った日が分かりません");
+    let dep = calOne(q.dep), arr = calOne(q.arr), est = false;
+    if(!dep || !arr){ const r = await calRoute(q, day1);
+      if(r){ dep = r.dep; arr = r.arr; est = r.est; } else if(q.dep && q.arr){ dep = q.dep[0]; arr = q.arr[0]; est = true; } else return bad("区間が分かりません"); }
+    if(dep === arr) return bad("区間が分かりません");
+    const J = !!IATA[dep] + !!IATA[arr]; if(!J) return bad("日本を発着しない便は記録できません");
+    const day = q.allDay ? q.day0 : calLocalDay(q.at, dep), jday = q.allDay ? q.day0 : jstDay(q.at);
+    const past = q.allDay ? q.day0 < jstDay(now) : (q.end > q.at ? q.end : q.at + 3 * 36e5) <= now;
+    rows.push({ no:q.no, al:q.al, dep, arr, intl:J === 1, day, jday, at:q.at, end:q.end > q.at ? q.end : null, past, est, cal:q.cal });
+  };
+  const q = [...list], run = async () => { for(let x; (x = q.shift()); ){ await work(x); done++; if(step) step(done, list.length); } };
+  await Promise.all([run(), run(), run(), run()]);
+  const seen = new Map();
+  for(const r of rows.sort((a, b) => a.est - b.est || a.day.localeCompare(b.day))){ const k = `${r.no || ""}@${r.day}@${r.dep}${r.arr}`, o = seen.get(k) || (r.no ? null : [...seen.values()].find(x => x.day === r.day && x.dep === r.dep && x.arr === r.arr));
+    if(o) o.cals.add(r.cal); else seen.set(k, { ...r, k, cals:new Set([r.cal]) }); }
+  const out = [...seen.values()].sort((a, b) => (a.at || Date.parse(a.day)) - (b.at || Date.parse(b.day)));
+  return { rows:out, ng:ng.filter((x, i) => !out.some(r => r.no && r.no === x.no && r.day === x.day) && ng.findIndex(y => y.day === x.day && y.title === x.title && y.no === x.no) === i) };
+}
+// もう入っている・入れられない理由（選べない行）
+function calBlock(r){
+  if(r.past){
+    if(r.intl) return (S.intl || []).some(g => g.dep === r.dep && g.arr === r.arr && g.d === r.day && (!g.no || !r.no || recNo(g.no) === r.no)) ? "記録済み" : "";
+    const x = { from:IATA[r.dep].id, to:IATA[r.arr].id, days:[r.day], airline:r.al, no:r.no };
+    if(S.flights.some(f => !isCar(f) && recSame(recOfF(f), x)) || S.manual.some(m => recSame(recOfM(m), x))) return "記録済み";
+    return r.day < impSince() ? "old" : "";
+  }
+  if(!r.no) return "便名がないため入れられません";
+  return tripsGet().some(p => tripId(p) === tripId(calTrip(r))) ? "予定に入っています" : "";
+}
+function calTrip(r){
+  const hm = t => t ? new Date(t).toLocaleTimeString("ja-JP", { hour:"2-digit", minute:"2-digit", timeZone:"Asia/Tokyo" }) : undefined, p = { airline:r.al, no:r.no, day:r.jday, t1:IATA[r.dep] ? hm(r.at) : undefined, end:r.end || undefined };
+  return r.intl ? { intl:true, dep:r.dep, arr:r.arr, ...p } : { from:IATA[r.dep].id, to:IATA[r.arr].id, ...p, t2:hm(r.end) };
+}
+const CAL = { st:"", rows:[], ng:[], cals:[], off:new Set(), pick:new Set(), busy:false, msg:"", seq:0 };
+const calCan = () => NATIVE && !!(window.Capacitor && (typeof window.Capacitor.isPluginAvailable !== "function" || window.Capacitor.isPluginAvailable("SoraCalendar")));
+const calShown = r => [...r.cals].some(c => !CAL.off.has(c));
+const calPicked = () => CAL.rows.filter(r => calShown(r) && CAL.pick.has(r.k) && !calBlock(r));
+function calInstall(){ if(calCan()) document.querySelectorAll(".calgo").forEach(b => { b.hidden = false; }); }
+async function calOpen(){
+  if(!calCan()) return; const seq = ++CAL.seq; track("cal_import", "open");
+  Object.assign(CAL, { st:"read", rows:[], ng:[], cals:[], off:new Set(), pick:new Set(), busy:false, msg:"" });
+  if(!$("dCal").open) $("dCal").showModal(); $("dCal").scrollTop = 0; calRender();
+  let d = null;
+  try{ const y = 365.25 * 864e5; d = await capPlugin("SoraCalendar").read({ from:Date.now() - 10 * y, to:Date.now() + y }); }
+  catch(e){ if(seq !== CAL.seq) return; CAL.st = /DENIED/.test(String((e && (e.code || e.message)) || "")) ? "denied" : "err"; track("cal_import", CAL.st); return calRender(); }
+  if(seq !== CAL.seq) return;
+  try{
+    const f = await calFind(d.events || [], (n, all) => { if(seq === CAL.seq){ const p = $("calStep"); if(p) p.textContent = `便を確かめています（${n}／${all}）`; } });
+    if(seq !== CAL.seq) return;
+    CAL.rows = f.rows; CAL.ng = f.ng; const used = new Set([...f.rows.flatMap(r => [...r.cals]), ...f.ng.map(x => x.cal)]); CAL.cals = (d.calendars || []).filter(c => used.has(c.id));
+    CAL.pick = new Set(f.rows.filter(r => !r.est && !calBlock(r)).map(r => r.k)); CAL.st = "list"; track("cal_import", f.rows.length ? "found" : "none");
+  }catch(e){ CAL.st = "err"; }
+  calRender();
+}
+function calRow(r){
+  const b = calBlock(r), on = !b && CAL.pick.has(r.k), wd = "日月火水木金土"[new Date(r.day + "T00:00:00Z").getUTCDay()], nm = c => esc(placeAny(c));
+  const sub = b === "old" ? "1年より前の便" : b || (r.est ? "区間は推定です" : r.intl ? "国際線" : "");
+  return `<li><label class="calrow${b ? " no" : ""}"><input type="checkbox" data-cal-k="${esc(r.k)}"${on ? " checked" : ""}${b || CAL.busy ? " disabled" : ""}><span class="dt"><b>${+r.day.slice(5, 7)}/${+r.day.slice(8)}</b><small>${r.day.slice(0, 4)}・${wd}</small></span><span class="tx"><b>${nm(r.dep)} → ${nm(r.arr)}</b><small>${r.no ? esc(r.no) : "便名なし"}${sub ? `・<i${r.est && !b ? ' class="est"' : ""}>${sub}</i>` : ""}</small></span></label></li>`;
+}
+function calRender(){
+  const box = $("dCalBody"); if(!box) return;
+  const top = `<div class="fvtop"><button type="button" class="fbback" data-fbclose="dCal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>戻る</button></div><h2 class="aft">カレンダーから取り込む</h2>`;
+  const safe = `<p class="fbnote">予定の題名・場所・メモは、この iPhone の中だけで読み、送りません。区間が書いていない便だけ、便名と日付で時刻表を調べます。</p>`;
+  const card = (h, t, btn = "") => `${top}<div class="fbcard calmsg"><b>${h}</b><p class="fbnote">${t}</p>${btn}</div>`;
+  if(CAL.st === "read"){ box.innerHTML = `${top}<div class="fbcard calmsg" role="status"><b>カレンダーから便を探しています</b><p class="fbnote" id="calStep">予定を読んでいます…</p></div>${safe}`; return; }
+  if(CAL.st === "denied"){ box.innerHTML = card("カレンダーを読めません", "iPhone の「設定」で、そらメモのカレンダーを「フルアクセス」にすると取り込めます。", `<button type="button" class="btn1" data-cal-set>設定を開く</button>`) + safe; return; }
+  if(CAL.st === "err"){ box.innerHTML = card("読み込めませんでした", "少し待ってから、もう一度試してください。", `<button type="button" class="btn1" data-cal-go>もう一度探す</button>`); return; }
+  if(CAL.st === "done"){ box.innerHTML = card(esc(CAL.msg), "取り込んだ便は、フライトの日誌と、ホームの「これからの予定」で見られます。", `<button type="button" class="btn1" data-cal-see>フライトを見る</button>`); return; }
+  const rows = CAL.rows.filter(calShown), past = rows.filter(r => r.past).reverse(), next = rows.filter(r => !r.past), ng = CAL.ng.filter(x => !CAL.off.has(x.cal)), n = calPicked().length, can = rows.filter(r => !calBlock(r)), old = past.some(r => calBlock(r) === "old");
+  if(!CAL.rows.length && !CAL.ng.length){ box.innerHTML = card("便が見つかりませんでした", "過去10年と、これから1年の予定を探しました。題名に「JL509」のような便名がある予定を読み取ります。", `<button type="button" class="btn2" data-fbclose="dCal">閉じる</button>`) + safe; return; }
+  const sec = (h, l) => l.length ? `<div class="calh"><h3>${h}</h3><span>${l.length}便</span></div><ul class="fbrows">${l.map(calRow).join("")}</ul>` : "";
+  box.innerHTML = `${top}<p class="calsum"><b>${rows.length}便</b>見つかりました</p>
+    ${CAL.cals.length > 1 ? `<div class="calcals" role="group" aria-label="読むカレンダー">${CAL.cals.map(c => `<button type="button" class="chip" data-cal-cal="${esc(c.id)}" aria-pressed="${!CAL.off.has(c.id)}"${CAL.busy ? " disabled" : ""}>${esc(c.title)}</button>`).join("")}</div>` : ""}
+    ${can.length ? `<button type="button" class="linkbtn2 calall" data-cal-all${CAL.busy ? " disabled" : ""}>${n ? "選択をすべて外す" : "すべて選ぶ"}</button>` : ""}
+    ${sec("これからの便", next)}${sec("これまでの便", past)}
+    ${old ? `<p class="fbnote">1年より前の便は、「前に乗った便を残す」から1便ずつ足せます。</p>` : ""}
+    ${ng.length ? `<details class="fbcard calng"><summary>取り込めない予定（${ng.length}件）</summary><ul>${ng.map(x => `<li><b>${esc(x.day.replaceAll("-", "/"))}　${esc(x.title)}</b><small>${esc(x.why)}</small></li>`).join("")}</ul></details>` : ""}${safe}
+    <div class="calbar"><p class="msg err" role="status" aria-live="polite">${esc(CAL.msg)}</p><button type="button" class="btn1" data-cal-save${n && !CAL.busy ? "" : " disabled"}>${CAL.busy ? "取り込んでいます…" : n ? `${n}便を取り込む` : "便を選んでください"}</button></div>`;
+}
+// 先の便をまとめて予定に入れる。30便を超えた分は入れず、入れた数を返す
+function tripPutMany(l){
+  const cur = tripsGet(), add = l.filter(p => !cur.some(x => tripId(x) === tripId(p))).slice(0, Math.max(0, TRIP_MAX - cur.length));
+  if(add.length){ tripsPut(tripSort([...cur, ...add])); const c = ridePlan(), n = tripsGet().find(x => !tripOver(x)); if(n && n.day <= jstDay(Date.now() + 864e5) && (!c || tripOver(c) || tripAt(n) < tripAt(c))) planPut(n); tripSync(); }
+  return add.length;
+}
+async function calSave(){
+  if(CAL.busy) return; const l = calPicked(), past = l.filter(r => r.past), dom = past.filter(r => !r.intl), intl = past.filter(r => r.intl), next = l.filter(r => !r.past), on = SERVER && !demo;
+  if(!l.length) return;
+  if(past.length && on && !user){ authOpen("login", "way", "flight"); return; }
+  if(past.length && on && navigator.onLine === false){ CAL.msg = "電波がないため取り込めません。つながってから、もう一度押してください。"; return calRender(); }
+  CAL.busy = true; CAL.msg = ""; calRender(); let got = 0, err = false;
+  try{
+    if(on){
+      for(let i = 0; i < dom.length && !err; i += 500){ const b = dom.slice(i, i + 500), { data, error } = await sb.rpc("import_manual_flights", { p_rows:b.map(r => ({ from:IATA[r.dep].id, to:IATA[r.arr].id, date:r.day, airline:ALBY[r.al] ? r.al : null, no:r.no })) }); if(error) err = true; else got += Number(data) || 0; }
+      if(intl.length && !err){ const { error } = await idemInsert("intl_flights", intl.map(r => { const row = { flown_on:r.day, dep:r.dep, arr:r.arr, flight_no:r.no, airline:r.no ? r.al : null, seat:null, dep_at:null, arr_at:null, distance_km:intlKm(r.dep, r.arr) || null }; return { ...row, client_id:formCid(`cal:${r.k}`, row) }; })); if(error) err = true; else { got += intl.length; intl.forEach(r => formCidDone(`cal:${r.k}`)); } }
+      if(got) await reload();
+    } else if(past.length){
+      dom.forEach(r => S.manual.push({ from:IATA[r.dep].id, to:IATA[r.arr].id, d:r.day, airline:ALBY[r.al] ? r.al : null, no:r.no }));
+      S.intl = [...(S.intl || []), ...intl.map(r => ({ dep:r.dep, arr:r.arr, d:r.day, no:r.no, km:intlKm(r.dep, r.arr), depAt:null, arrAt:null }))]; got = past.length; save(); render();
+    }
+  }catch(e){ err = true; }
+  const put = next.length ? tripPutMany(next.map(calTrip)) : 0; if(put) renderRide();
+  CAL.busy = false; const over = next.length - put, sum = [got && `${got}便をフライトに`, put && `${put}便を予定に`].filter(Boolean).join("、");
+  if(err || over){ CAL.msg = `${sum ? sum + "入れました。" : ""}${err ? "取り込めなかった便があります。電波のよい所で、もう一度押してください。" : `予定は${TRIP_MAX}便までのため、${over}便は入れていません。`}`; track("cal_import", err ? "save_err" : "over"); return calRender(); }
+  CAL.msg = sum ? sum + "入れました" : "もう入っている便でした"; CAL.st = "done"; track("cal_import", l.length < 10 ? "save_1-9" : l.length < 100 ? "save_10-99" : "save_100+"); calRender(); $("dCal").scrollTop = 0;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-cal-go],[data-cal-set],[data-cal-see],[data-cal-all],[data-cal-cal],[data-cal-save]"); if(!t) return;
+  if(t.hasAttribute("data-cal-go")) calOpen();
+  else if(t.hasAttribute("data-cal-set")) nvOpenSettings();
+  else if(t.hasAttribute("data-cal-see")){ $("dCal").close(); goTab("log"); setLogSeg("list"); }
+  else if(t.hasAttribute("data-cal-save")) calSave();
+  else if(t.dataset.calCal){ const c = t.dataset.calCal; if(CAL.off.has(c)) CAL.off.delete(c); else CAL.off.add(c); calRender(); }
+  else { const n = calPicked().length; CAL.rows.filter(calShown).forEach(r => { if(n) CAL.pick.delete(r.k); else if(!calBlock(r)) CAL.pick.add(r.k); }); calRender(); }
+});
+document.addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.calK; if(!k) return; if(e.target.checked) CAL.pick.add(k); else CAL.pick.delete(k);
+  const y = $("dCal").scrollTop; calRender(); $("dCal").scrollTop = y; const x = [...document.querySelectorAll("[data-cal-k]")].find(i => i.dataset.calK === k); if(x) x.focus({ preventScroll:true }); });
+$("dCal").addEventListener("close", () => { CAL.seq++; });
+calInstall();
 
 /* ---------- 記録の書き出し（無料）とアカウントの削除 ---------- */
 // 運賃の名前（「ANA:E_STD」→「エコノミー：スタンダード」）。表にない記号はそのまま
