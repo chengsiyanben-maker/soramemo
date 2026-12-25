@@ -15,9 +15,9 @@ SETUP = """() => { const id = i => IATA[i].id, T = s => Date.parse('2026-12-' + 
   S = blank(); S.flights = [{id:'f3',from:id('CTS'),to:id('HND'),dep:T('20T12:00'),arr:T('20T13:35'),km:820,airline:'JL',no:'JL513',fare:null,seat:null,price:null}];
   S.checkins = [{a:id('HND'),t:T('20T13:40'),acc:20,term:null}]; goTab('log'); render(); }"""
 ROW = """w => { const d = document.createElement('div'); d.id = 't300'; d.style.cssText = 'position:fixed;left:30px;top:0;width:' + (w - 60) + 'px'; (document.querySelector('#v-ops') || document.body).appendChild(d);
-  d.innerHTML = '<div class="bdtt"><ul class="ttl"><li class="tt"><span class="c-t"><b class="num sch">20:08</b></span><span class="c-c"><b class="num chg">20:28</b></span><span class="c-no"><small class="cc" data-cc="JL">JL</small><b class="num">519</b></span><span class="c-dst"><b>那覇</b></span><span class="c-eq">A359</span><span class="c-g"><b class="num">15</b></span><span class="c-st">遅れ</span></li></ul></div>';
+  d.innerHTML = '<div class="bdtt"><ul class="ttl"><li class="tt"><span class="c-t"><b class="num sch">20:08</b></span><span class="c-c"><b class="num chg">20:28</b></span><span class="c-no"><small class="cc" data-cc="JL">JL</small><b class="num">519</b></span><span class="c-dst"><b>那覇</b></span><span class="c-eq">A359</span><span class="c-g"><b class="num">15</b></span><span class="c-st" style="overflow:hidden">搭乗中</span></li></ul></div>';
   const q = s => d.querySelector(s).getBoundingClientRect(), f = s => getComputedStyle(d.querySelector(s)).fontFamily.split(',')[0].replace(/"/g, '');
-  const r = { gap1:q('.chg').left - q('.sch').right, gap2:q('.cc').left - q('.chg').right, f:['.sch','.c-no b','.c-dst b','.c-g b'].map(f) }; d.remove(); return r; }"""
+  const r = { gap1:q('.chg').left - q('.sch').right, gap2:q('.cc').left - q('.chg').right, st:d.querySelector('.c-st').scrollWidth - d.querySelector('.c-st').clientWidth, f:['.sch','.c-no b','.c-dst b','.c-g b'].map(f) }; d.remove(); return r; }"""
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs = []; got = set()
@@ -49,7 +49,7 @@ async def main():
             await pg.set_viewport_size({'width':w, 'height':844}); await pg.evaluate("goTab('log')"); await pg.wait_for_timeout(300)
             r = await pg.evaluate("[document.documentElement.scrollWidth, innerWidth]"); check(f'3 {w}：フライトは横にはみ出さない', r[0] <= r[1], r)
             if w >= 375: r = await pg.evaluate("[...document.querySelectorAll('#flights .fbrow .rt')].map(e => [e.scrollWidth, e.clientWidth])"); check(f'3 {w}：区間の名前が切れない', r and all(x[0] <= x[1] for x in r), r)
-            await pg.evaluate("goTab('ops')"); r = await pg.evaluate(ROW, w); check(f'3 {w}：案内板の定刻・変更・便名が重ならない', r['gap1'] >= 1 and r['gap2'] >= 1, r)
+            await pg.evaluate("goTab('ops')"); r = await pg.evaluate(ROW, w); check(f'3 {w}：案内板の定刻・変更・便名が重ならず、状況も切れない', r['gap1'] >= 1 and r['gap2'] >= 1 and r['st'] <= 0, r)
             check(f'1 {w}：案内板の書体', r['f'] == ['Fly', 'Fly', 'Sign', 'Sign'], r['f'])
         await b.close(); check('JS のエラーがない', not errs, errs[:3])
     print('失敗', fails)
