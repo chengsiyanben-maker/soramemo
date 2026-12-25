@@ -36,6 +36,7 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(StoreReviewPlugin())
         bridge?.registerPluginInstance(SoraDevicePlugin())
         bridge?.registerPluginInstance(StorePlugin())   // そらメモ＋の App Store のサブスクリプション
+        bridge?.registerPluginInstance(SoraCalendarPlugin())   // カレンダーから便を取り込む
     }
 
     // 起動の絵（12/24 本人「アニメーションとか、スタイリッシュなデザインにして」→「H 機体が目の前を抜ける」）。LaunchScreen の静止画と同じ絵を web の上に重ねて動かす。
