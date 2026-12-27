@@ -2394,6 +2394,27 @@ ol.steps{padding-left:1.4em;line-height:1.9}
 .rideadd .chip{min-height:36px}
 .rideadd .hint{grid-column:1/-1;margin:0;font-size:12px}
 .rideadd .hint:empty{display:none}
+.rideadd label.rd{grid-column:1}
+.rideadd input[type=date]{grid-column:2/-1;font-weight:500;text-transform:none}
+/* 先の便の予定（12/25）：これからの便の一覧・便を足す・予定の便の通知 */
+.triplist{margin:10px 0 0;padding:12px 14px;border-radius:22px;background:var(--hm-card,#FFFFFF);box-shadow:0 10px 24px -18px rgba(15,23,42,.35);color:var(--hm-ink,#1F2937);font-size:13px;line-height:1.5}
+.triplist h3{margin:0 0 4px;font:700 15px var(--gothic);display:flex;justify-content:space-between;align-items:baseline}
+.triplist h3 small{font-size:12px;font-weight:600;color:var(--hm-sub,#6B7280)}
+.triplist ul{list-style:none;margin:0 0 8px;padding:0}
+.triplist li{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:10px;border-top:1px solid var(--line)}
+.triplist li:first-child{border-top:0}
+.triplist .tgo{grid-column:1/3;display:grid;grid-template-columns:58px 1fr;align-items:center;gap:10px;min-height:56px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.triplist .dt{text-align:center}
+.triplist .dt b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.triplist .dt small,.triplist .tx small{display:block;font-size:12px;color:var(--hm-sub,#6B7280)}
+.triplist .tx b{font-size:15px}
+.triplist .tx{min-width:0}
+.triplist .tdel{border:0;background:none;color:var(--hm-sub,#6B7280);font:600 12px var(--gothic);min-width:44px;min-height:44px;text-decoration:underline}
+.triplist .tact{display:flex;flex-wrap:wrap;gap:8px}
+.triplist .tact .chip{min-height:44px;flex:1 1 auto}
+.triplist .hint{margin:8px 0 0;font-size:12px}
+.ridecard .newreg{display:block;margin-top:8px;padding:8px 12px;border-radius:14px;background:var(--hm-pill,rgba(17,24,39,.06));font-weight:700}
+.ridecard .newreg small{display:block;font-size:12px;font-weight:600;color:var(--hm-sub,#6B7280)}
 .ridecard .rh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .ridecard .rh b{font-size:15px}
 .ridecard .rh button{border:0;background:none;color:var(--hm-sub,#6B7280);font:600 12px var(--gothic);min-height:32px;padding:0 4px;text-decoration:underline}
@@ -5163,7 +5184,8 @@ dialog.fbx button.fbtile.fvac:not(:disabled)::after{content:"";position:absolute
     <div class="lo-zone" id="homeBlocks">
     <div class="lo" data-lo="home:ride">
       <div class="ridecard" id="rideCard" hidden aria-live="polite"></div>
-      <form class="rideadd" id="rideAdd" hidden><label for="rideNo">これから乗る便</label><input id="rideNo" placeholder="例 JL509" autocapitalize="characters" autocomplete="off" maxlength="7" inputmode="latin"><button class="chip" type="submit">機体を調べる</button><p class="hint" id="rideMsg" role="status" aria-live="polite"></p></form>
+      <form class="rideadd" id="rideAdd" hidden><label for="rideNo">これから乗る便</label><input id="rideNo" placeholder="例 JL509" autocapitalize="characters" autocomplete="off" maxlength="7" inputmode="latin"><button class="chip" type="submit">予定に入れる</button><label class="rd" for="rideDay">乗る日</label><input type="date" id="rideDay"><p class="hint" id="rideMsg" role="status" aria-live="polite"></p></form>
+      <section class="triplist" id="tripList" aria-label="これからの予定" hidden></section>
     </div>
     <div class="lo" data-lo="home:pins"><button class="pinhome" type="button" id="pinHome" hidden aria-label="ピン止めした空港の知らせを開く"></button></div>
     <div class="lo" data-lo="home:event">
@@ -6286,8 +6308,8 @@ document.addEventListener("click", e => {
   else if(more){ NOW.more = !NOW.more; }
   else if(ride){ const x = ((NOW.data.flights || {}).dep || []).find(f => f.no === ride.dataset.ride); if(!x) return;
     const to = IATA[x.place], d = new Date(Date.now() + 9*36e5).toISOString().slice(0, 10);
-    if(to) savePlan({ from: NOW.a.id, to: to.id, airline: x.airline, no: x.no, day: d });
-    else savePlan({ intl: true, dep: NOW.a.iata, arr: x.place, airline: x.airline, no: x.no, day: d });   // 国際線：ホームで出発から到着までを出す
+    if(to) savePlan({ from: NOW.a.id, to: to.id, airline: x.airline, no: x.no, day: d, t1: x.time });
+    else savePlan({ intl: true, dep: NOW.a.iata, arr: x.place, airline: x.airline, no: x.no, day: d, t1: x.time });   // 国際線：ホームで出発から到着までを出す
     NOW.msg = to ? `${esc(x.no)}（${esc(placeShort(x.place))}行き）を覚えました。${esc(to.name)}でスタンプをもらうと、このフライトに便名が付きます。`
       : `${esc(x.no)}（${esc(placeAny(x.place))}行き）を覚えました。ホームに、出発から到着までの様子を出します。`
       + (SERVER && pushOK() && PUSH_KEY !== null && !pushFlights().includes(`${x.no}@${d}`) ? `<br><button class="linkbtn2" data-ride-push="${esc(x.no)}@${d}">この便の遅れ・ダイバートを通知する</button>` : ""); }
@@ -8767,17 +8789,16 @@ function rideTop(){
   if(up && box.parentNode !== top) top.appendChild(box); else if(!up && box.parentNode !== home) home.prepend(box);
   top.hidden = !up;
 }
-async function renderRide(force){ await renderRide0(force); rideGpsBtn(); rideTop(); }
+async function renderRide(force){ tripNext(); await renderRide0(force); rideGpsBtn(); rideTop(); renderTrips(); }
 // 乗る便のカードに「GPS で速度・高度を見る」（12/20。機内モードでも使える）
 function rideGpsBtn(){ const box = $("rideCard"); if(!box || box.hidden || !box.innerHTML || box.querySelector("[data-gps-open]")) return;
   box.insertAdjacentHTML("beforeend", `<button type="button" class="btn2 gpsgo" data-gps-open="ride">GPS で速度・高度を見る（機内モードでも使えます）</button>`); }
 async function renderRide0(force){
   const box = $("rideCard"); if(!box) return;
-  if(ridePlan() && ridePlan().intl && SERVER){ if($("rideAdd")) $("rideAdd").hidden = true; return renderRideIntl(ridePlan(), force); }
+  if(ridePlan() && ridePlan().intl && SERVER){ return renderRideIntl(ridePlan(), force); }
   box.classList.remove("ul");
   const p = ridePlan(), a = p && BY[p.from], b = p && BY[p.to], today = new Date(Date.now() + 9*36e5).toISOString().slice(0, 10);
   const show = SERVER && !!p && !!a && !!b && p.day >= today && /^[A-Z]{3}$/.test(a.iata);
-  if($("rideAdd")) $("rideAdd").hidden = !SERVER || show;
   if(!show || p.day !== today){ box.hidden = true; box.innerHTML = ""; if(show && p.day > today){ box.hidden = false; box.innerHTML = `<div class="rh"><b>乗る便 ${esc(p.no)}</b><span>${esc(placeShort(b.iata))}行き・明日</span><button type="button" data-ride-off>やめる</button></div><span class="rl">当日になると、この便の機体がいまどこにいるかを出します。</span>`; } return; }
   if(force || !RIDE || RIDE.no !== p.no || Date.now() - RIDE_T > 120_000){
     RIDE_T = Date.now(); const d = await rpcPost("inbound_aircraft", { p_flight:p.no, p_dep:a.iata }); RIDE = { no:p.no, d };
@@ -8798,43 +8819,166 @@ async function renderRide0(force){
       + `<span>${past(ib.ata) ? "到着しました" : ib.phase === "air" ? "飛行中" : past(ib.atd) || past(ib.takeoff) ? "出発しました" : "まだ出発していません"}　${srcL} ${hm(d.arr_at)}${ib.pos && ib.pos.alt != null ? `・高度 ${fmtKm(Number(ib.pos.alt))}ft` : ""}</span>`;
   box.hidden = false;
   box.innerHTML = `<div class="rh"><b>乗る便 ${esc(p.no)}</b><span>${esc(placeShort(b.iata))}行き　定刻 ${hm(d.std)}${d.etd ? `（見込み ${hm(d.etd)}）` : ""}</span><button type="button" data-ride-off>やめる</button></div>
-    ${st}${ibLine}
+    ${st}${ibLine}${rideNewHTML(d)}
     <p class="fwnote">前の便は、前の60日に同じ機体が続けて飛んだ記録から推定しています${ib ? `（${Math.round(Number(ib.share) * 100)}%）` : ""}。出発の見込みは、前の便の到着に折り返しの最短の時間（${d.turn || 35}分）を足した目安で、航空会社の発表ではありません。${ODPT_CREDIT}</p>`;
 }
-// ホームで便名を入れる：今日・明日のこれから出る便から探して、「この便に乗る」と同じように覚える
+/* ---------- 先の便の予定（12/25 本人「先の便の予定と通知」） ----------
+   30便まで端末に覚える（soramemo.trips）。ホームの「乗る便」のカードに出すのは、その中の1便（soramemo.plan。今日か明日の便だけ）。
+   着いたら、次の便を自動でカードに出す。先の日の便は、JAL・ANA の時刻表（plan_timetable）から探す。
+   通知（soramemo.tripPush）を入れると、予定の便を足す・消すたびに申し込みを合わせる。知らせの中身は _shared/trip_notes.ts と alert_push.ts */
+const TRIPS_KEY = "soramemo.trips", TRIP_PUSH_KEY = "soramemo.tripPush", TRIP_MAX = 30;
+let TRIP_ADD = false, TRIP_BUSY = false;
+const tripNo = no => String(no || "").toUpperCase().replace(/^([A-Z0-9]{2})0+(\d)/, "$1$2");   // 時刻表の NH061 と入力の NH61 をそろえる
+const tripId = p => `${tripNo(p.no)}@${p.day}@${p.intl ? p.dep : p.from}`;
+const tripPushKey = p => `${tripNo(p.no)}@${p.day}`;
+const tripAt = p => Date.parse(`${p.day}T${/^\d{1,2}:\d{2}$/.test(p.t1 || "") ? p.t1.padStart(5, "0") : "23:59"}:00+09:00`);
+// 着いたか：到着の定刻の30分あと。分からなければ出発の3時間あと（国内線）。時刻のない便と国際線は、その日が終わるまで
+function tripOver(p, now = Date.now()){
+  if(p.end) return now > p.end + 30 * 60_000;
+  if(p.t1 && !p.intl) return now > tripAt(p) + 3 * 36e5;
+  return p.day < jstDay(now - (p.intl ? 864e5 : 0));
+}
+const tripSort = l => l.sort((a, b) => tripAt(a) - tripAt(b));
+// 覚えている予定。運航日を2日すぎたものは消す。前の版で覚えた1便（soramemo.plan）もここに入れる
+function tripsGet(){
+  let l = []; try{ l = JSON.parse(localStorage.getItem(TRIPS_KEY) || "[]"); }catch(e){}
+  const old = jstDay(Date.now() - 2 * 864e5), p = ridePlan();
+  l = (Array.isArray(l) ? l : []).filter(x => x && x.no && x.day >= old);
+  if(p && p.no && p.day >= old && !l.some(x => tripId(x) === tripId(p))) l.push(p);
+  return tripSort(l);
+}
+const tripsPut = l => { try{ localStorage.setItem(TRIPS_KEY, JSON.stringify(l)); }catch(e){} };
+const planPut = p => { try{ if(p) localStorage.setItem(PLAN_KEY, JSON.stringify(p)); else localStorage.removeItem(PLAN_KEY); }catch(e){} RIDE = null; RIDE_LIVE = null; };
+// カードに出す便：いまの便が着いたか、なければ、次の便（明日の便まで）
+function tripNext(){
+  if(!SERVER) return;
+  const p = ridePlan(); if(p && !tripOver(p)) return;
+  const n = tripsGet().find(x => !tripOver(x) && x.day <= jstDay(Date.now() + 864e5)); if(n) planPut(n);
+}
+// 予定に足す。同じ日・同じ便は入れ替える。show のときはカードに出す
+function tripPut(p, show){
+  const l = tripsGet().filter(x => tripId(x) !== tripId(p));
+  if(l.length >= TRIP_MAX) return false;
+  tripsPut(tripSort([...l, p]));
+  const cur = ridePlan(), near = p.day <= jstDay(Date.now() + 864e5);
+  if(near && (show || !cur || tripOver(cur) || tripAt(p) < tripAt(cur))) planPut(p);
+  tripSync(); return true;
+}
+function tripDel(id){
+  const p = tripsGet().find(x => tripId(x) === id), cur = ridePlan(); if(!p) return;
+  const l = tripsGet().filter(x => tripId(x) !== id); if(cur && tripId(cur) === id) planPut(null); tripsPut(l);
+  tripSync(tripPushKey(p)); renderRide();
+}
+// 通知の申し込みを予定に合わせる（入れているときと、消した便を申し込んでいたとき）。許可を聞くのは、ボタンを押したときだけ
+const tripPushOn = () => localStorage.getItem(TRIP_PUSH_KEY) === "1";
+async function tripSync(gone){
+  const had = pushFlights(), keep = had.filter(k => k !== gone), want = tripPushOn() ? tripsGet().filter(p => !tripOver(p)).map(tripPushKey) : [];
+  const next = [...new Set([...keep, ...want])].sort((a, b) => a.split("@")[1] < b.split("@")[1] ? -1 : 1).slice(0, TRIP_MAX);
+  if(next.length === had.length && next.every(k => had.includes(k))) return;
+  try{ if(NATIVE) await nPushPerm(); if(pushPerm() !== "granted") return; }catch(e){ return; }
+  await syncPush(pushAps(), next);
+}
+async function tripPushToggle(){
+  if(TRIP_BUSY) return; TRIP_BUSY = true; renderTrips();
+  const on = tripPushOn(), keys = tripsGet().map(tripPushKey), cur = pushFlights();
+  const next = on ? cur.filter(k => !keys.includes(k)) : [...new Set([...cur, ...tripsGet().filter(p => !tripOver(p)).map(tripPushKey)])].slice(0, TRIP_MAX);
+  if(await syncPush(pushAps(), next)){ try{ if(on) localStorage.removeItem(TRIP_PUSH_KEY); else localStorage.setItem(TRIP_PUSH_KEY, "1"); }catch(e){}
+    track("push", on ? "trip_off" : "trip_on"); }
+  TRIP_BUSY = false; renderTrips();
+}
+function renderTrips(){
+  const box = $("tripList"), add = $("rideAdd"); if(!box || !add) return;
+  const all = SERVER ? tripsGet().filter(p => !tripOver(p)) : [], cur = ridePlan(), shown = !$("rideCard").hidden && cur ? tripId(cur) : "";
+  add.hidden = !SERVER || (all.length > 0 && !TRIP_ADD);
+  const day = $("rideDay"), today = jstDay(Date.now()); day.min = today; day.max = jstDay(Date.now() + 360 * 864e5); if(!day.dataset.set || day.value < today){ day.value = today; delete day.dataset.set; }
+  box.hidden = !all.length; if(!all.length){ box.innerHTML = ""; return; }
+  if(PUSH_KEY === undefined) loadPushKey().then(() => { if(PUSH_KEY) renderTrips(); });
+  const wd = d => "日月火水木金土"[new Date(d + "T00:00:00Z").getUTCDay()], near = jstDay(Date.now() + 864e5), left = d => Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
+  const ap = (p, k) => p.intl ? placeAny(k ? p.arr : p.dep) : BY[k ? p.to : p.from] ? placeShort(BY[k ? p.to : p.from].iata) : "";
+  const rows = all.filter(p => tripId(p) !== shown), can = p => p.day <= near;
+  const row = p => { const n = left(p.day), when = n <= 0 ? "今日" : n === 1 ? "明日" : `あと${n}日`;
+    const body = `<span class="dt"><b>${+p.day.slice(5, 7)}/${+p.day.slice(8)}</b><small>${wd(p.day)}曜</small></span><span class="tx"><b>${esc(tripNo(p.no))}　${esc(ap(p, 0))} → ${esc(ap(p, 1))}</b><small>${when}・${p.t1 ? `${esc(p.t1)} 発${p.t2 ? `　${esc(p.t2)} 着` : ""}` : "時刻は当日に出します"}</small></span>`;
+    return `<li>${can(p) ? `<button type="button" class="tgo" data-trip-show="${esc(tripId(p))}" aria-label="${esc(tripNo(p.no))} をカードに出す">${body}</button>` : `<div class="tgo">${body}</div>`}<button type="button" class="tdel" data-trip-del="${esc(tripId(p))}" aria-label="${+p.day.slice(5, 7)}月${+p.day.slice(8)}日の ${esc(tripNo(p.no))} を予定から消す">消す</button></li>`; };
+  const on = tripPushOn(), push = PUSH_KEY && pushOK();
+  box.innerHTML = `${rows.length ? `<h3>これからの予定<small>${all.length}便</small></h3><ul>${rows.map(row).join("")}</ul>` : ""}
+    <div class="tact"><button type="button" class="chip" data-trip-add aria-expanded="${TRIP_ADD}">${TRIP_ADD ? "閉じる" : "＋ 便を足す"}</button>${push ? `<button type="button" class="chip${on ? " on" : ""}" data-trip-push aria-pressed="${on}"${TRIP_BUSY ? " disabled" : ""}>${on ? "予定の便を通知中" : "予定の便を通知する"}</button>` : ""}</div>
+    ${push ? `<p class="hint">${on ? "遅れ・欠航・搭乗口の変更、前の便の遅れ（推定）、特別塗装機の予定を、この端末に通知します。" : "遅れ・欠航・搭乗口の変更や、前の便の遅れ（推定）を通知します。"}</p>` : ""}${rows.some(p => p.t2) ? `<p class="hint">時刻は、入れたときの時刻表です。${ODPT_CREDIT}</p>` : ""}`;
+}
+// 乗る便の機体が、まだ機体図鑑にない1機か。乗った・見たの記録を読み終わったときだけ言う。通常塗装の図鑑に鍵がある人には、特別塗装機だけ
+let RIDE_FACTS = 0;
+function rideNewHTML(d){
+  const ib = d && d.inbound, sure = d && d.reg ? d.reg : ib && ib.reg && Number(ib.share) >= 0.9 ? ib.reg : ""; if(!sure || !user || demo) return "";
+  if(FLA_UID !== user.id || !FLA_SEEN || !RIDE_FACTS){ rideNewLoad(); return ""; }
+  const x = flaBook().find(a => a.reg === flaReg(sure)); if(!x || flaGot(x) || (flaLocked() && !x.sp)) return "";
+  return `<span class="newreg">${x.sp ? `★${esc(x.sp)}（${esc(x.reg)}）` : esc(x.reg)} は、まだ図鑑にない1機です${d.reg ? "" : "<small>前の便の機体からの推定。変わることがあります</small>"}</span>`;
+}
+let RIDE_NEW_BUSY = false;
+async function rideNewLoad(){
+  if(RIDE_NEW_BUSY) return; RIDE_NEW_BUSY = true;
+  try{ await loadFacts(); await loadFlaSeen(); const asked = recMerged().flights.some(f => factKey(f));   // 乗った機体の記録が読めなかったときは、何も言わない
+    if(FLA_SEEN && FLA_UID === (user && user.id) && (FACTS.size || !asked)){ RIDE_FACTS = 1; renderRide(); } }catch(e){}
+  setTimeout(() => { RIDE_NEW_BUSY = false; }, 30_000);
+}
+// ホームで便名と日を入れる。今日・明日は運航情報から、先の日は JAL・ANA の時刻表から探して、予定に入れる
+async function tripFind(no, day, any){
+  const today = jstDay(Date.now()), near = day <= jstDay(Date.now() + 864e5), al = no.slice(0, 2), dayOf = t => jstDay(Date.parse(t)), hm = t => t ? new Date(t).toLocaleTimeString("ja-JP", { hour:"2-digit", minute:"2-digit", timeZone:"Asia/Tokyo" }) : undefined;
+  if(near){
+    const d = await rpcPost("inbound_aircraft", { p_flight:no, p_dep:null });
+    if(d && d.found && IATA[d.dep] && IATA[d.arr] && (any || dayOf(d.std) === day)) return { p:{ from:IATA[d.dep].id, to:IATA[d.arr].id, airline:al, no, day:dayOf(d.std), t1:hm(d.std) } };
+    if(d && d.found && !(IATA[d.dep] && IATA[d.arr]) && (any || dayOf(d.std) === day)) return { p:{ intl:true, dep:d.dep, arr:d.arr, airline:al, no, day:dayOf(d.std), t1:hm(d.std) } };
+  }
+  const op = fsugOp(al); let until = "";
+  if(op && !(any && near)){
+    const T = await sgLoadTT(day, op); if(!T) return { err:"時刻表を読み込めませんでした。電波のよい所で、もう一度押してください。" };
+    until = T.until || "";
+    const f = T.f.find(x => tripNo(x.no) === no);
+    if(f) return { p:{ from:sgAp(f.dep), to:sgAp(f.arr), airline:al, no, day, t1:sgHM0(f.d), t2:sgHM0(f.a), end:Date.parse(day + "T00:00:00+09:00") + f.a * 60_000 } };
+    if(until && day > until) return { err:`${op} の時刻表は、いま ${+until.slice(5, 7)}月${+until.slice(8)}日の便まで出ています。その先の便は、時刻表が出てから入れてください。` };
+  }
+  // 時刻表にない便（国際線・ほかの航空会社）：いま飛んでいるか、出発が近いときだけ見つかる
+  if(near){ const L = await fetchLive(no, null), d = L && L.found ? (L.std ? dayOf(L.std) : today) : "";
+    if(d && L.dep && L.arr && (any || d === day)) return { p:{ intl:true, dep:L.dep, arr:L.arr, airline:al, no, day:d } }; }
+  return { err: near ? "見つかりませんでした。便名と日を確かめてください。JAL・ANAグループは時刻表から、そのほかの航空会社は、いま飛んでいる便だけ探せます。"
+    : op ? "その日の時刻表に、この便は見つかりませんでした。先の日の便は、国内線だけ探せます。国際線は、前の日になってから入れてください。" : "先の日の便は、JAL・ANAグループの国内線だけ探せます。" };
+}
 document.addEventListener("submit", async e => {
   if(e.target.id !== "rideAdd") return; e.preventDefault();
-  const no = $("rideNo").value.trim().toUpperCase().replace(/\s/g, ""), msg = $("rideMsg");
+  const no = tripNo($("rideNo").value.trim().replace(/\s/g, "")), msg = $("rideMsg"), day = $("rideDay"), btn = e.target.querySelector("button");
   if(!/^[A-Z0-9]{2}\d{1,4}$/.test(no)){ msg.textContent = "便名は「JL509」のように、航空会社の2文字と数字で入れてください。"; return; }
-  msg.textContent = "探しています…";
-  const d = await rpcPost("inbound_aircraft", { p_flight:no, p_dep:null }), dayOf = t => new Date(Date.parse(t) + 9*36e5).toISOString().slice(0, 10);
-  if(d && d.found && IATA[d.dep] && IATA[d.arr]){
-    msg.textContent = ""; $("rideNo").value = ""; track("ride", "input");
-    return savePlan({ from:IATA[d.dep].id, to:IATA[d.arr].id, airline:no.slice(0, 2), no, day:dayOf(d.std) });
-  }
-  // 国際線（JAL・ANA の時刻表にある）か、時刻表にない便（海外の航空会社など。いま飛んでいるときだけ見つかる）
-  const L = d && d.found ? { found:true, dep:d.dep, arr:d.arr, std:d.std } : await fetchLive(no, null);
-  if(!L || !L.found){ msg.textContent = "見つかりませんでした。JAL・ANAグループは今日・明日の時刻表から、そのほかの航空会社は、いま飛んでいる便だけ探せます。"; return; }
-  msg.textContent = ""; $("rideNo").value = ""; track("ride", "input_intl");
-  savePlan({ intl:true, dep:L.dep, arr:L.arr, airline:no.slice(0, 2), no, day: L.std ? dayOf(L.std) : new Date(Date.now() + 9*36e5).toISOString().slice(0, 10) });
+  if(btn.disabled) return; btn.disabled = true; msg.textContent = "探しています…";
+  let r; try{ r = await tripFind(no, day.value || jstDay(Date.now()), !day.dataset.set); }catch(x){ r = { err:"探せませんでした。電波のよい所で、もう一度押してください。" }; }
+  btn.disabled = false;
+  if(r.err){ msg.textContent = r.err; return; }
+  if(!tripPut(r.p)){ msg.textContent = `予定は${TRIP_MAX}便までです。いらない便を消してから入れてください。`; return; }
+  msg.textContent = ""; $("rideNo").value = ""; delete day.dataset.set; TRIP_ADD = false; track("ride", r.p.intl ? "input_intl" : "input");
+  renderRide(true);
 });
-document.addEventListener("click", e => { if(!e.target.closest("[data-ride-off]")) return; try{ localStorage.removeItem(PLAN_KEY); }catch(_){ } RIDE = null; RIDE_LIVE = null; renderRide(); });
-setInterval(() => { if(document.visibilityState === "visible" && currentView() === "home" && ridePlan()) renderRide(); }, 60_000);
+document.addEventListener("change", e => { if(e.target.id === "rideDay") e.target.dataset.set = "1"; });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-ride-off],[data-trip-del],[data-trip-show],[data-trip-add],[data-trip-push]"); if(!t) return;
+  if(t.hasAttribute("data-ride-off")){ const p = ridePlan(); if(p) tripDel(tripId(p)); }
+  else if(t.dataset.tripDel) tripDel(t.dataset.tripDel);
+  else if(t.dataset.tripShow){ const p = tripsGet().find(x => tripId(x) === t.dataset.tripShow); if(p){ planPut(p); renderRide(true); } }
+  else if(t.hasAttribute("data-trip-add")){ TRIP_ADD = !TRIP_ADD; $("rideMsg").textContent = ""; renderTrips(); if(TRIP_ADD) $("rideNo").focus(); }
+  else tripPushToggle();
+});
+setInterval(() => { if(document.visibilityState === "visible" && currentView() === "home" && (ridePlan() || tripsGet().length)) renderRide(); }, 60_000);
 /* 「この便に乗る」で選んだ便。次にできたフライト（同じ出発・到着、同じ日）に便名を付ける */
 const PLAN_KEY = "soramemo.plan";
-function savePlan(p){ try{ localStorage.setItem(PLAN_KEY, JSON.stringify(p)); }catch(e){} RIDE = null; RIDE_LIVE = null; setTimeout(() => renderRide(true), 0); }
+function savePlan(p){ if(!tripPut(p, true)) planPut(p); setTimeout(() => renderRide(true), 0); }   // 予定がいっぱいでも、いま選んだ便はカードに出す
 async function applyPlan(){
-  let p = null; try{ p = JSON.parse(localStorage.getItem(PLAN_KEY) || "null"); }catch(e){}
-  if(!p || p.intl || !SERVER || demo || !user) return;   // 国際線は着いた先でチェックインしないので、便名は付けない
-  const jst = t => new Date(t + 9*36e5).toISOString().slice(0, 10);
-  if(Date.parse(p.day) < Date.now() - 2 * 864e5){ try{ localStorage.removeItem(PLAN_KEY); }catch(e){} return; }   // 2日たったら忘れる
-  const f = S.flights.find(x => x.from === p.from && x.to === p.to && !x.airline && jst(x.dep) === p.day);
-  if(!f) return;
-  const { error } = await sb.rpc("set_flight_airline", { p_flight_id: f.id, p_airline: p.airline, p_flight_no: p.no });
-  if(error) return;
-  f.airline = p.airline; f.no = p.no;
-  try{ localStorage.removeItem(PLAN_KEY); }catch(e){}
-  render();
+  if(!SERVER || demo || !user) return;
+  let hit = false;
+  for(const p of tripsGet()){
+    if(p.intl) continue;   // 国際線は着いた先でチェックインしないので、便名は付けない
+    const f = S.flights.find(x => x.from === p.from && x.to === p.to && !x.airline && jstDay(x.dep) === p.day); if(!f) continue;
+    const { error } = await sb.rpc("set_flight_airline", { p_flight_id: f.id, p_airline: p.airline, p_flight_no: p.no }); if(error) continue;
+    f.airline = p.airline; f.no = p.no; hit = true;
+    const cur = ridePlan(); if(cur && tripId(cur) === tripId(p)) planPut(null);
+    tripsPut(tripsGet().filter(x => tripId(x) !== tripId(p)));
+  }
+  const cur = ridePlan(); if(cur && Date.parse(cur.day) < Date.now() - 2 * 864e5) planPut(null);   // 2日たったら忘れる
+  if(hit){ render(); renderRide(); }
 }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 var SRV_ST = "";   // サーバーの記録："load" 読んでいる途中・"err" 読めなかった・"" 読めた。0便を「まだない」と言わないため（12/24 点検）
@@ -10238,7 +10382,7 @@ function demoLoRestore(){ try{ const raw = localStorage.getItem(DEMO_LO_BAK); if
 demoLoRestore();
 const TAB_ALL = ["home", "book", "log", "sg", "ops", "stats"], TAB_NAME = { home:"ホーム", book:"図鑑", log:"フライト", sg:"修行", ops:"いまの空港", stats:"成績" };
 const LO_BLOCKS = {
-  home: [["persona", "いちばん上のカード", "撮影・修行の構成のときに出るカード。いつもいちばん上", true], ["ride", "これから乗る便", "便名を入れると機体を調べる"], ["pins", "ピン止めした空港", "ピン止めが1つ以上あるときだけ出ます"], ["event", "イベントのお知らせ"], ["tally", "これまでの記録", "空港・路線・距離の数"], ["recent", "最近のスタンプ"]],
+  home: [["persona", "いちばん上のカード", "撮影・修行の構成のときに出るカード。いつもいちばん上", true], ["ride", "これから乗る便", "便名と日で先の便も入れられる"], ["pins", "ピン止めした空港", "ピン止めが1つ以上あるときだけ出ます"], ["event", "イベントのお知らせ"], ["tally", "これまでの記録", "空港・路線・距離の数"], ["recent", "最近のスタンプ"]],
   opsb: [["alerts", "遅れ・ダイバートのお知らせ"], ["map", "地図と近くを飛ぶ機体"], ["spots", "撮影地"], ["curfew", "門限のある時間"], ["ga", "ゴーアラウンド（推定）"]],
   stats: [["passport", "これまでのパスポート"], ["fleet", "乗った機体"], ["airline", "航空会社別"], ["status", "修行の画面への入口", "今のポイントだけ。押すと修行の画面"], ["thatday", "あの日の空"]],   // 11/24：修行のまとめ・ステータスの目安は外した（入口1枚に）
 };
@@ -11677,7 +11821,7 @@ function tpSet(list, what, text){
 // ホームに出すもの（C2）
 let HE = { undo:null, from:"screen", ro:false };
 const HE_FIXED = [["半券", "スタンプのチケット", "いちばん近い空港"], ["today", "今日の数字", "今日のスタンプ・空港・フライト"]];
-const HE_SUB = { ride:"便名を入れると機体を調べる", event:"開いているイベント", tally:"空港・路線・距離", recent:"" };
+const HE_SUB = { ride:"便名と日で先の便も入れられる", event:"開いているイベント", tally:"空港・路線・距離", recent:"" };
 // 半券の中身の設定（かたまりではないので数に入れない）：半券の下の枝の行。ON＝飛行場なども出る（ほかの行と同じ向き。review-5 の1 案A）
 const NEARX_L = ["飛行場・滑空場・ヘリポートも出す", "OFF にすると民間空港だけ"];
 const NEARX_H = `<span class="nw">飛行場・滑空場・</span><span class="nw">ヘリポートも出す</span>`;   // 「も出す」の前で折らない（review-app-1 の6）
@@ -19440,7 +19584,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-sp-p
 // 「この便に乗る」の便を通知の宛先に足す
 async function pushRide(key){
   const fl = pushFlights(); if(fl.includes(key)) return;
-  const next = [...fl, key].slice(-5);
+  const next = [...fl, key].slice(-TRIP_MAX);
   if(await syncPush(pushAps(), next)){
     if(NOW){ NOW.msg = `${esc(key.split("@")[0])} が遅れたり、ほかの空港へ向かったりしたら、この端末に通知します（推定）。`; renderNow(); }
     track("push", "ride");
@@ -19751,6 +19895,7 @@ document.addEventListener("click", async e => {
   if(t.closest("[data-pin-back]")){ PIN_PAGE = null; $("dPinsBody").innerHTML = pinListHTML(); return; }
   // 「乗る便を選ぶ ›」：ホームの「これから乗る便」へ（11/24 見直し B の7）
   if(t.closest("[data-pin-ride]")){ $("dPins").close(); if($("dSettings").open) $("dSettings").close(); goTab("home");
+    TRIP_ADD = true; renderTrips();
     setTimeout(() => { const f = $("rideAdd"), i = $("rideNo"); if(f && !f.hidden && i){ const sh = $("homeSheet"); if(sh && sh.sheetGo) sh.sheetGo("full"); setTimeout(() => { try{ i.scrollIntoView({ block:"center" }); i.focus({ preventScroll:true }); }catch(e){} }, 400); } }, 60);
     track("pin", "ride"); return; }
   if(t.closest("[data-pin-list]") || t.closest("#pinHome") || t.closest("[data-pins-open]")){ document.querySelectorAll(".pinband").forEach(x => x.remove()); pinListOpen(); return; }
@@ -23296,7 +23441,7 @@ function obHomeRender(){
   if($("homeSheet").sheetGo && !$("homeGate").hidden) $("homeSheet").sheetGo($("homeSheet").dataset.snap || "half");
   const box = $("obPlanCard"); if(!box) return;
   const p = obGet().plan, rp = (() => { try{ return ridePlan(); }catch(e){ return null; } })();
-  if(!obPlanOk(p) || rp || demo){ box.hidden = true; box.innerHTML = ""; return; }
+  if(!obPlanOk(p) || rp || tripsGet().length || demo){ box.hidden = true; box.innerHTML = ""; return; }
   const left = obDaysTo(p.day);
   box.innerHTML = `<div class="l"><small>次のフライト</small><p>${left ? `あと <b>${left}</b><span>日</span>` : "<b class=\"td\">今日</b>"}</p></div>
     <div class="r"><b class="rt">${esc(obApCode(p.from))} → ${esc(obApCode(p.to))}</b><span>${obMDW(p.day)}</span></div><button class="x" type="button" data-obplan-off aria-label="次のフライトの予定を消す">×</button>`;
