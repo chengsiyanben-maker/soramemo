@@ -97,7 +97,7 @@ insert into public.foreign_legs (day, callsign, iata, dep_here, at, flight, airl
   (current_date - 7, 'APJ302', 'HND', 1, now() - interval '7 days', 'MM302', 'MM', 'JA01VA', 'A320', 'KIX');`);
 // エア・ドゥの「いつも」を、JAL・ANA の時刻表の羽田着の便（CTS 発）に合わせる
 const ado = await q(`select sta, dep from public.flight_schedule where arr = 'HND' and dep = 'CTS' and sta > now() + interval '30 minutes' and sta < now() + interval '150 minutes' order by sta limit 1`);
-await db.exec(`update public.foreign_usual set mins = ((extract(hour from '${new Date(ado[0].sta).toISOString()}'::timestamptz at time zone 'Asia/Tokyo') * 60 + extract(minute from '${new Date(ado[0].sta).toISOString()}'::timestamptz at time zone 'Asia/Tokyo') + 5))::int where callsign = 'ADO11';
+await db.exec(`update public.foreign_usual set mins = ((extract(hour from '${new Date(ado[0].sta).toISOString()}'::timestamptz at time zone 'Asia/Tokyo') * 60 + extract(minute from '${new Date(ado[0].sta).toISOString()}'::timestamptz at time zone 'Asia/Tokyo') + 5))::int % 1440 where callsign = 'ADO11';
   insert into public.foreign_legs (day, callsign, iata, dep_here, at, flight, airline, other) values (current_date - 3, 'ADO11', 'HND', 0, now() - interval '3 days', 'HD11', 'HD', 'CTS');`);
 const us = async (k, dir, from, to) => JSON.parse(await q1(`select public.airport_board_usual('HND', '${k}', '${dir}', ${from ? `'${from}'` : 'null'}, ${to ? `'${to}'` : 'null'})::text`)).flights;
 const arr = await us('all', 'arr');

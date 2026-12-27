@@ -18,6 +18,8 @@ const ap = (await db.query(`select (select id from public.airports where not rar
 let r = await as('anon', `select public.current_events()`);
 check('いま開いている行事が見える（終わった行事は出ない）', r?.some?.((e) => e.id === 'test-now' && e.open) && !r.some((e) => e.id === 'test-old'), r);
 check('最初の行事（年末年始）は入っている', (await db.query(`select count(*)::int as n from public.game_events where id = 'newyear-2027'`)).rows[0].n === 1, null);
+// 本物の行事の期間中（12/27〜1/4）に流しても、ここから先は作り物の行事だけで数える
+await db.exec(`update public.game_events set starts_at = '2020-01-01', ends_at = '2020-01-02' where id = 'newyear-2027'`);
 r = await as('anon', `select public.grant_event_bonus('${U}', ${ap.n}, now())`);
 check('ボーナスを作る関数は、匿名では呼べない', String(r).startsWith('ERROR'), r);
 r = (await db.query(`select public.grant_event_bonus('${U}', ${ap.n}, now()) as x`)).rows[0].x;
