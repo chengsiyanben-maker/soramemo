@@ -55,7 +55,7 @@ async function read(bundleId, locale) {
   const vl = (await call("GET", `/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)).data;
   for (const l of vl) {
     const a = l.attributes;
-    console.log(`[版の文 ${a.locale}] 説明 ${short(a.description)} / キーワード ${short(a.keywords)} / サポート ${short(a.supportUrl)} / マーケティング ${short(a.marketingUrl)} / 宣伝文 ${short(a.promotionalText)}`);
+    console.log(`[版の文 ${a.locale}] 説明 ${short(a.description)} / キーワード ${short(a.keywords)} / サポート ${short(a.supportUrl)} / マーケティング ${short(a.marketingUrl)} / 宣伝文 ${short(a.promotionalText)} / 新機能 ${short(a.whatsNew)}`);
   }
   const il = (await call("GET", `/appInfos/${info.id}/appInfoLocalizations?limit=50`)).data;
   for (const l of il) {
@@ -95,6 +95,19 @@ async function apply(bundleId, file) {
   const va = {};
   for (const k of ["description", "keywords", "supportUrl", "marketingUrl", "promotionalText", "whatsNew"]) if (put(vl.attributes[k], k)) va[k] = L[k];
   if (Object.keys(va).length) { await call("PATCH", `/appStoreVersionLocalizations/${vl.id}`, { data: { type: "appStoreVersionLocalizations", id: vl.id, attributes: va } }); console.log("版の文を入れた：", Object.keys(va).join("・")); }
+
+  // ほかの言語の欄（"others"）。前の説明は消さず、まだない段落だけを後ろに足す。whatsNew は毎回入れる（ない言語があると審査に出せないため）
+  for (const [loc, o] of Object.entries(L.others ?? {})) {
+    const x = (await call("GET", `/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)).data.find((l) => l.attributes.locale === loc);
+    if (!x) { console.log(`版の文に ${loc} はない`); continue; }
+    const at = {}, d = x.attributes.description ?? "";
+    if (o.whatsNew) at.whatsNew = o.whatsNew;
+    if (o.descriptionAppend && !d.includes(o.descriptionAppend.split("\n")[0])) at.description = `${d.trimEnd()}\n\n${o.descriptionAppend}`;
+    if (Object.keys(at).length) {
+      const r = await call("PATCH", `/appStoreVersionLocalizations/${x.id}`, { data: { type: "appStoreVersionLocalizations", id: x.id, attributes: at } });
+      console.log(`${loc} の版の文を入れた：${Object.keys(at).join("・")}\n----- ${loc} の説明（全文） -----\n${r?.data?.attributes?.description ?? at.description ?? d}\n-----`);
+    }
+  }
 
   // アプリの文（名前・サブタイトル・プライバシーポリシー）
   const il = (await call("GET", `/appInfos/${info.id}/appInfoLocalizations?limit=50`)).data.find((l) => l.attributes.locale === L.locale);
