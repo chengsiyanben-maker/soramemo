@@ -17,7 +17,7 @@ SETUP = """() => { const id = i => IATA[i].id, T = s => Date.parse('2026-12-' + 
 CLOSE = "document.querySelectorAll('dialog[open]').forEach(d => d.close())"
 # まるごとの画面の開き方（本物の開く関数。中身がサーバー待ちの所は、上の並びが出た所まで）
 FULL = {'dGuide':"guideOpen()", 'dAfter':"$('dAfterBody').innerHTML = afListHTML(); $('dAfter').showModal()",
- 'dFbView':"fbOpenView('f3')", 'dSpecial':"openSpecial()", 'dPlane':"openPlane('JA801A')", 'dAircraft':"openAircraft('JA14XJ',{type:'A359',air:'JAL'})", 'dThatDay':"openThatDay()", 'dTrend':"openTrend()",
+ 'dFbView':"fbOpenView('f3')", 'dCal':"CAL.st = 'read'; calRender(); $('dCal').showModal()", 'dSpecial':"openSpecial()", 'dPlane':"openPlane('JA801A')", 'dAircraft':"openAircraft('JA14XJ',{type:'A359',air:'JAL'})", 'dThatDay':"openThatDay()", 'dTrend':"openTrend()",
  'dPins':"pinListOpen()", 'dSpotSel':"openSpSel()", 'dSpotCond':"openSpCond()", 'dData':"openData()", 'dAtc':"openAtc()", 'dAtcFeed':"openAtcFeed()",
  'dAtcTaxi':"openAtcTaxi({at:new Date().toISOString(),callsign:'JL530',items:[{k:'taxi',via:['A','B'],to:'SPOT 5'}]})", 'dAtcJoin':"openAtcJoin()", 'dSpotPush':"openSpPush()",
  'dSpotInfo':"(() => { const n = OPS_SPOTS.HND[0][0]; SP_INFO.set('HND', { at:Date.now(), rows:new Map([[n, { name:n, open_kind:'always' }]]) }); $('dSpotInfoBody').innerHTML = spInfoHTML('HND', OPS_SPOTS.HND[0][0]); $('dSpotInfo').showModal(); })()",
