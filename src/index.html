@@ -16136,7 +16136,7 @@ async function calFind(events, step){
   const q = [...list], run = async () => { for(let x; (x = q.shift()); ){ await work(x); done++; if(step) step(done, list.length); } };
   await Promise.all([run(), run(), run(), run()]);
   const seen = new Map();
-  for(const r of rows.sort((a, b) => a.est - b.est || a.day.localeCompare(b.day))){ const k = `${r.no || ""}@${r.day}@${r.dep}${r.arr}`, o = seen.get(k) || (r.no ? null : [...seen.values()].find(x => x.day === r.day && x.dep === r.dep && x.arr === r.arr));
+  for(const r of rows.sort((a, b) => a.est - b.est || a.day.localeCompare(b.day))){ const k = `${r.no || ""}@${r.day}@${r.dep}${r.arr}`, o = seen.get(k) || (r.no ? r.est && [...seen.values()].find(x => x.no === r.no && x.day === r.day) : [...seen.values()].find(x => x.day === r.day && x.dep === r.dep && x.arr === r.arr));
     if(o) o.cals.add(r.cal); else seen.set(k, { ...r, k, cals:new Set([r.cal]) }); }
   const out = [...seen.values()].sort((a, b) => (a.at || Date.parse(a.day)) - (b.at || Date.parse(b.day)));
   return { rows:out, ng:ng.filter((x, i) => !out.some(r => r.no && r.no === x.no && r.day === x.day) && ng.findIndex(y => y.day === x.day && y.title === x.title && y.no === x.no) === i) };
@@ -16144,6 +16144,8 @@ async function calFind(events, step){
 // もう入っている・入れられない理由（選べない行）
 function calBlock(r){
   if(r.past){
+    // 区間が推定の便は、区間が違っていても、同じ日の同じ便名の記録があれば入れない（二重になる）
+    if(r.est && r.no && [...S.flights.filter(f => !isCar(f)).map(recOfF), ...S.manual.map(recOfM), ...(S.intl || []).map(g => ({ no:g.no, days:[g.d] }))].some(x => recNo(x.no) === r.no && x.days.includes(r.day))) return "記録済み";
     if(r.intl) return (S.intl || []).some(g => g.dep === r.dep && g.arr === r.arr && g.d === r.day && (!g.no || !r.no || recNo(g.no) === r.no)) ? "記録済み" : "";
     const x = { from:IATA[r.dep].id, to:IATA[r.arr].id, days:[r.day], airline:r.al, no:r.no };
     if(S.flights.some(f => !isCar(f) && recSame(recOfF(f), x)) || S.manual.some(m => recSame(recOfM(m), x))) return "記録済み";
@@ -16173,7 +16175,7 @@ async function calOpen(){
     const f = await calFind(d.events || [], (n, all) => { if(seq === CAL.seq){ const p = $("calStep"); if(p) p.textContent = `便を確かめています（${n}／${all}）`; } });
     if(seq !== CAL.seq) return;
     CAL.rows = f.rows; CAL.ng = f.ng; const used = new Set([...f.rows.flatMap(r => [...r.cals]), ...f.ng.map(x => x.cal)]); CAL.cals = (d.calendars || []).filter(c => used.has(c.id));
-    CAL.pick = new Set(f.rows.filter(r => !r.est && !calBlock(r)).map(r => r.k)); CAL.st = "list"; track("cal_import", f.rows.length ? "found" : "none");
+    CAL.pick = new Set(f.rows.filter(r => !calBlock(r)).map(r => r.k)); CAL.st = "list"; track("cal_import", f.rows.length ? "found" : "none");
   }catch(e){ CAL.st = "err"; }
   calRender();
 }
@@ -16191,12 +16193,13 @@ function calRender(){
   if(CAL.st === "denied"){ box.innerHTML = card("カレンダーを読めません", "iPhone の「設定」で、そらメモのカレンダーを「フルアクセス」にすると取り込めます。", `<button type="button" class="btn1" data-cal-set>設定を開く</button>`) + safe; return; }
   if(CAL.st === "err"){ box.innerHTML = card("読み込めませんでした", "少し待ってから、もう一度試してください。", `<button type="button" class="btn1" data-cal-go>もう一度探す</button>`); return; }
   if(CAL.st === "done"){ box.innerHTML = card(esc(CAL.msg), "取り込んだ便は、フライトの日誌と、ホームの「これからの予定」で見られます。", `<button type="button" class="btn1" data-cal-see>フライトを見る</button>`); return; }
-  const rows = CAL.rows.filter(calShown), past = rows.filter(r => r.past).reverse(), next = rows.filter(r => !r.past), ng = CAL.ng.filter(x => !CAL.off.has(x.cal)), n = calPicked().length, can = rows.filter(r => !calBlock(r)), old = past.some(r => calBlock(r) === "old");
+  const rows = CAL.rows.filter(calShown), past = rows.filter(r => r.past).reverse(), next = rows.filter(r => !r.past), ng = CAL.ng.filter(x => !CAL.off.has(x.cal)), n = calPicked().length, can = rows.filter(r => !calBlock(r)), old = past.some(r => calBlock(r) === "old"), est = can.filter(r => r.est).length;
   if(!CAL.rows.length && !CAL.ng.length){ box.innerHTML = card("便が見つかりませんでした", "過去10年と、これから1年の予定を探しました。題名に「JL509」のような便名がある予定を読み取ります。", `<button type="button" class="btn2" data-fbclose="dCal">閉じる</button>`) + safe; return; }
   const sec = (h, l) => l.length ? `<div class="calh"><h3>${h}</h3><span>${l.length}便</span></div><ul class="fbrows">${l.map(calRow).join("")}</ul>` : "";
   box.innerHTML = `${top}<p class="calsum"><b>${rows.length}便</b>見つかりました</p>
     ${CAL.cals.length > 1 ? `<div class="calcals" role="group" aria-label="読むカレンダー">${CAL.cals.map(c => `<button type="button" class="chip" data-cal-cal="${esc(c.id)}" aria-pressed="${!CAL.off.has(c.id)}"${CAL.busy ? " disabled" : ""}>${esc(c.title)}</button>`).join("")}</div>` : ""}
     ${can.length ? `<button type="button" class="linkbtn2 calall" data-cal-all${CAL.busy ? " disabled" : ""}>${n ? "選択をすべて外す" : "すべて選ぶ"}</button>` : ""}
+    ${est ? `<p class="fbnote calest">区間を推定した便が${est}便あります。違っていたら、チェックを外してください。</p>` : ""}
     ${sec("これからの便", next)}${sec("これまでの便", past)}
     ${old ? `<p class="fbnote">1年より前の便は、「前に乗った便を残す」から1便ずつ足せます。</p>` : ""}
     ${ng.length ? `<details class="fbcard calng"><summary>取り込めない予定（${ng.length}件）</summary><ul>${ng.map(x => `<li><b>${esc(x.day.replaceAll("-", "/"))}　${esc(x.title)}</b><small>${esc(x.why)}</small></li>`).join("")}</ul></details>` : ""}${safe}

@@ -2,7 +2,7 @@ import os, sys, asyncio, json
 HERE=os.path.dirname(os.path.abspath(__file__)); WEB=os.path.abspath(os.path.join(HERE,'..','..','web')); WORK=os.environ.get('SORAMEMO_TEST_WORK','/tmp/soramemo-e2e'); os.makedirs(WORK, exist_ok=True)
 # カレンダーから取り込む（12/26）。時計は 2026-12-26 12:00（日本）に固定
 #   1 予定の文から便を読む：便名の書き方・区間・時差の表記（GMT-6）を便名と読まない・便でない予定は拾わない
-#   2 一覧：これから／これまで・記録済み・1年より前・今の時刻表からの推定は選んでおかない・取り込めない予定と理由・カレンダーの切り替え
+#   2 一覧：これから／これまで・記録済み・1年より前・今の時刻表からの推定も選んでおき、しるしを付ける・取り込めない予定と理由・カレンダーの切り替え
 #   3 取り込み：国内線は import_manual_flights、国際線は intl_flights、先の便は予定へ。予定の文をサーバーへ送らない。もう一度開くと全部「記録済み」
 #   4 許可がない・見つからない・電波がない・ログインしていない・ウェブでは入口を出さない
 from datetime import datetime, timedelta, timezone
@@ -87,15 +87,15 @@ async def main():
         r = await pg.evaluate("__calReads.at(-1)"); check('2 過去10年と先の1年を読む', r['from'] < ms('2017-01-01T00:00') and r['to'] > ms('2027-12-20T00:00'), r)
         L = await pg.evaluate("[...document.querySelectorAll('#dCal .calrow')].map(x => [x.innerText.replace(/\\s+/g, ' '), x.querySelector('input').checked, x.querySelector('input').disabled])"); find = lambda *w: next((x for x in L if all(k in x[0] for k in w)), None)
         check('2 同じ便は1つ', len([x for x in L if 'JL509' in x[0]]) == 1, L); check('2 選んでおく', find('8/1', '羽田 → 新千歳', 'JL509')[1:] == [True, False])
-        check('2 区間なし：その日の記録から', (find('12/10', '羽田 → 新千歳', 'NH61') or [0, 0])[1] is True, L); check('2 今の時刻表からの推定は選んでおかない', (find('7/3', '新千歳 → 羽田', '区間は推定') or [0, 1])[1:] == [False, False], L)
+        check('2 区間なし：その日の記録から', (find('12/10', '羽田 → 新千歳', 'NH61') or [0, 0])[1] is True, L); check('2 今の時刻表からの推定も選んでおく', (find('7/3', '新千歳 → 羽田', '区間は推定') or [0, 0, 1])[1:] == [True, False], L); check('2 推定の便があると先に伝える', '区間を推定した便が1便あります' in await pg.inner_text('.calest'))
         check('2 記録済み・1年より前は選べない', find('12/20', '記録済み')[2] and find('5/1', '1年より前')[2], L); check('2 終日の予定', find('6/1', 'JL901') is not None, L)
         check('2 国際線の日付は出発の空港の日付', find('9/10', '成田 → ダラス', 'JL12') and find('9/17', 'ダラス → 成田', 'JL11'), L)
         t = await pg.inner_text('#dCalBody'); check('2 先の便が上・今日飛んでいる便も先の便', t.index('これからの便') < t.index('JL44') < t.index('これまでの便') < t.index('JL530') and t.index('JL921') < t.index('これまでの便'), t)
         await pg.evaluate("document.querySelector('.calng').open = true"); g = await pg.inner_text('.calng'); check('2 取り込めない予定と理由', '3件' in g and '日本を発着しない' in g and '何日かにわたる' in g and '区間が分かりません' in g and '歯医者' not in t, g)
         check('2 便のあるカレンダーだけ切り替えに出す', await pg.locator('.calcals .chip').all_inner_texts() == ['個人', '仕事'])
         await pg.click('.calcals .chip:nth-child(1)'); check('2 カレンダーを外すとその便も消える', 'JL12' not in await pg.inner_text('#dCalBody') and 'JL509' in await pg.inner_text('#dCalBody')); await pg.click('.calcals .chip:nth-child(1)')
-        n = await pg.inner_text('[data-cal-save]'); await pg.locator('.calrow', has_text='JL901').click(); m = await pg.inner_text('[data-cal-save]'); check('2 押すと1便外れる', (n, m) == ('8便を取り込む', '7便を取り込む'), [n, m])
-        await pg.click('[data-cal-all]'); check('2 すべて外す', await pg.is_disabled('[data-cal-save]')); await pg.click('[data-cal-all]'); check('2 すべて選ぶ（推定の便も）', await pg.inner_text('[data-cal-save]') == '9便を取り込む'); await pg.locator('.calrow', has_text='NH84').click()
+        n = await pg.inner_text('[data-cal-save]'); await pg.locator('.calrow', has_text='JL901').click(); m = await pg.inner_text('[data-cal-save]'); check('2 押すと1便外れる', (n, m) == ('9便を取り込む', '8便を取り込む'), [n, m])
+        await pg.click('[data-cal-all]'); check('2 すべて外す', await pg.is_disabled('[data-cal-save]')); await pg.click('[data-cal-all]'); check('2 すべて選ぶ（推定の便も）', await pg.inner_text('[data-cal-save]') == '9便を取り込む')
         if os.environ.get('SHOT'):
             await pg.evaluate("document.querySelector('.calng').open = false; $('dCal').scrollTop = 0"); await pg.wait_for_timeout(200); await pg.screenshot(path=os.environ['SHOT'] + '-list.png')
             await pg.evaluate("$('dCal').scrollTop = 9999"); await pg.wait_for_timeout(200); await pg.screenshot(path=os.environ['SHOT'] + '-list2.png')
@@ -105,16 +105,19 @@ async def main():
         # ---- 3 取り込み
         await pg.evaluate("window.__impErr = true"); await pg.click('[data-cal-save]'); await pg.wait_for_function("!CAL.busy"); m = await pg.inner_text('.calbar .msg')
         check('3 失敗したら伝えて、押し直せる', '取り込めなかった便があります' in m and await pg.is_enabled('[data-cal-save]'), m); await pg.evaluate("window.__impErr = false; tripsPut([]); planPut(null); calRender()")
-        await pg.click('[data-cal-save]'); await pg.wait_for_selector('[data-cal-see]'); t = await pg.inner_text('.calmsg b'); check('3 入れた数', t == '5便をフライトに、3便を予定に入れました', t)
+        await pg.click('[data-cal-save]'); await pg.wait_for_selector('[data-cal-see]'); t = await pg.inner_text('.calmsg b'); check('3 入れた数', t == '6便をフライトに、3便を予定に入れました', t)
         if os.environ.get('SHOT'): await pg.screenshot(path=os.environ['SHOT'] + '-done.png')
         i = await pg.evaluate("[__imp.map(r => [r.date, BY[r.from].iata, BY[r.to].iata, r.airline, r.no]), __intl.map(r => [r.flown_on, r.dep, r.arr, r.flight_no, r.airline, r.distance_km > 9000, !!r.client_id])]")
-        check('3 国内線', sorted(i[0]) == [['2026-06-01', 'HND', 'OKA', 'JL', 'JL901'], ['2026-08-01', 'HND', 'CTS', 'JL', 'JL509'], ['2026-12-10', 'HND', 'CTS', 'NH', 'NH61']], i[0]); check('3 国際線', sorted(i[1]) == [['2026-09-10', 'NRT', 'DFW', 'JL12', 'JL', True, True], ['2026-09-17', 'DFW', 'NRT', 'JL11', 'JL', True, True]], i[1])
+        check('3 国内線', sorted(i[0]) == [['2026-06-01', 'HND', 'OKA', 'JL', 'JL901'], ['2026-07-03', 'CTS', 'HND', 'NH', 'NH84'], ['2026-08-01', 'HND', 'CTS', 'JL', 'JL509'], ['2026-12-10', 'HND', 'CTS', 'NH', 'NH61']], i[0]); check('3 国際線', sorted(i[1]) == [['2026-09-10', 'NRT', 'DFW', 'JL12', 'JL', True, True], ['2026-09-17', 'DFW', 'NRT', 'JL11', 'JL', True, True]], i[1])
         t = await pg.evaluate("tripsGet().map(p => [tripId(p), p.t1, p.t2, !!p.intl])"); check('3 先の便は予定へ', [x[1:] for x in t] == [['11:30', '14:20', False], ['09:00', '10:35', False], ['11:00', None, True]], t); check('3 今日の便はカードに出す', await pg.evaluate("ridePlan().no") == 'JL921')
         bad = [s for s in SENT[n0:] if any(w in s[1] for w in ('歯医者', '沖縄旅行', 'フライト', '羽田→', '東京(', 'GMT'))]; check('3 予定の文を送らない', not bad, bad); q = sorted({s[1] for s in SENT[n0:] if s[0] == 'flight_lookup'}); check('3 引くのは区間のない便だけ・便名と日付だけ', len(q) == 3 and all(set(json.loads(x)) == {'p_date', 'p_flight'} for x in q), q)
         await pg.click('[data-cal-see]'); check('3 フライトの一覧へ', await pg.evaluate("currentView()") == 'log' and not await pg.evaluate("$('dCal').open"))
-        await pg.evaluate("calOpen()"); await pg.wait_for_selector('[data-cal-save]'); t = await pg.evaluate("[...document.querySelectorAll('#dCal .calrow:not(.no)')].map(x => x.innerText)"); check('3 もう一度開くと、入れた便は選べない（推定の1便だけ残る）', len(t) == 1 and 'NH84' in t[0], t)
+        await pg.evaluate("calOpen()"); await pg.wait_for_selector('[data-cal-save]'); t = await pg.evaluate("[...document.querySelectorAll('#dCal .calrow:not(.no)')].map(x => x.innerText)"); check('3 もう一度開くと、入れた便は選べない', t == [], t)
+        # 推定した区間が違っていても、同じ日の同じ便名の記録・予定があれば二重に入れない
+        r = await pg.evaluate("(() => { const m = S.manual, r = { no:'NH84', al:'NH', dep:'CTS', arr:'HND', day:'2026-07-03', past:true, est:true }; S.manual = [{ from:IATA.OKA.id, to:IATA.HND.id, d:'2026-07-03', airline:'NH', no:'NH084' }]; const x = [calBlock(r), calBlock({ ...r, est:false })]; S.manual = m; return x; })()"); check('3 推定の便：同じ日の同じ便名は記録済み', r == ['記録済み', ''], r)
+        r = await pg.evaluate("(async () => { const e = (title, cal) => ({ title, location:'', notes:'', start:Date.parse('2026-07-03T20:30+09:00'), end:Date.parse('2026-07-03T22:15+09:00'), allDay:false, cal }); return (await calFind([e('NH84 フライト', 'c1'), e('NH84 那覇→羽田', 'c2')])).rows.map(x => [x.dep, x.arr, x.est, [...x.cals].sort().join()]); })()"); check('3 区間を書いた予定があれば、推定は出さない', r == [['OKA', 'HND', False, 'c1,c2']], r)
         # ---- 4
-        await c.set_offline(True); await pg.locator('.calrow', has_text='NH84').click(); await pg.click('[data-cal-save]'); check('4 電波がないと伝える', '電波がない' in await pg.inner_text('.calbar .msg')); await c.set_offline(False)
+        await c.set_offline(True); await pg.evaluate("S.manual = S.manual.filter(m => m.no !== 'NH84'); CAL.rows.forEach(r => { if(r.no === 'NH84') CAL.pick.add(r.k); }); calRender()"); await pg.click('[data-cal-save]'); check('4 電波がないと伝える', '電波がない' in await pg.inner_text('.calbar .msg')); await c.set_offline(False)
         r = await pg.evaluate("(() => { const l = []; for(let i = 0; i < 40; i++) l.push({ from:IATA.HND.id, to:IATA.CTS.id, airline:'NH', no:'NH' + (100 + i), day:'2027-01-10' }); tripsPut([]); planPut(null); return [tripPutMany(l), tripsGet().length]; })()"); check('4 予定は30便まで', r == [30, 30], r)
         await pg.evaluate("window.__calErr = 'DENIED'; calOpen()"); await pg.wait_for_selector('[data-cal-set]'); check('4 許可がない：設定を開く', '読めません' in await pg.inner_text('#dCalBody'))
         if os.environ.get('SHOT'): await pg.screenshot(path=os.environ['SHOT'] + '-denied.png')
