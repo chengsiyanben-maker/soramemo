@@ -31,6 +31,21 @@ Deno.test("離陸した直後（降りてくるところを見ていない）：
   assertEquals(run([{ alt_ft: 125, dist_km: 1.3, hdg: 157 }, { alt_ft: 1225, dist_km: 3.1, fpm: 2200, hdg: 157, phase: "dep" }]).length, 0);
   assertEquals(run([{ alt_ft: 300, dist_km: 1.1 }, { alt_ft: 175, dist_km: 1.1 }, { alt_ft: 1250, dist_km: 2.5, fpm: 2000, phase: "dep" }]).length, 0);
 });
+// 12/30 JL786（成田→ホノルル）：記録の処理が同じ秒に2回重なり、離陸滑走の点と上昇中の点が続けて入って、上昇中の点を「降りてくるところ」と数えていた
+Deno.test("離陸した直後に見張りが重なって動いた：ゴーアラウンドにしない", () => {
+  const go = (seq: [string, Record<string, unknown>][]) => {
+    const watch = new Map<string, Watch>(); let n = 0;
+    for (const [at, o] of seq) {
+      const r = gaStep("NRT", [P({ callsign: "JAL786", hdg: 157, ...o }) as never], watch, Date.parse(at));
+      for (const u of r.upserts) watch.set(u.hex, u); for (const d of r.deletes) watch.delete(d); n += r.events.length;
+    }
+    return n;
+  };
+  const roll = { alt_ft: -125, dist_km: 1.3, fpm: 0 }, climb = { alt_ft: 1075, dist_km: 4.1, fpm: 1800, phase: "dep" };
+  assertEquals(go([["2026-12-30T13:05:16.130Z", roll], ["2026-12-30T13:05:16.700Z", climb], ["2026-12-30T13:05:32.450Z", climb]]), 0);
+  // 重なった2回の順が逆でも（古い位置があとから入っても）同じ
+  assertEquals(go([["2026-12-30T13:04:46.000Z", { ...roll, alt_ft: -100 }], ["2026-12-30T13:05:16.130Z", climb], ["2026-12-30T13:05:18.000Z", roll], ["2026-12-30T13:05:46.000Z", climb]]), 0);
+});
 Deno.test("自家用機など（呼び出し符号が JA…）は除く", () => {
   assertEquals(run([{ callsign: "JA4123", alt_ft: 600, dist_km: 3 }, { callsign: "JA4123", alt_ft: 1300, dist_km: 2, fpm: 1500, phase: "dep" }]).length, 0);
 });

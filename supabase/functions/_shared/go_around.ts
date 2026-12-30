@@ -3,7 +3,7 @@
 //   いちばん低いところより 500ft 以上高く、上昇中（300ft/分以上）で見えたもの。自家用機など（呼び出し符号が JA…）は除く
 import { flightOfCallsign, normCallsign } from "./flight_watch.ts";
 
-export const GA = { trackFt: 4000, trackKm: 25, lowFt: 1000, lowTrackFt: 1500, lowKm: 10, climbFt: 500, windowMin: 6, maxKm: 20 };
+export const GA = { trackFt: 4000, trackKm: 25, lowFt: 1000, lowTrackFt: 1500, lowKm: 10, climbFt: 500, windowMin: 6, maxKm: 20, descSec: 10 };
 export type GaPlane = { id: string; callsign: string | null; lat: number; lon: number; alt_ft: number | null; fpm: number | null; hdg: number | null; phase: string; dist_km: number; type?: string | null; reg?: string | null };
 export type Watch = { iata: string; hex: string; callsign: string | null; low_ft: number | null; low_km: number | null; low_at: string | null; low_lat: number | null; low_lon: number | null; low_hdg: number | null; pts: [number, number, number][]; updated_at: string };
 export type GaEvent = { iata: string; at: string; hex: string; callsign: string | null; flight: string | null; type: string | null; reg: string | null; low_ft: number; low_km: number | null; low_at: string | null; low_lat: number | null; low_lon: number | null; low_hdg: number | null; pts: [number, number, number][] };
@@ -19,7 +19,9 @@ export function gaStep(iata: string, planes: GaPlane[], watch: Map<string, Watch
     const w = watch.get(p.id), pt: [number, number, number] = [Math.floor(now / 1000), p.alt_ft, p.dist_km];
     const fresh = !!(w && w.low_at && now - Date.parse(w.low_at) <= GA.windowMin * 60_000);
     // 降りてくるところ（いちばん低い所より 400ft 以上高い点）を見ていないもの（離陸した直後の機体など）は数えない
-    const seenDescent = !!(w && w.low_ft != null && w.low_at && w.pts.some((q) => q[0] < Date.parse(w.low_at!) / 1000 && q[1] >= w.low_ft! + 400));
+    //   その点は、いちばん低い所より10秒以上前のものだけ（400ft を10秒では降りられない）。記録の処理が重なって動くと、離陸して上昇中の点が
+    //   いちばん低い点と同じ秒に入り、「降りてくるところ」に見えていた（12/30 JL786 成田）
+    const seenDescent = !!(w && w.low_ft != null && w.low_at && w.pts.some((q) => q[0] <= Date.parse(w.low_at!) / 1000 - GA.descSec && q[1] >= w.low_ft! + 400));
     if (w && fresh && seenDescent && w.low_ft != null && w.low_ft <= GA.lowFt && p.alt_ft >= w.low_ft + GA.climbFt && (p.fpm ?? 0) >= 300 && p.dist_km <= GA.maxKm) {
       const cs = normCallsign(p.callsign), fl = flightOfCallsign(cs);
       events.push({ iata, at: iso(now), hex: p.id, callsign: cs, flight: fl && /^[A-Z0-9]{2}[0-9]{1,4}$/.test(fl) ? fl : null, type: p.type ?? null, reg: p.reg ?? null,
